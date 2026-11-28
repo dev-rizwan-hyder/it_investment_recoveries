@@ -631,6 +631,16 @@
                         </select>
                     </div>
 
+                    <!-- Client (read-only, derived from linked pallet/inventory) -->
+                    <div class="md:col-span-2">
+                        <label for="edit_client_name"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Client</label>
+                        <input type="text" id="edit_client_name" readonly
+                            placeholder="No client linked"
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none font-semibold bg-slate-50 text-slate-700">
+                        <p id="edit_client_meta" class="mt-1 text-xs font-medium text-slate-500"></p>
+                    </div>
+
                     <!-- Location -->
                     <div>
                         <label for="edit_location"
@@ -1595,6 +1605,15 @@ Issue Details:
                 document.getElementById('edit_social_media_1').value = product.social_media_1 || '';
                 document.getElementById('edit_social_media_2').value = product.social_media_2 || '';
                 document.getElementById('edit_social_media_3').value = product.social_media_3 || '';
+
+                // Client (read-only)
+                const clientName = product.client_name || '';
+                document.getElementById('edit_client_name').value = clientName;
+                const clientMetaParts = [];
+                if (product.client_company) clientMetaParts.push(product.client_company);
+                if (product.client_email) clientMetaParts.push(product.client_email);
+                if (product.client_phone) clientMetaParts.push(product.client_phone);
+                document.getElementById('edit_client_meta').textContent = clientMetaParts.join(' · ');
 
                 // Done status mapping
                 let markedVal = product.marked;

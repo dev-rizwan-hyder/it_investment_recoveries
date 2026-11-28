@@ -1446,8 +1446,21 @@ class EbayProductController extends Controller
             }
         }
 
+        $clientByEmail = [];
+        $clientByPhone = [];
+        foreach ($invMap as $inv) {
+            if (!empty($inv->customer_email) && !isset($clientByEmail[$inv->customer_email])) {
+                $clientByEmail[$inv->customer_email] = true;
+            }
+            if (!empty($inv->customer_phone) && !isset($clientByPhone[$inv->customer_phone])) {
+                $clientByPhone[$inv->customer_phone] = true;
+            }
+        }
+        $emailClients = \App\Models\Client::whereIn('email', array_keys($clientByEmail))->get()->keyBy('email');
+        $phoneClients = \App\Models\Client::whereIn('phone', array_keys($clientByPhone))->get()->keyBy('phone');
+
         return collect($products)
-            ->map(function ($product) use ($clientMap, $invMap) {
+            ->map(function ($product) use ($clientMap, $invMap, $emailClients, $phoneClients) {
                 $inv = $invMap[(string) ($product['product_no'] ?? '')]
                     ?? $invMap[(string) ($product['inventory_id'] ?? '')]
                     ?? null;
@@ -1455,6 +1468,12 @@ class EbayProductController extends Controller
                 $client = $clientMap[$product['barcode'] ?? ''] ?? null;
                 if (!$client && $inv && !empty($inv->pallet_number)) {
                     $client = $clientMap[$inv->pallet_number] ?? null;
+                }
+                if (!$client && $inv && !empty($inv->customer_email)) {
+                    $client = $emailClients[$inv->customer_email] ?? null;
+                }
+                if (!$client && $inv && !empty($inv->customer_phone)) {
+                    $client = $phoneClients[$inv->customer_phone] ?? null;
                 }
 
                 $categoryId = $product['category_id'] ?? ($inv->category_id ?? null);
@@ -1541,10 +1560,16 @@ class EbayProductController extends Controller
             }
         }
 
+        $client = $this->resolveClientForProduct($metadata, $productNo);
+
         return [
             'folder' => $folder,
             'barcode' => $metadata['barcode'] ?? '',
             'product_no' => $productNo,
+            'client_name' => $client['client_name'],
+            'client_company' => $client['client_company'],
+            'client_email' => $client['client_email'],
+            'client_phone' => $client['client_phone'],
             'product_name' => $displayName,
             'folder_name' => $metadata['folder_name'] ?? $displayName,
             'condition' => $metadata['condition'] ?? 'New',
@@ -1588,6 +1613,74 @@ class EbayProductController extends Controller
             return $cat ? $cat->name : $val;
         }
         return $val;
+    }
+
+    /**
+     * Resolve the client linked to a product (by its barcode, the linked
+     * inventory item's pallet, or the inventory customer email/phone).
+     * Results are cached per request to avoid repeated queries in list views.
+     */
+    private function resolveClientForProduct(array $metadata, ?string $productNo): array
+    {
+        static $palletClientCache = [];
+        static $invCache = [];
+        static $emailClientCache = [];
+        static $phoneClientCache = [];
+
+        $empty = ['client_name' => null, 'client_company' => null, 'client_email' => null, 'client_phone' => null];
+
+        $barcode = trim((string) ($metadata['barcode'] ?? ''));
+        $invId = $metadata['inventory_id'] ?? $productNo;
+        $inv = null;
+        if (is_numeric($invId)) {
+            $key = (string) $invId;
+            if (!array_key_exists($key, $invCache)) {
+                $invCache[$key] = \App\Models\Inventory::find($invId);
+            }
+            $inv = $invCache[$key];
+        }
+
+        $client = null;
+        if ($barcode !== '') {
+            if (!array_key_exists($barcode, $palletClientCache)) {
+                $pallet = \App\Models\Pallet::with('client')->where('barcode_number', $barcode)->first();
+                $palletClientCache[$barcode] = $pallet?->client;
+            }
+            $client = $palletClientCache[$barcode];
+        }
+        if (!$client && $inv && !empty($inv->pallet_number)) {
+            $pn = (string) $inv->pallet_number;
+            if (!array_key_exists($pn, $palletClientCache)) {
+                $pallet = \App\Models\Pallet::with('client')->where('barcode_number', $pn)->first();
+                $palletClientCache[$pn] = $pallet?->client;
+            }
+            $client = $palletClientCache[$pn];
+        }
+        if (!$client && $inv && !empty($inv->customer_email)) {
+            $email = (string) $inv->customer_email;
+            if (!array_key_exists($email, $emailClientCache)) {
+                $emailClientCache[$email] = \App\Models\Client::where('email', $email)->first();
+            }
+            $client = $emailClientCache[$email];
+        }
+        if (!$client && $inv && !empty($inv->customer_phone)) {
+            $phone = (string) $inv->customer_phone;
+            if (!array_key_exists($phone, $phoneClientCache)) {
+                $phoneClientCache[$phone] = \App\Models\Client::where('phone', $phone)->first();
+            }
+            $client = $phoneClientCache[$phone];
+        }
+
+        if (!$client) {
+            return $empty;
+        }
+
+        return [
+            'client_name' => $client->name,
+            'client_company' => $client->company,
+            'client_email' => $client->email,
+            'client_phone' => $client->phone,
+        ];
     }
 
     private function statsForProducts(array $products): array

@@ -279,9 +279,11 @@ class InventoryController extends Controller
             $pallets_list = Pallet::select('id', 'barcode_number')->orderBy('barcode_number', 'asc')->get();
             $ebayProducts = app(EbayProductController::class)->linkableProducts();
 
-            $clientPallet = $item->barcode
-                ? Pallet::with('client')->where('barcode_number', $item->barcode)->first()
-                : null;
+            $clientPallet = null;
+            foreach (array_filter([$item->barcode, $item->pallet_number]) as $bc) {
+                $clientPallet = Pallet::with('client')->where('barcode_number', $bc)->first();
+                if ($clientPallet) break;
+            }
             $clientName = $clientPallet?->client?->name
                 ?: $clientPallet?->client?->company
                 ?: '';
