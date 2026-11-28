@@ -1230,7 +1230,7 @@ alert('Error matching eBay quantities: ' + (err.message || 'Network error'));
             }
         </script>
         <script
-            src="{{ asset('js/admin/inventory/inventory-management.js') }}?v={{ filemtime(public_path('js/admin/inventory/inventory-management.js')) }}">
+            src="{{ asset('js/admin/inventory/inventory-management.js') }}?v={{ @md5_file(public_path('js/admin/inventory/inventory-management.js')) }}">
         </script>
     @endpush
 @endsection
