@@ -346,7 +346,7 @@
                     <input type="hidden" name="category" id="category-final" value="">
 
                     {{-- 3. Description * --}}
-                    <div class="space-y-1 md:space-y-2 col-span-1 md:col-span-1 lg:col-span-2">
+                    <div id="item-name-wrapper" class="space-y-1 md:space-y-2 col-span-1 md:col-span-1 lg:col-span-2">
                         <label id="item-name-label" class="text-[12px] md:text-[13px] font-bold text-[#475569]">Description *</label>
                         <input type="text" name="item_name" class="form-input w-full p-3 border border-[#e2e8f0] rounded-xl text-[14px] outline-none focus:border-[#2563eb] focus:bg-white bg-slate-50 transition-all" placeholder="Product description / title">
                     </div>

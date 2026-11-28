@@ -8,6 +8,7 @@ class InventoryManager {
             categoryFilter: "",
             subCategoryFilter: "",
             subSubCategoryFilter: "",
+            clientFilter: "",
             palletFilter: "",
             dateFilter: "",
         };
@@ -49,6 +50,7 @@ class InventoryManager {
         this.categoryFilter = $("#category-filter");
         this.subCategoryFilter = $("#sub-category-filter");
         this.subSubCategoryFilter = $("#sub-sub-category-filter");
+        this.clientFilter = $("#client-filter");
         this.palletFilter = $("#pallet-filter");
         this.dateFilter = $("#date-filter");
         this.tableBody = $("#items-table-body");
@@ -110,6 +112,13 @@ class InventoryManager {
             this.loadData();
         });
 
+        this.clientFilter.on("change", (e) => {
+            this.resetSelection();
+            this.filters.clientFilter = this.clientFilter.val();
+            this.currentPage = 1;
+            this.loadData();
+        });
+
         this.palletFilter.on("change", (e) => {
             this.resetSelection();
             this.filters.palletFilter = this.palletFilter.val();
@@ -132,6 +141,7 @@ class InventoryManager {
             this.categoryFilter.val("");
             this.subCategoryFilter.html('<option value="">All Sub Categories</option>').val("").prop("disabled", true);
             this.subSubCategoryFilter.html('<option value="">All Sub Sub Categories</option>').val("").prop("disabled", true);
+            if (this.clientFilter) this.clientFilter.val("");
             this.palletFilter.val("");
             if (this.dateFilter) this.dateFilter.val("");
             this.filters = {
@@ -141,6 +151,7 @@ class InventoryManager {
                 categoryFilter: "",
                 subCategoryFilter: "",
                 subSubCategoryFilter: "",
+                clientFilter: "",
                 palletFilter: "",
                 dateFilter: "",
             };
@@ -211,6 +222,13 @@ class InventoryManager {
         $("#editItemForm").on("submit", (e) => {
             e.preventDefault();
             this.handleUpdateItem();
+        });
+
+        // Refurb/E-commerce link dropdown
+        $("#ebay-link-search").on("input", (e) => this.renderEbayLinkResults(e.target.value));
+        $("#ebay-link-results").on("click", ".ebay-link-option", (e) => {
+            const $opt = $(e.currentTarget);
+            this.selectEbayLink($opt.data("product-no"));
         });
 
         // Quantity calculation
@@ -290,6 +308,7 @@ class InventoryManager {
             categoryFilter: this.filters.categoryFilter,
             subCategoryFilter: this.filters.subCategoryFilter,
             subSubCategoryFilter: this.filters.subSubCategoryFilter,
+            clientFilter: this.filters.clientFilter,
             palletFilter: this.filters.palletFilter,
             dateFilter: this.filters.dateFilter,
             page: this.currentPage,
@@ -469,6 +488,12 @@ class InventoryManager {
                     <div class="truncate">
                         <p class="font-extrabold text-slate-900 leading-tight mb-0.5 truncate">${item.device_type}</p>
                         <p class="text-[9px] text-slate-400 font-bold uppercase">${item.brand_category || ""}</p>
+                    </div>
+                </td>
+                <td class="px-4 py-4">
+                    <div class="truncate">
+                        <p class="font-bold text-slate-700 leading-tight truncate">${item.client_name ? this.escapeHtml(item.client_name) : "-"}</p>
+                        ${item.client_company ? `<p class="text-[9px] text-indigo-500 font-bold uppercase truncate">${this.escapeHtml(item.client_company)}</p>` : ""}
                     </div>
                 </td>
                 <td class="px-4 py-4 text-center"><span class="text-[11px] font-black uppercase text-slate-500" title="${categoryDisplay}">${categoryDisplay}</span></td>
@@ -775,9 +800,10 @@ class InventoryManager {
                 }
 
                 const item = response.item;
+                if (response.client_name) item.client_name = response.client_name;
                 const barcode = this.formatDetailValue(item.barcode, "-");
                 const barcodeImage = this.generateBarcodeImage(barcode);
-                const technician = this.formatDetailValue(item.technician);
+                const technician = this.formatDetailValue(item.client_name);
                 const deviceType = this.formatDetailValue(item.device_type);
                 const brandModel = this.formatDetailValue(
                     item.brand_category || [item.brand, item.model].filter(Boolean).join(" / "),
@@ -967,7 +993,7 @@ class InventoryManager {
 	                                    <span class="detail-value">${this.escapeHtml(quantity)} Unt</span>
 	                                </div>
 	                                <div class="detail-item wide">
-	                                    <span class="detail-label">Technician</span>
+	                                    <span class="detail-label">Client Name</span>
 	                                    <span class="detail-value">${this.escapeHtml(technician)}</span>
 	                                </div>
 	                            </div>
@@ -1454,7 +1480,7 @@ class InventoryManager {
 
     renderInventoryIntakeDetails(item) {
         const fields = [
-            ["Technician", item?.technician],
+            ["Client Name", item?.client_name],
             ["Customer Phone", item?.customer_phone],
             ["Customer Email", item?.customer_email],
             ["Device Type", item?.device_type],
@@ -1564,6 +1590,7 @@ class InventoryManager {
             success: (response) => {
                 if (response.success) {
                     this.selectedItem = response.item;
+                    if (response.client_name) response.item.client_name = response.client_name;
                     const createUrl = response.create_invoice_url || `/admin/sales/invoices/create?inventory_id=${itemId}`;
                     this.populateDetailsModal(response.item, response.invoice, createUrl);
                     $("#itemDetailsModal").removeClass("hidden");
@@ -1804,7 +1831,7 @@ class InventoryManager {
         }
 
         // Column 1: Device & Customer
-        $("#detail-technician").text(item.technician || "-");
+        $("#detail-technician").text(item.client_name || "-");
         $("#detail-customer-phone").text(item.customer_phone || "-");
         $("#detail-customer-email").text(item.customer_email || "-");
         $("#detail-device-type").text(item.device_type || "-");
@@ -1890,6 +1917,8 @@ class InventoryManager {
                     this.populateEditModal(
                         response.item,
                         response.pallets_list,
+                        response.ebay_products || [],
+                        response.client_name || "",
                     );
                     $("#editItemModal").removeClass("hidden");
                 }
@@ -1906,13 +1935,159 @@ class InventoryManager {
         }
     }
 
-    populateEditModal(item, pallets) {
+    renderEbayLinkResults(filter) {
+        const $results = $("#ebay-link-results");
+        if (!$results.length) return;
+        const q = String(filter || "").toLowerCase().trim();
+        const list = (this.ebayProducts || []).filter((p) => {
+            if (!q) return true;
+            return [p.product_no, p.barcode, p.folder_name, p.category, p.client_name, p.client_company]
+                .some((v) => String(v || "").toLowerCase().includes(q));
+        });
+
+        if (!list.length) {
+            $results.html('<div class="px-3 py-2.5 text-xs text-slate-400 font-semibold">No products found.</div>');
+            return;
+        }
+
+        const linkedNo = $("#edit-linked-product-no").val();
+        $results.html(list.map((p) => {
+            const isLinked = linkedNo && String(p.product_no) === String(linkedNo);
+            const clientLine = [p.client_name, p.client_company].filter(Boolean).join(" · ");
+            const metaLine = [p.barcode ? "Pallet: " + p.barcode : "", p.category || "", clientLine]
+                .filter(Boolean).join("  |  ");
+            return `<button type="button" class="ebay-link-option w-full text-left px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors flex items-center justify-between gap-2 ${isLinked ? "bg-blue-50 text-blue-700" : ""}" data-product-no="${this.escapeHtml(p.product_no)}">
+                <span class="min-w-0">
+                    <span class="block font-black text-slate-900 truncate">Product #${this.escapeHtml(p.product_no)}</span>
+                    <span class="block text-[11px] text-slate-400 font-medium truncate">${this.escapeHtml(metaLine)}</span>
+                </span>
+                ${isLinked ? '<i class="fas fa-check text-blue-500 text-xs shrink-0"></i>' : ""}
+            </button>`;
+        }).join(""));
+    }
+
+    selectEbayLink(productNo) {
+        const product = (this.ebayProducts || []).find((p) => String(p.product_no) === String(productNo));
+        if (!product) return;
+
+        $("#edit-linked-product-no").val(product.product_no);
+        if (product.barcode) {
+            $("#edit-barcode-input").val(product.barcode);
+            $("#edit-barcode").text(product.barcode);
+        }
+
+        // Category hierarchy: resolve ids then populate all three selects synchronously
+        const mgr = window.categoryHierarchyManager;
+        const applyCategory = () => {
+            let catId = product.category_id || null;
+            let subId = product.sub_category_id || null;
+            let subSubId = product.sub_sub_category_id || null;
+
+            const map = (mgr && mgr.categoryMap) ? mgr.categoryMap : {};
+            const allNodes = Object.keys(map).map((k) => map[k]);
+
+            // Resolve ids by name path when missing (product.category may be main or deepest)
+            const target = String(product.category || "").toLowerCase();
+            if (target && mgr && Array.isArray(mgr.categories)) {
+                const search = (nodes, path) => {
+                    for (const n of (nodes || [])) {
+                        if (!n) continue;
+                        const np = path.concat(n);
+                        if (n.name && String(n.name).toLowerCase() === target) return np;
+                        const kids = Array.isArray(n.children) ? n.children : [];
+                        const f = search(kids, np);
+                        if (f) return f;
+                    }
+                    return null;
+                };
+                const path = search(mgr.categories, []);
+                if (path && path.length) {
+                    if (!catId) catId = path[0].id;
+                    if (path[1] && !subId) subId = path[1].id;
+                    if (path[2] && !subSubId) subSubId = path[2].id;
+                }
+            }
+
+            const childrenOf = (id) => {
+                const node = map[id];
+                if (node && Array.isArray(node.children) && node.children.length) return node.children;
+                return allNodes.filter((n) => n && n.parent_id === id);
+            };
+
+            const fillSelect = (sel, nodes, selectedId) => {
+                if (!sel) return;
+                const current = (selectedId != null && selectedId !== "") ? String(selectedId) : "";
+                sel.innerHTML = "";
+                (nodes || []).forEach((n) => {
+                    const o = document.createElement("option");
+                    o.value = String(n.id);
+                    o.textContent = n.name;
+                    sel.appendChild(o);
+                });
+                if (current) {
+                    sel.value = current;
+                    if (sel.value !== current) sel.selectedIndex = 0;
+                }
+            };
+
+            if (catId) {
+                const rootSel = document.getElementById("inv-category-select");
+                const subSel = document.getElementById("inv-subcategory-select");
+                const subSubSel = document.getElementById("inv-subsubcategory-select");
+                const rootNode = map[catId];
+                const subNode = subId ? map[subId] : null;
+                const subSubNode = subSubId ? map[subSubId] : null;
+
+                if (rootSel) rootSel.value = String(catId);
+                fillSelect(subSel, childrenOf(catId), subId);
+                if (subSel) subSel.disabled = false;
+                const subKids = subId ? childrenOf(subId) : [];
+                fillSelect(subSubSel, subKids, subSubId);
+                if (subSubSel) subSubSel.disabled = subKids.length === 0;
+
+                const setHidden = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v == null ? "" : v); };
+                setHidden("inv-category-id", catId);
+                setHidden("inv-category", rootNode ? rootNode.name : (product.category || ""));
+                setHidden("inv-subcategory-id", subId || "");
+                setHidden("inv-sub_category", subNode ? subNode.name : (product.sub_category || ""));
+                setHidden("inv-subsubcategory-id", subSubId || "");
+                setHidden("inv-sub_sub_category", subSubNode ? subSubNode.name : (product.sub_sub_category || ""));
+            } else {
+                $("#inv-category").val(product.category || "");
+                $("#inv-sub_category").val(product.sub_category || "");
+                $("#inv-sub_sub_category").val(product.sub_sub_category || "");
+            }
+        };
+
+        if (mgr) {
+            mgr.initialize();
+            mgr.whenReady().then(applyCategory);
+        } else {
+            applyCategory();
+        }
+
+        // Client details only
+        $("#edit-customer-email").val(product.client_email || "");
+        $("#edit-customer-phone").val(product.client_phone || "");
+
+        this.renderEbayLinkResults($("#ebay-link-search").val());
+    }
+
+    populateEditModal(item, pallets, ebayProducts = [], clientName = "") {
+        this.ebayProducts = Array.isArray(ebayProducts) ? ebayProducts : [];
         $("#edit-barcode").text(item.barcode);
+        $("#edit-barcode-input").val(item.barcode || "");
+        $("#edit-client-name").val(clientName || "");
+        const linkedNo = (item.lot_info && String(item.lot_info).includes("Refurb/E-commerce Product #"))
+            ? String(item.lot_info).replace(/.*Refurb\/E-commerce Product #/, "")
+            : "";
+        $("#edit-linked-product-no").val(linkedNo);
+        $("#ebay-link-search").val("");
+        this.renderEbayLinkResults("");
         $("#edit-name").val(item.name || "");
         $("#edit-name-label").text(item.name || "");
         $("#edit-serial").val(item.serial_number || "");
         this.selectedItem.reuse_quantity = parseInt(item.reuse_quantity, 10) || 0;
-        $("#edit-technician").val(item.technician || "");
         $("#edit-customer-phone").val(item.customer_phone || "");
         $("#edit-customer-email").val(item.customer_email || "");
         $("#edit-device-type").val(item.device_type || "");
@@ -2121,7 +2296,6 @@ class InventoryManager {
         formData.append("name", $("#edit-name").val());
         formData.append("serial_number", $("#edit-serial").val());
         formData.append("brand_category", $("#edit-brand-category").val());
-        formData.append("technician", $("#edit-technician").val());
         formData.append("customer_phone", $("#edit-customer-phone").val());
         formData.append("customer_email", $("#edit-customer-email").val());
         formData.append("device_type", $("#edit-device-type").val());
@@ -2138,6 +2312,11 @@ class InventoryManager {
         formData.append("put_away_location", $("#edit-put-away-location").val());
         formData.append("quantity", $("#edit-quantity").val());
         formData.append("pallet_number", $("#edit-pallet-number").val());
+        formData.append("barcode", $("#edit-barcode-input").val());
+        const linkedProductNo = $("#edit-linked-product-no").val();
+        if (linkedProductNo) {
+            formData.append("lot_info", "Refurb/E-commerce Product #" + linkedProductNo);
+        }
         formData.append("notes", $("#edit-notes").val());
         formData.append("parcel_length", $("#edit-parcel-length").val());
         formData.append("parcel_width", $("#edit-parcel-width").val());

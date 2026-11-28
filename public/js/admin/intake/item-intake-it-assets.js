@@ -18,7 +18,8 @@
         const headerIcon = document.getElementById("dd-items-header-icon");
         const badge = document.getElementById("dd-items-count-badge");
 
-        if (standardFields) standardFields.classList.add("hidden");
+        // Keep standard fields (category, condition, value, weight, quantity) visible;
+        // per-item fields (name/brand/model/serial) are hidden by selectIntakeType.
         if (ddSection) ddSection.classList.remove("hidden");
 
         if (headerText) headerText.textContent = "IT Asset Management";

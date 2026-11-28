@@ -31,7 +31,8 @@ class InventoryController extends Controller
     public function index()
     {
         $pallets_list = Pallet::select('id', 'barcode_number')->orderBy('barcode_number', 'asc')->get();
-        return view('admin.inventory.inventory-management', ['pallets_list' => $pallets_list]);
+        $clients_list = \App\Models\Client::orderBy('name')->get();
+        return view('admin.inventory.inventory-management', ['pallets_list' => $pallets_list, 'clients_list' => $clients_list]);
     }
 
     /**
@@ -45,6 +46,7 @@ class InventoryController extends Controller
             $intakeFilter = $request->get('intakeFilter', '');
             $categoryFilter = $request->get('categoryFilter', '');
             $palletFilter = $request->get('palletFilter', '');
+            $clientFilter = $request->get('clientFilter', '');
             $dateFilter = $request->get('dateFilter', '');
             $page = $request->get('page', 1);
 
@@ -126,6 +128,11 @@ class InventoryController extends Controller
                 $query->where('pallet_number', $palletFilter);
             }
 
+            if ($clientFilter) {
+                $clientBarcodes = Pallet::where('client_id', $clientFilter)->pluck('barcode_number');
+                $query->whereIn('barcode', $clientBarcodes);
+            }
+
             if ($dateFilter) {
                 $query->whereDate('created_at', $dateFilter);
             }
@@ -134,9 +141,30 @@ class InventoryController extends Controller
             $items = $query->orderByDesc('created_at')
                 ->paginate($perPage, ['*'], 'page', $page);
 
+            // Attach client name/company (via pallet barcode) for the listing
+            $clientMap = [];
+            $barcodes = collect($items->items())->pluck('barcode')->filter()->unique()->values();
+            if ($barcodes->isNotEmpty()) {
+                $pallets = Pallet::with('client')->whereIn('barcode_number', $barcodes)->get();
+                foreach ($pallets as $pallet) {
+                    $clientMap[$pallet->barcode_number] = [
+                        'name' => $pallet->client?->name,
+                        'company' => $pallet->client?->company,
+                    ];
+                }
+            }
+
+            $itemsArray = collect($items->items())->map(function ($item) use ($clientMap) {
+                $data = $item->toArray();
+                $client = $clientMap[$item->barcode] ?? null;
+                $data['client_name'] = $client['name'] ?? null;
+                $data['client_company'] = $client['company'] ?? null;
+                return $data;
+            })->values();
+
             return response()->json([
                 'success' => true,
-                'items' => $items->items(),
+                'items' => $itemsArray,
                 'total' => $items->total(),
                 'per_page' => $perPage,
                 'current_page' => $items->currentPage(),
@@ -220,9 +248,17 @@ class InventoryController extends Controller
             $createInvoiceUrl = route('admin.sales.invoices.create', ['inventory_id' => $item->id]);
             $storeProductUrl = 'https://denverdiscountcomputers.com/product/' . $item->id;
 
+            $clientPallet = $item->barcode
+                ? Pallet::with('client')->where('barcode_number', $item->barcode)->first()
+                : null;
+            $clientName = $clientPallet?->client?->name
+                ?: $clientPallet?->client?->company
+                ?: '';
+
             return response()->json([
                 'success' => true,
                 'item' => $item,
+                'client_name' => $clientName,
                 'has_invoice' => !empty($invoiceData),
                 'invoice' => $invoiceData,
                 'create_invoice_url' => $createInvoiceUrl,
@@ -241,11 +277,21 @@ class InventoryController extends Controller
         try {
             $item = Inventory::with('shippingRates')->findOrFail($id);
             $pallets_list = Pallet::select('id', 'barcode_number')->orderBy('barcode_number', 'asc')->get();
+            $ebayProducts = app(EbayProductController::class)->linkableProducts();
+
+            $clientPallet = $item->barcode
+                ? Pallet::with('client')->where('barcode_number', $item->barcode)->first()
+                : null;
+            $clientName = $clientPallet?->client?->name
+                ?: $clientPallet?->client?->company
+                ?: '';
 
             return response()->json([
                 'success' => true,
                 'item' => $item,
-                'pallets_list' => $pallets_list
+                'pallets_list' => $pallets_list,
+                'ebay_products' => $ebayProducts,
+                'client_name' => $clientName,
             ]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
@@ -262,6 +308,7 @@ class InventoryController extends Controller
 
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
+                'barcode' => 'nullable|string|max:255',
                 'quantity' => 'required|integer|min:0',
                 'reuse_quantity' => 'nullable|integer|min:0',
                 'weight' => 'nullable|numeric|min:0',

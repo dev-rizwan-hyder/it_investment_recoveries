@@ -46,8 +46,8 @@
 
                     <div class="grid grid-cols-2 gap-2">
                         <div class="space-y-0.5">
-                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Technician</label>
-                            <input type="text" id="edit-technician" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400 transition-all">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Client Name</label>
+                            <input type="text" id="edit-client-name" readonly class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 outline-none cursor-not-allowed">
                         </div>
                         <div class="space-y-0.5">
                             <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Customer Phone</label>
@@ -180,6 +180,23 @@
                         <div class="flex-1 bg-white p-2.5 rounded-xl border border-slate-200/80 min-h-[160px] max-h-[220px] overflow-y-auto custom-scrollbar">
                             <div class="flex flex-wrap gap-2.5" id="edit-photos-container"></div>
                         </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                            <span class="w-4 h-[1.5px] bg-indigo-500"></span> Link Refurb/E-commerce Item
+                        </p>
+                        <div class="relative">
+                            <input type="text" id="ebay-link-search" autocomplete="off" placeholder="Search product # or pallet/barcode..."
+                                class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-sm font-semibold outline-none focus:border-blue-400">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-xs pointer-events-none"></i>
+                        </div>
+                        <div id="ebay-link-results" class="max-h-44 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100"></div>
+                        <div class="space-y-0.5">
+                            <label class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Barcode</label>
+                            <input type="text" id="edit-barcode-input" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono font-semibold outline-none focus:border-blue-400">
+                        </div>
+                        <input type="hidden" id="edit-linked-product-no">
                     </div>
                 </div>
 

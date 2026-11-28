@@ -553,6 +553,11 @@ class ItemIntakeManager {
             if (standardBrand) standardBrand.value = "";
             if (standardModel) standardModel.value = "";
             if (standardSerial) standardSerial.value = "";
+
+            const itemNameWrapper = document.getElementById("item-name-wrapper");
+            const serialWrapper = document.getElementById("serial-number-wrapper");
+            if (itemNameWrapper) itemNameWrapper.classList.remove("hidden");
+            if (serialWrapper) serialWrapper.classList.remove("hidden");
             
             if (qtyInput) {
                 qtyInput.value = "";
@@ -584,8 +589,15 @@ class ItemIntakeManager {
             if (websiteLinkWrapper) websiteLinkWrapper.classList.add("hidden");
             if (socialMediaLinkWrapper) socialMediaLinkWrapper.classList.add("hidden");
             if (categorySelectionWrapper) categorySelectionWrapper.classList.remove("hidden");
-            if (brandWrapper) brandWrapper.classList.remove("hidden");
-            if (modelWrapper) modelWrapper.classList.remove("hidden");
+
+            const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake" || this.intakeType === "IT Assets");
+            const itemNameWrapper = document.getElementById("item-name-wrapper");
+            const serialWrapper = document.getElementById("serial-number-wrapper");
+            if (brandWrapper) brandWrapper.classList.toggle("hidden", isMultiItemIntake);
+            if (modelWrapper) modelWrapper.classList.toggle("hidden", isMultiItemIntake);
+            if (itemNameWrapper) itemNameWrapper.classList.toggle("hidden", isMultiItemIntake);
+            if (serialWrapper) serialWrapper.classList.toggle("hidden", isMultiItemIntake);
+
             if (intakeEmployeeWrapper) intakeEmployeeWrapper.classList.remove("hidden");
             if (itemNameLabel) itemNameLabel.textContent = "Item Name *";
             if (cameraBtnWrapper) cameraBtnWrapper.classList.add("hidden");
@@ -951,7 +963,17 @@ class ItemIntakeManager {
     applyStoredPalletData() {
         const weightInput = document.querySelector('input[name="weight"]');
         const quantityInput = document.querySelector('input[name="quantity"]');
-        
+
+        // Data Destruction / IT Asset entry source: available qty/weight comes from the
+        // selected entry, so leave the take-amounts blank to allow adding up to that amount.
+        if (this.activePalletSource === "dd" || this.activePalletSource === "it") {
+            if (quantityInput) quantityInput.value = "";
+            if (weightInput) weightInput.value = "";
+            this.applyPalletLimits();
+            this.updateRemainingDisplay();
+            return;
+        }
+
         if (weightInput) {
             weightInput.value = this.selectedPalletData.weight || 0;
             weightInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1145,6 +1167,16 @@ class ItemIntakeManager {
         formData.append("barcode", this.barcode);
         if (this.selectedPalletId && /^\d+$/.test(String(this.selectedPalletId))) {
             formData.append("selected_pallet_id", this.selectedPalletId);
+        }
+        // Data Destruction / IT Asset entry source: available pool is the entry itself
+        if (this.activePalletSource === "dd" || this.activePalletSource === "it") {
+            const activeSelect = this.getActivePalletSelect();
+            const opt = activeSelect && activeSelect.options[activeSelect.selectedIndex];
+            formData.append("entry_source", this.activePalletSource);
+            if (opt) {
+                formData.append("entry_available_quantity", opt.dataset.quantity || "0");
+                formData.append("entry_available_weight", opt.dataset.weight || "0");
+            }
         }
         formData.append("intake_type", this.intakeType);
         

@@ -1409,6 +1409,69 @@ class EbayProductController extends Controller
             ->all();
     }
 
+    /**
+     * Lightweight list of refurb/e-commerce products for linking from other modules.
+     * Returns product_no + pallet/barcode + display name only.
+     */
+    public function linkableProducts(): array
+    {
+        $products = $this->productsFromDisk();
+
+        $barcodes = collect($products)->pluck('barcode')->filter()->unique()->values();
+        $clientMap = [];
+        if ($barcodes->isNotEmpty()) {
+            $pallets = \App\Models\Pallet::with('client')->whereIn('barcode_number', $barcodes)->get();
+            foreach ($pallets as $pallet) {
+                $clientMap[$pallet->barcode_number] = $pallet->client;
+            }
+        }
+
+        // Enrich category data from the linked inventory item when metadata lacks it
+        $invIds = collect($products)
+            ->flatMap(fn ($p) => [$p['product_no'] ?? null, $p['inventory_id'] ?? null])
+            ->filter(fn ($v) => is_numeric($v))
+            ->unique()
+            ->values();
+        $invMap = [];
+        if ($invIds->isNotEmpty()) {
+            $inventories = \App\Models\Inventory::whereIn('id', $invIds)->get()->keyBy('id');
+            foreach ($inventories as $inv) {
+                $invMap[(string) $inv->id] = $inv;
+            }
+        }
+
+        return collect($products)
+            ->map(function ($product) use ($clientMap, $invMap) {
+                $client = $clientMap[$product['barcode'] ?? ''] ?? null;
+
+                $inv = $invMap[(string) ($product['product_no'] ?? '')]
+                    ?? $invMap[(string) ($product['inventory_id'] ?? '')]
+                    ?? null;
+
+                $categoryId = $product['category_id'] ?? ($inv->category_id ?? null);
+                $subCategoryId = $product['sub_category_id'] ?? ($inv->sub_category_id ?? null);
+                $subSubCategoryId = $product['sub_sub_category_id'] ?? ($inv->sub_sub_category_id ?? null);
+
+                return [
+                    'product_no' => $product['product_no'] ?? '',
+                    'barcode' => $product['barcode'] ?? '',
+                    'folder_name' => $product['folder_name'] ?? ($product['product_name'] ?? ''),
+                    'category' => $product['category'] ?? ($inv->category ?? ''),
+                    'sub_category' => $product['sub_category'] ?? ($inv->sub_category ?? ''),
+                    'sub_sub_category' => $product['sub_sub_category'] ?? ($inv->sub_sub_category ?? ''),
+                    'category_id' => $categoryId,
+                    'sub_category_id' => $subCategoryId,
+                    'sub_sub_category_id' => $subSubCategoryId,
+                    'client_name' => $client?->name,
+                    'client_company' => $client?->company,
+                    'client_email' => $client?->email,
+                    'client_phone' => $client?->phone,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
     private function productFromDirectory(string $directory): ?array
     {
         if (!File::isDirectory($directory)) return null;

@@ -614,20 +614,37 @@ class ItemIntakeController extends Controller
                     $pallet = Pallet::lockForUpdate()->find($selectedPalletId);
 
                     if ($pallet) {
-                        $availability = $this->palletAvailability($pallet);
-                        $availableQuantity = $availability['quantity'];
-                        $availableWeight = $availability['weight'];
                         $selectedPalletNumber = $pallet->barcode_number;
+                        $entrySource = $request->input('entry_source');
 
-                        if ($enteredQuantity > $availableQuantity) {
-                            throw new \RuntimeException('Entered quantity exceeds available processing quantity for this pallet.');
+                        if ($entrySource === 'dd' || $entrySource === 'it') {
+                            // Available pool is the selected Data Destruction / IT Asset entry itself
+                            $availableQuantity = (int) $request->input('entry_available_quantity', 0);
+                            $availableWeight = (float) $request->input('entry_available_weight', 0);
+
+                            if ($enteredQuantity > $availableQuantity) {
+                                throw new \RuntimeException('Entered quantity exceeds available quantity for this entry.');
+                            }
+
+                            if ($enteredWeight > $availableWeight + 0.0001) {
+                                throw new \RuntimeException('Entered weight exceeds available weight for this entry.');
+                            }
+                        } else {
+                            $availability = $this->palletAvailability($pallet);
+                            $availableQuantity = $availability['quantity'];
+                            $availableWeight = $availability['weight'];
+
+                            if ($enteredQuantity > $availableQuantity) {
+                                throw new \RuntimeException('Entered quantity exceeds available processing quantity for this pallet.');
+                            }
+
+                            if ($enteredWeight > $availableWeight + 0.0001) {
+                                throw new \RuntimeException('Entered weight exceeds available processing weight for this pallet.');
+                            }
+
+                            $pallet->net_weight = max(0, $availableWeight - $enteredWeight);
                         }
 
-                        if ($enteredWeight > $availableWeight + 0.0001) {
-                            throw new \RuntimeException('Entered weight exceeds available processing weight for this pallet.');
-                        }
-
-                        $pallet->net_weight = max(0, $availableWeight - $enteredWeight);
                         if ($request->filled('receiving_employee')) {
                             $pallet->receiving_employee = $request->receiving_employee;
                         }
@@ -768,6 +785,9 @@ class ItemIntakeController extends Controller
                             'category' => $request->category ?? '',
                             'sub_category' => $request->sub_category ?? '',
                             'sub_sub_category' => $request->sub_sub_category ?? '',
+                            'category_id' => is_numeric($request->main_category) ? (int) $request->main_category : null,
+                            'sub_category_id' => is_numeric($request->sub_category) ? (int) $request->sub_category : null,
+                            'sub_sub_category_id' => is_numeric($request->sub_sub_category) ? (int) $request->sub_sub_category : null,
                             'location' => trim($request->put_away_location ?? $request->location ?? ''),
                             'quantity' => (int) $enteredQuantity,
                             'weight' => (float) $enteredWeight,

@@ -47,7 +47,7 @@
 
                     <div class="grid grid-cols-2 gap-2">
                         <div class="space-y-0.5">
-                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Technician</label>
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Client Name</label>
                             <div id="detail-technician" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 min-h-[30px] flex items-center truncate">-</div>
                         </div>
                         <div class="space-y-0.5">
