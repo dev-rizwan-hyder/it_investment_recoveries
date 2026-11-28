@@ -2067,6 +2067,7 @@ class InventoryManager {
         }
 
         // Client details only
+        $("#edit-client-name").val(product.client_name || product.client_company || "");
         $("#edit-customer-email").val(product.client_email || "");
         $("#edit-customer-phone").val(product.client_phone || "");
 

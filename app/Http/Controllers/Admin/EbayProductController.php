@@ -1417,15 +1417,6 @@ class EbayProductController extends Controller
     {
         $products = $this->productsFromDisk();
 
-        $barcodes = collect($products)->pluck('barcode')->filter()->unique()->values();
-        $clientMap = [];
-        if ($barcodes->isNotEmpty()) {
-            $pallets = \App\Models\Pallet::with('client')->whereIn('barcode_number', $barcodes)->get();
-            foreach ($pallets as $pallet) {
-                $clientMap[$pallet->barcode_number] = $pallet->client;
-            }
-        }
-
         // Enrich category data from the linked inventory item when metadata lacks it
         $invIds = collect($products)
             ->flatMap(fn ($p) => [$p['product_no'] ?? null, $p['inventory_id'] ?? null])
@@ -1440,13 +1431,31 @@ class EbayProductController extends Controller
             }
         }
 
+        // Client lookup by product barcode or the linked inventory item's pallet
+        $barcodes = collect($products)
+            ->pluck('barcode')
+            ->merge(collect($invMap)->pluck('pallet_number'))
+            ->filter()
+            ->unique()
+            ->values();
+        $clientMap = [];
+        if ($barcodes->isNotEmpty()) {
+            $pallets = \App\Models\Pallet::with('client')->whereIn('barcode_number', $barcodes)->get();
+            foreach ($pallets as $pallet) {
+                $clientMap[$pallet->barcode_number] = $pallet->client;
+            }
+        }
+
         return collect($products)
             ->map(function ($product) use ($clientMap, $invMap) {
-                $client = $clientMap[$product['barcode'] ?? ''] ?? null;
-
                 $inv = $invMap[(string) ($product['product_no'] ?? '')]
                     ?? $invMap[(string) ($product['inventory_id'] ?? '')]
                     ?? null;
+
+                $client = $clientMap[$product['barcode'] ?? ''] ?? null;
+                if (!$client && $inv && !empty($inv->pallet_number)) {
+                    $client = $clientMap[$inv->pallet_number] ?? null;
+                }
 
                 $categoryId = $product['category_id'] ?? ($inv->category_id ?? null);
                 $subCategoryId = $product['sub_category_id'] ?? ($inv->sub_category_id ?? null);
