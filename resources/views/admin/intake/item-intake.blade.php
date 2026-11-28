@@ -304,6 +304,22 @@
                 </div>
             </div>
 
+            {{-- Data Destruction / IT Assets Items (shown before Item Details for those intake types) --}}
+            <div id="data-destruction-items-section" class="hidden space-y-6 mb-6">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h4 class="text-[15px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                        <i id="dd-items-header-icon" class="fas fa-list text-red-500"></i> <span id="dd-items-header-text">Data Destruction Items</span>
+                    </h4>
+                    <span class="bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-black" id="dd-items-count-badge">1 Item</span>
+                </div>
+
+                <div id="data-destruction-items-list" class="space-y-4"></div>
+
+                <button type="button" id="add-dd-item-btn" class="w-full md:w-auto bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-6 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm">
+                    <i class="fas fa-plus text-blue-600"></i> Add Another Item
+                </button>
+            </div>
+
             {{-- Item Details Header & Fields --}}
             <h3 class="text-[18px] font-bold text-[#1e293b] mb-6 pt-4 border-t border-slate-100">Item Details</h3>
             
@@ -466,22 +482,6 @@
                         <label class="text-[12px] md:text-[13px] font-bold text-[#475569]">Social Media Link</label>
                         <input type="url" name="social_media_1" placeholder="https://facebook.com/..." class="form-input w-full p-3 border border-[#e2e8f0] rounded-xl text-[14px] outline-none focus:border-[#2563eb] focus:bg-white bg-slate-50 transition-all">
                     </div>
-                </div>
-
-                <!-- Data Destruction Items Dynamic Section -->
-                <div id="data-destruction-items-section" class="hidden col-span-1 md:col-span-2 lg:col-span-3 space-y-6 mb-6">
-                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-                        <h4 class="text-[15px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                            <i id="dd-items-header-icon" class="fas fa-list text-red-500"></i> <span id="dd-items-header-text">Data Destruction Items</span>
-                        </h4>
-                        <span class="bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-black" id="dd-items-count-badge">1 Item</span>
-                    </div>
-                    
-                    <div id="data-destruction-items-list" class="space-y-4"></div>
-                    
-                    <button type="button" id="add-dd-item-btn" class="w-full md:w-auto bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-6 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm">
-                        <i class="fas fa-plus text-blue-600"></i> Add Another Item
-                    </button>
                 </div>
             </div>
 
