@@ -433,6 +433,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/load-data',     'downstreamLoadData')->name('load-data');
             Route::get('/stats',         'downstreamStats')->name('stats');
             Route::get('/export-csv',    'downstreamExportCsv')->name('export-csv');
+            Route::get('/{id}',          'downstreamShow')->name('show');
+            Route::get('/{id}/edit',     'downstreamEdit')->name('edit');
+            Route::put('/{id}',          'downstreamUpdate')->name('update');
             Route::post('/{id}/status',  'downstreamUpdateStatus')->name('update-status');
             Route::delete('/{id}',       'downstreamDelete')->name('delete');
             Route::delete('/',           'downstreamBulkDelete')->name('bulk-delete');

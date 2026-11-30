@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('content')
-<div class="w-full animate-in fade-in duration-500 overflow-hidden relative">
+<div class="w-full animate-in fade-in duration-500 overflow-hidden relative p-2 md:p-0">
 
     {{-- Page Heading --}}
     <div class="mb-6 p-2 md:p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -26,11 +26,25 @@
     @endif
 
     {{-- Stats Cards --}}
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4 mb-6" id="dv-stats-container"></div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 md:gap-4 mb-6" id="dv-stats-container"></div>
 
     {{-- Action Toolbar --}}
     <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm mb-6">
         <div class="flex flex-wrap items-center gap-2 mb-4">
+            <a href="{{ route('admin.shipment-intake.index') }}"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-[12px] flex items-center shadow-lg transition-all active:scale-95">
+                <i class="fas fa-plus mr-2"></i> ADD SHIPMENT
+            </a>
+            <button
+                class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2.5 rounded-xl font-bold text-[12px] flex items-center transition-all">
+                <i class="fas fa-copy mr-2"></i> Duplicate (0)
+            </button>
+
+            <button
+                class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2.5 rounded-xl font-bold text-[12px] flex items-center transition-all">
+                <i class="fas fa-tag mr-2"></i> Print Labels (0)
+            </button>
+
             <button id="dv-export-csv-btn"
                 class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2.5 rounded-xl font-bold text-[12px] flex items-center transition-all">
                 <i class="fas fa-file-export mr-2"></i> Export CSV
@@ -88,7 +102,7 @@
     {{-- Main Table --}}
     <div class="bg-white rounded-xl border border-slate-100 shadow-sm">
         <div class="overflow-x-auto cursor-grab select-none global-drag-scroll">
-            <table class="w-full text-left border-collapse" style="min-width: 1100px;">
+            <table class="w-full text-left border-collapse" style="min-width: 1280px;">
                 <thead class="bg-slate-50/80 border-b border-slate-100">
                     <tr class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                         <th class="px-4 py-4 w-10 text-center">
@@ -99,7 +113,6 @@
                         <th class="px-4 py-4 w-36">Client</th>
                         <th class="px-4 py-4 w-28">Job #</th>
                         <th class="px-4 py-4 w-36">Barcode</th>
-                        <th class="px-4 py-4 w-36">Pallet #</th>
                         <th class="px-4 py-4 w-56">Description</th>
                         <th class="px-4 py-4 w-20 text-center">Photos</th>
                         <th class="px-4 py-4 w-24 text-center">Items</th>
@@ -110,7 +123,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-50" id="dv-table-body">
                     <tr>
-                        <td colspan="13" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">Loading...</td>
+                        <td colspan="12" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">Loading...</td>
                     </tr>
                 </tbody>
             </table>
@@ -166,55 +179,80 @@ const dvCsrf = "{{ csrf_token() }}";
         return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-black border ${map[status] || 'bg-slate-50 text-slate-600 border-slate-200'}">${status}</span>`;
     }
 
+    /* ── PHOTO HELPERS ── */
+    function dvFormatPhotoUrl(path) {
+        if (!path) return '/images/placeholder.png';
+        if (path.startsWith('data:')) return path;
+        if (/^https?:\/\//.test(path)) return path;
+        if (path.startsWith('/')) return path;
+        return '/' + path;
+    }
+
+    function dvRenderPhotoThumbnail(photos) {
+        let arr = photos;
+        if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+        if (!Array.isArray(arr) || arr.length === 0) {
+            return '<span class="text-slate-200 text-xs font-bold">—</span>';
+        }
+        const url = dvFormatPhotoUrl(arr[0]);
+        return `<img src="${url}" class="w-10 h-10 rounded-lg object-cover mx-auto cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all" onclick="window.open('${url}','_blank')" onerror="this.src='/images/placeholder.png'">`;
+    }
+
     /* ── LOAD DATA ── */
     function loadData(page = 1) {
         currentPage = page;
         const params = new URLSearchParams({ page, ...filters });
-        $('dv-table-body').innerHTML = `<tr><td colspan="13" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">Loading...</td></tr>`;
+        $('dv-table-body').innerHTML = `<tr><td colspan="12" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">Loading...</td></tr>`;
 
         fetch(`${dvRoutes.loadData}?${params}`).then(r => r.json()).then(data => {
             if (!data.items || data.items.length === 0) {
-                $('dv-table-body').innerHTML = `<tr><td colspan="13" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">No records found</td></tr>`;
+                $('dv-table-body').innerHTML = `<tr><td colspan="12" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">No records found</td></tr>`;
                 $('dv-pagination').innerHTML = '';
                 return;
             }
 
             $('dv-table-body').innerHTML = data.items.map(item => {
                 const date = item.intake_date ? new Date(item.intake_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
-                const photos = item.photos_count || 0;
                 const isSelected = selectedIds.has(String(item.id));
                 return `
                 <tr class="hover:bg-slate-50/50 transition-colors ${isSelected ? 'bg-blue-50/40' : ''}">
-                    <td class="px-4 py-3 text-center">
+                    <td class="px-4 py-4 text-center">
                         <input type="checkbox" class="dv-row-select h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                             data-id="${item.id}" ${isSelected ? 'checked' : ''}>
                     </td>
-                    <td class="px-4 py-3 text-xs font-semibold text-slate-600">${date}</td>
-                    <td class="px-4 py-3 text-xs font-bold text-slate-800">${item.company_name || '—'}</td>
-                    <td class="px-4 py-3 text-xs text-slate-600">${item.client_name || '—'}</td>
-                    <td class="px-4 py-3 text-xs font-mono text-slate-700">${item.job_no || '—'}</td>
-                    <td class="px-4 py-3 text-xs font-mono text-slate-700">${item.barcode_number || '—'}</td>
-                    <td class="px-4 py-3 text-xs font-mono text-slate-700">${item.pallet_number || '—'}</td>
-                    <td class="px-4 py-3 text-xs text-slate-600 max-w-[14rem]">
+                    <td class="px-4 py-4 text-xs font-bold text-slate-700">${date}</td>
+                    <td class="px-4 py-4 text-xs font-black text-slate-900">${item.company_name || '—'}</td>
+                    <td class="px-4 py-4 text-xs font-bold text-slate-700">${item.client_name || '—'}</td>
+                    <td class="px-4 py-4 text-xs font-bold font-mono text-slate-800">${item.job_no || '—'}</td>
+                    <td class="px-4 py-4 text-xs font-bold font-mono text-slate-800">${item.barcode_number ? item.barcode_number + ((item.barcode_count > 1) ? ' #' + item.barcode_seq : '') : '—'}</td>
+                    <td class="px-4 py-4 text-xs font-bold text-slate-700 max-w-[14rem]">
                         <span class="line-clamp-2">${item.description || '—'}</span>
                     </td>
-                    <td class="px-4 py-3 text-center">
-                        ${photos > 0
-                            ? `<span class="inline-flex items-center gap-1 bg-blue-50 text-blue-600 font-bold text-xs px-2 py-1 rounded-lg border border-blue-100"><i class="fas fa-image text-[10px]"></i>${photos}</span>`
-                            : '<span class="text-slate-200 text-xs font-bold">—</span>'}
+                    <td class="px-4 py-4 text-center">
+                        ${dvRenderPhotoThumbnail(item.photos_paths)}
                     </td>
-                    <td class="px-4 py-3 text-center text-sm font-bold text-slate-700">${item.estimated_count ?? '—'}</td>
-                    <td class="px-4 py-3 text-center text-sm font-bold text-slate-700">${item.net_weight != null ? parseFloat(item.net_weight).toFixed(2) : '—'}</td>
-                    <td class="px-4 py-3">
-                        <select class="dv-status-inline bg-transparent border-none text-xs font-black rounded-lg outline-none cursor-pointer" data-id="${item.id}">
+                    <td class="px-4 py-4 text-center text-sm font-black text-slate-800">${item.estimated_count ?? '—'}</td>
+                    <td class="px-4 py-4 text-center text-sm font-black text-slate-800">${item.net_weight != null ? parseFloat(item.net_weight).toFixed(2) : '—'}</td>
+                    <td class="px-4 py-4" style="width: 11rem; min-width: 11rem;">
+                        <select class="dv-status-inline w-full px-2 py-2 rounded-lg text-[10px] font-black uppercase border-none cursor-pointer shadow-sm ${item.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : item.status === 'Processing' ? 'bg-amber-400 text-white' : 'bg-purple-600 text-white'}" style="width: 100%; min-width: 10rem;" data-id="${item.id}">
                             ${['Received','Processing','Completed'].map(s =>
                                 `<option value="${s}" ${item.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                         </select>
                     </td>
-                    <td class="px-4 py-3 text-right">
-                        <button class="dv-delete-btn bg-red-50 hover:bg-red-600 hover:text-white text-red-500 p-2 rounded-lg transition-all" data-id="${item.id}" title="Delete">
-                            <i class="fas fa-trash-alt text-xs"></i>
-                        </button>
+                    <td class="px-4 py-4 text-right">
+                        <div class="inline-flex items-center gap-1">
+                            <a href="/admin/downstream-vendor/${item.id}" title="View"
+                                class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-lg transition-all">
+                                <i class="fas fa-eye text-xs"></i>
+                            </a>
+                            <a href="/admin/downstream-vendor/${item.id}/edit" title="Edit"
+                                class="bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 p-2 rounded-lg transition-all">
+                                <i class="fas fa-pen-to-square text-xs"></i>
+                            </a>
+                            <button class="dv-delete-btn bg-red-50 hover:bg-red-600 hover:text-white text-red-500 p-2 rounded-lg transition-all" data-id="${item.id}" title="Delete">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>`;
             }).join('');

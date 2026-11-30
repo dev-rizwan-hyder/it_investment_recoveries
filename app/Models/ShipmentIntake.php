@@ -20,6 +20,7 @@ class ShipmentIntake extends Model
         'barcode_number',
         'universal_waste_item_id',
         'pallet_number',
+        'serial_number',
         'description',
         'estimated_count',
         'gross_weight',

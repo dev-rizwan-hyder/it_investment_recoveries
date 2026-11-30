@@ -72,12 +72,8 @@ class ShipmentIntakeController extends Controller
         $marketingRefs = ['No reference', 'Facebook', 'Google', 'Referral', 'Trade Show'];
 
         // Only completed universal waste entries that have a pallet_number (barcode)
-        // Exclude those already used in a shipment intake
-        $usedIds = ShipmentIntake::whereNotNull('universal_waste_item_id')
-            ->pluck('universal_waste_item_id')->toArray();
         $uwEntries = UniversalWasteItem::where('status', 'Completed')
             ->whereNotNull('pallet_number')
-            ->whereNotIn('id', $usedIds)
             ->with(['pallet.client'])
             ->orderBy('pallet_number')
             ->get();
@@ -169,14 +165,19 @@ class ShipmentIntakeController extends Controller
                     'name'          => $item->name,
                     'brand'         => $item->brand,
                     'model'         => $item->model,
+                    'serial_number' => $item->serial_number,
                     'category'      => $item->category,
                     'quantity'      => $item->quantity,
                     'weight'        => $item->weight,
                     'notes'         => $item->notes,
+                    'item_placement'=> $item->item_placement,
+                    'receiving_employee' => $item->receiving_employee,
+                    'photos'        => array_values(array_filter((array) ($item->photos_paths ?? []))),
                     'client_id'     => $item->pallet?->client_id,
                     'client_name'   => $item->pallet?->client?->name,
                     'client_company'=> $item->pallet?->client?->company,
                     'client_email'  => $item->pallet?->client?->email,
+                    'client_phone'  => $item->pallet?->client?->phone,
                 ],
                 'barcode_base64' => 'data:image/png;base64,' . base64_encode($barcodeData),
             ]);
@@ -195,62 +196,102 @@ class ShipmentIntakeController extends Controller
                 'intake_date'              => 'nullable|date',
                 'client_id'                => 'required|exists:clients,id',
                 'job_no'                   => 'nullable|string',
-                'barcode_number'           => 'nullable|string',
-                'universal_waste_item_id'  => 'nullable|integer|exists:universal_waste_items,id',
-                'pallet_number'            => 'nullable|string',
-                'description'              => 'nullable|string',
-                'estimated_count'          => 'nullable|integer|min:0',
-                'gross_weight'             => 'nullable|numeric|min:0',
-                'tare_weight'              => 'nullable|numeric|min:0',
-                'net_weight'               => 'nullable|numeric|min:0',
-                'put_away_location'        => 'required|string',
-                'marketing_reference'      => 'nullable|string',
-                'receiving_employee'       => 'nullable|string',
-                'notes'                    => 'nullable|string',
-                'main_photos'              => 'nullable',
-                'main_photos.*'            => 'nullable',
+                'items'                    => 'nullable|array',
+                'items.*.barcode_number'   => 'nullable|string',
+                'items.*.pallet_number'    => 'nullable|string',
+                'items.*.serial_number'    => 'nullable|string',
+                'items.*.universal_waste_item_id' => 'nullable|integer|exists:universal_waste_items,id',
+                'items.*.description'      => 'nullable|string',
+                'items.*.estimated_count'  => 'nullable|integer|min:0',
+                'items.*.gross_weight'     => 'nullable|numeric|min:0',
+                'items.*.tare_weight'      => 'nullable|numeric|min:0',
+                'items.*.net_weight'       => 'nullable|numeric|min:0',
+                'items.*.put_away_location'=> 'required|string',
+                'items.*.marketing_reference' => 'nullable|string',
+                'items.*.receiving_employee'  => 'nullable|string',
+                'items.*.notes'            => 'nullable|string',
+                'items.*.photos'           => 'nullable',
+                'items.*.photos.*'         => 'nullable',
+                'items.*.existing_photos'  => 'nullable',
+                'items.*.existing_photos.*' => 'nullable',
             ]);
-
-            $photoPaths = [];
-            $photos = $request->file('main_photos') ?: [];
-            if (!empty($photos)) {
-                $flat = [];
-                array_walk_recursive(is_array($photos) ? $photos : [$photos], function ($item) use (&$flat) {
-                    if ($item instanceof \Illuminate\Http\UploadedFile) $flat[] = $item;
-                });
-                $photoPaths = $this->savePhotos($flat);
-            }
 
             $intakeDate = !empty($v['intake_date'])
                 ? \Carbon\Carbon::parse($v['intake_date'])->setTimeFrom(now())
                 : now();
 
-            $shipment = ShipmentIntake::create([
-                'intake_date'             => $intakeDate,
-                'client_id'               => $v['client_id'],
-                'job_no'                  => $v['job_no'] ?? null,
-                'barcode_number'          => $v['barcode_number'] ?? null,
-                'universal_waste_item_id' => $v['universal_waste_item_id'] ?? null,
-                'pallet_number'           => $v['pallet_number'] ?? null,
-                'description'             => $v['description'] ?? '',
-                'estimated_count'         => $v['estimated_count'] ?? 0,
-                'gross_weight'            => $v['gross_weight'] ?? 0,
-                'tare_weight'             => $v['tare_weight'] ?? 0,
-                'net_weight'              => $v['net_weight'] ?? 0,
-                'put_away_location'       => $v['put_away_location'],
-                'marketing_reference'     => $v['marketing_reference'] ?? 'No reference',
-                'receiving_employee'      => $v['receiving_employee'] ?? null,
-                'notes'                   => $v['notes'] ?? '',
-                'photos_paths'            => $photoPaths,
-                'status'                  => 'Received',
-                'created_at'              => $intakeDate,
-                'updated_at'              => now(),
-            ]);
+            // Normalize items: support the multi-item payload and a legacy
+            // single-item payload.
+            $items = $v['items'] ?? [];
+            if (empty($items)) {
+                $items = [[
+                    'barcode_number'          => $request->input('barcode_number'),
+                    'pallet_number'           => $request->input('pallet_number'),
+                    'serial_number'           => $request->input('serial_number'),
+                    'universal_waste_item_id' => $request->input('universal_waste_item_id'),
+                    'description'             => $request->input('description'),
+                    'estimated_count'         => $request->input('estimated_count'),
+                    'gross_weight'            => $request->input('gross_weight'),
+                    'tare_weight'             => $request->input('tare_weight'),
+                    'net_weight'              => $request->input('net_weight'),
+                    'put_away_location'       => $request->input('put_away_location'),
+                    'marketing_reference'     => $request->input('marketing_reference'),
+                    'receiving_employee'      => $request->input('receiving_employee'),
+                    'notes'                   => $request->input('notes'),
+                    'photos'                  => $request->file('main_photos') ?: [],
+                ]];
+            }
+
+            $created = [];
+            foreach ($items as $item) {
+                // Existing photos (already base64 data URLs from the linked
+                // Universal Waste entry) are carried over as-is.
+                $photoPaths = [];
+                $existing = $item['existing_photos'] ?? [];
+                if (!empty($existing)) {
+                    foreach ($existing as $p) {
+                        if (is_string($p) && $p !== '') $photoPaths[] = $p;
+                    }
+                }
+
+                $photos = $item['photos'] ?? [];
+                if (!empty($photos)) {
+                    $flat = [];
+                    array_walk_recursive(is_array($photos) ? $photos : [$photos], function ($x) use (&$flat) {
+                        if ($x instanceof \Illuminate\Http\UploadedFile) $flat[] = $x;
+                    });
+                    $photoPaths = array_merge($photoPaths, $this->savePhotos($flat));
+                }
+                $photoPaths = array_values(array_unique($photoPaths));
+
+                $created[] = ShipmentIntake::create([
+                    'intake_date'             => $intakeDate,
+                    'client_id'               => $v['client_id'],
+                    'job_no'                  => $v['job_no'] ?? null,
+                    'barcode_number'          => $item['barcode_number'] ?? null,
+                    'universal_waste_item_id' => $item['universal_waste_item_id'] ?? null,
+                    'pallet_number'           => $item['pallet_number'] ?? null,
+                    'serial_number'           => $item['serial_number'] ?? null,
+                    'description'             => $item['description'] ?? '',
+                    'estimated_count'         => $item['estimated_count'] ?? 0,
+                    'gross_weight'            => $item['gross_weight'] ?? 0,
+                    'tare_weight'             => $item['tare_weight'] ?? 0,
+                    'net_weight'              => $item['net_weight'] ?? 0,
+                    'put_away_location'       => $item['put_away_location'],
+                    'marketing_reference'     => $item['marketing_reference'] ?? 'No reference',
+                    'receiving_employee'      => $item['receiving_employee'] ?? null,
+                    'notes'                   => $item['notes'] ?? '',
+                    'photos_paths'            => $photoPaths,
+                    'status'                  => 'Received',
+                    'created_at'              => $intakeDate,
+                    'updated_at'              => now(),
+                ]);
+            }
 
             return response()->json([
                 'success'  => true,
-                'message'  => 'Shipment intake saved successfully!',
-                'shipment' => $shipment,
+                'message'  => count($created) . ' shipment item(s) saved successfully!',
+                'shipments'=> $created,
             ]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
@@ -264,6 +305,109 @@ class ShipmentIntakeController extends Controller
     {
         $clients = \App\Models\Client::orderBy('name')->get();
         return view('admin.intake.downstream-vendor', compact('clients'));
+    }
+
+    /**
+     * View page for a single shipment intake.
+     */
+    public function downstreamShow($id)
+    {
+        $shipment = ShipmentIntake::with(['client', 'universalWasteItem'])->findOrFail($id);
+        return view('admin.intake.downstream-vendor-show', compact('shipment'));
+    }
+
+    /**
+     * Edit page for a single shipment intake.
+     */
+    public function downstreamEdit($id)
+    {
+        $shipment = ShipmentIntake::with(['client', 'universalWasteItem'])->findOrFail($id);
+        $clients = Client::orderBy('name')->get();
+        $marketingRefs = ['No reference', 'Facebook', 'Google', 'Referral', 'Trade Show'];
+        $employees = Employee::where('is_resigned', 0)->orderBy('name')->get();
+        if ($employees->isEmpty()) {
+            $employees = User::orderBy('name')->get();
+        }
+        return view('admin.intake.downstream-vendor-edit', compact('shipment', 'clients', 'marketingRefs', 'employees'));
+    }
+
+    /**
+     * Persist edits to a shipment intake.
+     */
+    public function downstreamUpdate(Request $request, $id)
+    {
+        try {
+            $shipment = ShipmentIntake::findOrFail($id);
+
+            $v = $request->validate([
+                'intake_date'         => 'nullable|date',
+                'client_id'           => 'required|exists:clients,id',
+                'job_no'              => 'nullable|string',
+                'barcode_number'      => 'nullable|string',
+                'pallet_number'       => 'nullable|string',
+                'serial_number'       => 'nullable|string',
+                'description'         => 'nullable|string',
+                'estimated_count'     => 'nullable|integer|min:0',
+                'gross_weight'        => 'nullable|numeric|min:0',
+                'tare_weight'         => 'nullable|numeric|min:0',
+                'net_weight'          => 'nullable|numeric|min:0',
+                'put_away_location'   => 'required|string',
+                'marketing_reference' => 'nullable|string',
+                'receiving_employee'  => 'nullable|string',
+                'notes'               => 'nullable|string',
+                'status'              => 'nullable|string',
+                'removed_photos'      => 'nullable',
+                'removed_photos.*'    => 'nullable|string',
+                'new_photos'          => 'nullable',
+                'new_photos.*'        => 'nullable',
+            ]);
+
+            $photos = $shipment->photos_paths ?? [];
+            if (!is_array($photos)) $photos = [];
+
+            // Remove deleted photos
+            $removed = $v['removed_photos'] ?? [];
+            if (!empty($removed)) {
+                $photos = array_values(array_filter($photos, fn($p) => !in_array($p, $removed, true)));
+            }
+
+            // Append new photos
+            $newPhotos = $request->file('new_photos') ?: [];
+            if (!empty($newPhotos)) {
+                $flat = [];
+                array_walk_recursive(is_array($newPhotos) ? $newPhotos : [$newPhotos], function ($x) use (&$flat) {
+                    if ($x instanceof \Illuminate\Http\UploadedFile) $flat[] = $x;
+                });
+                $photos = array_merge($photos, $this->savePhotos($flat));
+            }
+            $photos = array_values(array_unique($photos));
+
+            $shipment->update([
+                'intake_date'         => !empty($v['intake_date']) ? \Carbon\Carbon::parse($v['intake_date'])->setTimeFrom(now()) : $shipment->intake_date,
+                'client_id'           => $v['client_id'],
+                'job_no'              => $v['job_no'] ?? null,
+                'barcode_number'      => $v['barcode_number'] ?? null,
+                'pallet_number'       => $v['pallet_number'] ?? null,
+                'serial_number'       => $v['serial_number'] ?? null,
+                'description'         => $v['description'] ?? '',
+                'estimated_count'     => $v['estimated_count'] ?? 0,
+                'gross_weight'        => $v['gross_weight'] ?? 0,
+                'tare_weight'         => $v['tare_weight'] ?? 0,
+                'net_weight'          => $v['net_weight'] ?? 0,
+                'put_away_location'   => $v['put_away_location'],
+                'marketing_reference' => $v['marketing_reference'] ?? 'No reference',
+                'receiving_employee'  => $v['receiving_employee'] ?? null,
+                'notes'               => $v['notes'] ?? '',
+                'photos_paths'        => $photos,
+                'status'              => $v['status'] ?? $shipment->status,
+                'updated_at'          => now(),
+            ]);
+
+            return redirect()->route('admin.downstream-vendor.show', $shipment->id)
+                ->with('message', 'Shipment updated successfully!');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
     }
 
     public function downstreamLoadData(Request $request)
@@ -296,10 +440,24 @@ class ShipmentIntakeController extends Controller
 
         $items = $query->latest()->paginate($perPage, ['*'], 'page', $page);
 
-        $items->getCollection()->transform(function ($item) {
+        // Compute a per-barcode sequence number (e.g. #1, #2) across all
+        // records that share the same barcode, ordered by creation.
+        $seqMap = [];
+        $countMap = [];
+        $barcodes = $items->pluck('barcode_number')->filter()->unique();
+        foreach ($barcodes as $bc) {
+            $ids = ShipmentIntake::where('barcode_number', $bc)->orderBy('id')->pluck('id');
+            $countMap[$bc] = $ids->count();
+            $i = 0;
+            foreach ($ids as $id) { $seqMap[$id] = ++$i; }
+        }
+
+        $items->getCollection()->transform(function ($item) use ($seqMap, $countMap) {
             $item->client_name   = $item->client?->name    ?? 'N/A';
             $item->company_name  = $item->client?->company ?? 'N/A';
             $item->photos_count  = is_array($item->photos_paths) ? count($item->photos_paths) : 0;
+            $item->barcode_seq   = $seqMap[$item->id] ?? 1;
+            $item->barcode_count = $countMap[$item->barcode_number] ?? 1;
             return $item;
         });
 
@@ -319,6 +477,7 @@ class ShipmentIntakeController extends Controller
             ['label' => 'Received',  'value' => ShipmentIntake::where('status','Received')->count(), 'color' => 'text-emerald-600'],
             ['label' => 'Processing','value' => ShipmentIntake::where('status','Processing')->count(),'color' => 'text-orange-500'],
             ['label' => 'Completed', 'value' => ShipmentIntake::where('status','Completed')->count(), 'color' => 'text-purple-600'],
+            ['label' => 'Total Units','value' => (int) ShipmentIntake::sum('estimated_count'), 'color' => 'text-slate-700'],
         ]);
     }
 
