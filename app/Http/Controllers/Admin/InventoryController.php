@@ -488,13 +488,25 @@ class InventoryController extends Controller
                 }
             }
 
-            if ($request->filled('parcel_length') || $request->filled('parcel_width') || $request->filled('parcel_height') || $request->filled('parcel_weight')) {
-                $shippingRate = InventoryShippingRate::where('inventory_id', $item->id)->latest()->first();
-                if ($shippingRate) {
-                    $shippingRate->update($parcelData);
-                } else {
-                    InventoryShippingRate::create(array_merge($parcelData, ['inventory_id' => $item->id]));
-                }
+            // Persist parcel dimensions to the Shippo shipping-rate record so
+            // they are stored and reused for rate/label generation.
+            $shippingRate = InventoryShippingRate::where('inventory_id', $item->id)->latest()->first();
+            $shippoPayload = $shippingRate ? ($shippingRate->shippo_rate_payload ?? []) : [];
+            $shippoPayload['parcel'] = [
+                'length'        => $parcelData['parcel_length'],
+                'width'         => $parcelData['parcel_width'],
+                'height'        => $parcelData['parcel_height'],
+                'weight'        => $parcelData['parcel_weight'],
+                'distance_unit' => $parcelData['distance_unit'],
+                'mass_unit'     => $parcelData['mass_unit'],
+            ];
+            if ($shippingRate) {
+                $shippingRate->update(array_merge($parcelData, ['shippo_rate_payload' => $shippoPayload]));
+            } else {
+                InventoryShippingRate::create(array_merge($parcelData, [
+                    'inventory_id'        => $item->id,
+                    'shippo_rate_payload' => $shippoPayload,
+                ]));
             }
 
             return response()->json([
