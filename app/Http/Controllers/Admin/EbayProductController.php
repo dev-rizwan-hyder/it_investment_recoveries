@@ -1494,6 +1494,8 @@ class EbayProductController extends Controller
                     'client_company' => $client?->company,
                     'client_email' => $client?->email,
                     'client_phone' => $client?->phone,
+                    'serial_number' => $inv->serial_number ?? ($product['serial_number'] ?? ''),
+                    'location' => $inv->put_away_location ?? '',
                 ];
             })
             ->values()

@@ -31,7 +31,7 @@ class ItemIntakeController extends Controller
         $hasUsers = DB::getSchemaBuilder()->hasTable('users');
         $hasClients = DB::getSchemaBuilder()->hasTable('clients');
 
-        $pallets_list = $hasPallets ? Pallet::latest()->get() : collect();
+        $pallets_list = $hasPallets ? Pallet::with('client')->latest()->get() : collect();
         $ddEntries = $hasPallets ? DataDestructionItem::with('pallet.client')->latest()->get() : collect();
         $itEntries = $hasPallets ? ItAssetsItem::with('pallet.client')->latest()->get() : collect();
         $categories = $hasCategories ? Category::whereNull('parent_id')->orderBy('name')->get() : collect();

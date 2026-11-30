@@ -220,39 +220,19 @@
             </div>
         </div>
 
-        {{-- 4. Main Table --}}
-        <div class="bg-white rounded-[1.5rem] border border-slate-100 shadow-sm">
-            <div class="overflow-x-auto cursor-grab select-none active:cursor-grabbing" id="table-scroll-container">
-                <table class="w-full text-left border-collapse min-w-[1360px] table-fixed">
-                    <thead class="bg-slate-50/50 border-b border-slate-100">
-                        <tr class="text-[10px] uppercase font-black text-slate-400 tracking-[0.1em]">
-                            <th class="px-3 py-5 w-14 text-center">
-                                <input id="select-all-items" type="checkbox"
-                                    class="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                                    aria-label="Select all inventory items on this page"
-                                    title="Select all items on this page">
-                            </th>
-                            <th class="px-4 py-5 w-40">Barcode</th>
-                            <th class="px-4 py-5 w-40">Name/Model</th>
-                            <th class="px-4 py-5 w-44">Client</th>
-                            <th class="px-3 py-5 w-64 text-center">Category</th>
-                            <th class="px-4 py-5 w-32 text-center">Intake</th>
-                            <th class="px-4 py-5 w-24 text-center">Photos</th>
-                            <th class="px-4 py-5 w-24 text-center">Qty</th>
-                            <th class="px-4 py-5 w-32 text-center">Status</th>
-                            <th class="px-4 py-5 w-28">Price</th>
-                            <th class="px-4 py-5 w-28 text-center">Date</th>
-                            <th class="px-3 py-5 w-[215px] text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-50" id="items-table-body">
-                        <tr>
-                            <td colspan="12" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">
-                                Loading...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+        {{-- 4. Main Listing (card grid) --}}
+        <div class="flex items-center justify-between mb-4 px-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="select-all-items" type="checkbox"
+                    class="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    aria-label="Select all inventory items on this page"
+                    title="Select all items on this page">
+                <span class="text-[11px] font-black uppercase tracking-widest text-slate-500">Select all</span>
+            </label>
+            <span id="inventory-count-label" class="text-[11px] font-bold text-slate-400"></span>
+        </div>
+        <div id="inventory-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="col-span-1 md:col-span-2 p-16 text-center text-slate-300 font-bold uppercase text-xs">Loading...</div>
         </div>
 
         {{-- 5. Pagination --}}

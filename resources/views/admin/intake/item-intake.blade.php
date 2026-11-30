@@ -214,11 +214,15 @@
                                     } else {
                                         $currentCount[$barcode]++;
                                     }
+                                    $clientName = $pallet->client?->company ?: ($pallet->client?->name ?: '');
                                     $displayText = $barcodeCounts[$barcode] > 1 
                                         ? $barcode . ' (#' . $currentCount[$barcode] . ')' 
                                         : $barcode;
+                                    if ($clientName) {
+                                        $displayText .= ' — ' . $clientName;
+                                    }
                                 @endphp
-                                <option value="{{ $pallet->id }}" data-barcode="{{ $barcode }}">{{ $displayText }}</option>
+                                <option value="{{ $pallet->id }}" data-barcode="{{ $barcode }}" data-client-name="{{ $pallet->client?->name ?: '' }}">{{ $displayText }}</option>
                             @endforeach
                         </select>
                     </div>

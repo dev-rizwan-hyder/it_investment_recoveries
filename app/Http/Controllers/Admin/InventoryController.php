@@ -137,7 +137,7 @@ class InventoryController extends Controller
                 $query->whereDate('created_at', $dateFilter);
             }
 
-            $perPage = 15;
+            $perPage = 10;
             $items = $query->orderByDesc('created_at')
                 ->paginate($perPage, ['*'], 'page', $page);
 

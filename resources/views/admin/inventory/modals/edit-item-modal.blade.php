@@ -31,7 +31,6 @@
         <!-- Modal Form (3-Column Full View Layout) -->
         <form id="editItemForm" class="flex flex-col flex-1 overflow-hidden bg-white">
             <input type="hidden" id="edit-name">
-            <input type="hidden" id="edit-serial">
             <input type="hidden" id="inv-category">
             <input type="hidden" id="inv-sub_category">
             <input type="hidden" id="inv-sub_sub_category">
@@ -93,6 +92,11 @@
                             <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Put Away Location</label>
                             <input type="text" id="edit-put-away-location" placeholder="e.g. 9A/B3" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
                         </div>
+                    </div>
+
+                    <div class="space-y-0.5">
+                        <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Serial Number</label>
+                        <input type="text" id="edit-serial-number" placeholder="Enter serial number" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
                     </div>
                 </div>
 

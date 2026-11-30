@@ -53,7 +53,7 @@ class InventoryManager {
         this.clientFilter = $("#client-filter");
         this.palletFilter = $("#pallet-filter");
         this.dateFilter = $("#date-filter");
-        this.tableBody = $("#items-table-body");
+        this.tableBody = $("#inventory-grid");
         this.paginationContainer = $("#pagination-container");
         this.statsContainer = $("#stats-container");
         this.refreshBtn = $("#refresh-btn");
@@ -343,7 +343,7 @@ class InventoryManager {
                 this.visibleItemIds = [];
                 this.syncSelectionUI();
                 this.tableBody.html(
-                    `<tr><td colspan="12" class="p-8 text-center text-red-500 font-bold">Error loading data</td></tr>`,
+                    `<div class="col-span-1 md:col-span-2 p-8 text-center text-red-500 font-bold">Error loading data</div>`,
                 );
             },
         });
@@ -399,9 +399,14 @@ class InventoryManager {
             ? items.map((item) => Number(item.id))
             : [];
 
+        const countLabel = document.getElementById("inventory-count-label");
+        if (countLabel) {
+            countLabel.textContent = Array.isArray(items) ? `${items.length} item(s)` : "";
+        }
+
         if (!items || items.length === 0) {
             this.tableBody.html(
-                `<tr><td colspan="12" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">No inventory records found.</td></tr>`,
+                `<div class="col-span-1 md:col-span-2 p-16 text-center text-slate-300 font-bold uppercase text-xs">No inventory records found.</div>`,
             );
             this.syncSelectionUI();
             return;
@@ -409,13 +414,13 @@ class InventoryManager {
 
         let html = "";
         items.forEach((item) => {
-            html += this.renderTableRow(item);
+            html += this.renderCard(item);
         });
         this.tableBody.html(html);
         this.syncSelectionUI();
     }
 
-    renderTableRow(item) {
+    renderCard(item) {
         // Handle item photos (product photos from eBay/intake & repair photos)
         const allPhotos = this.getAllPhotosArray(item);
         const repairPhotoHtml = this.renderRepairPhotoThumbnail(allPhotos);
@@ -431,8 +436,8 @@ class InventoryManager {
             categoryDisplay += ` > ${item.sub_sub_category}`;
         }
 
-        // Determine row background color based on sync status
-        let rowBgClass = "hover:bg-slate-50/50";
+        // Determine card accent based on sync status
+        let cardAccent = "border-slate-200 bg-white hover:border-slate-300";
         let syncButtonDisabled = "";
         let syncButtonHtml = `<button onclick="inventoryManager.syncIndividualItem(${item.id})"
             class="group w-8 h-8 shrink-0 bg-blue-50/80 hover:bg-blue-600 text-blue-600 hover:text-white border border-blue-200/80 rounded-lg transition-all flex items-center justify-center shadow-xs active:scale-95"
@@ -441,7 +446,7 @@ class InventoryManager {
         </button>`;
 
         if (item.sync_status == 1) {
-            rowBgClass = "bg-emerald-50/60 hover:bg-emerald-50/80 border-l-4 border-emerald-500";
+            cardAccent = "border-emerald-300 bg-emerald-50/40";
             syncButtonDisabled = "disabled";
             const storeUrl = `https://denverdiscountcomputers.com/product/${item.id}`;
             syncButtonHtml = `<a href="${storeUrl}" target="_blank"
@@ -474,75 +479,80 @@ class InventoryManager {
         const isOutOfStock = normalizedStatus === "OUT OF STOCK";
         const isInStock = normalizedStatus === "IN STOCK";
 
+        const detail = (label, value) => `
+            <div class="min-w-0">
+                <p class="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">${label}</p>
+                <p class="text-xs font-bold text-slate-700 truncate">${value}</p>
+            </div>`;
+
         return `
-            <tr class="transition-colors text-[13px] text-slate-700 ${rowBgClass}" data-item-id="${item.id}" data-sync-status="${item.sync_status}">
-                <td class="px-3 py-4 text-center">
-                    <input type="checkbox"
-                        class="inventory-item-checkbox h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                        data-item-id="${item.id}"
-                        aria-label="Select inventory item ${item.id}"
-                        ${isSelected ? "checked" : ""}>
-                </td>
-                <td class="px-4 py-4 font-black text-slate-900 uppercase tracking-tighter">${item.barcode}</td>
-                <td class="px-4 py-4">
-                    <div class="truncate">
-                        <p class="font-extrabold text-slate-900 leading-tight mb-0.5 truncate">${item.device_type}</p>
-                        <p class="text-[9px] text-slate-400 font-bold uppercase">${item.brand_category || ""}</p>
+            <div class="rounded-2xl border p-5 shadow-sm transition-all duration-300 hover:shadow-md ${cardAccent}" data-item-id="${item.id}" data-sync-status="${item.sync_status}">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-2 min-w-0">
+                        <input type="checkbox"
+                            class="inventory-item-checkbox mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                            data-item-id="${item.id}"
+                            aria-label="Select inventory item ${item.id}"
+                            ${isSelected ? "checked" : ""}>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center rounded-lg border border-slate-300 bg-slate-900 text-white px-2.5 py-0.5 text-xs font-black tracking-wide shrink-0">${item.barcode}</span>
+                                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${badgeClass}">${intakeType}</span>
+                            </div>
+                            <h3 class="mt-1.5 min-w-0 break-words text-base font-extrabold text-slate-900 tracking-tight">${item.device_type || "-"}</h3>
+                            ${item.brand_category ? `<p class="text-[10px] font-bold uppercase text-slate-400">${item.brand_category}</p>` : ""}
+                        </div>
                     </div>
-                </td>
-                <td class="px-4 py-4">
-                    <div class="truncate">
-                        <p class="font-bold text-slate-700 leading-tight truncate">${item.client_name ? this.escapeHtml(item.client_name) : "-"}</p>
-                        ${item.client_company ? `<p class="text-[9px] text-indigo-500 font-bold uppercase truncate">${this.escapeHtml(item.client_company)}</p>` : ""}
+                    <div class="text-right shrink-0">
+                        <p class="text-lg font-black text-slate-900">$${parseFloat(item.price || 0).toFixed(2)}</p>
+                        <p class="text-[10px] font-medium text-slate-400">${new Date(item.created_at).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" })}</p>
                     </div>
-                </td>
-                <td class="px-4 py-4 text-center"><span class="text-[11px] font-black uppercase text-slate-500" title="${categoryDisplay}">${categoryDisplay}</span></td>
-                <td class="px-4 py-4 text-center">
-                    <span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase border ${badgeClass}">
-                        ${intakeType}
-                    </span>
-                </td>
-                <td class="px-4 py-4 text-center flex items-center justify-center">${repairPhotoHtml}</td>
-                <td class="px-4 py-4 text-center"><span class="font-black text-slate-800">${netQuantity}</span></td>
-                <td class="px-4 py-4 text-center min-w-[150px]">
-                    <select data-action="updateStatus" data-item-id="${item.id}" class="w-full px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border-none cursor-pointer shadow-sm
+                </div>
+
+                <div class="mt-4">
+                    ${repairPhotoHtml}
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3 border-t border-slate-100 pt-4">
+                    ${detail("Client", item.client_name ? this.escapeHtml(item.client_name) : "-")}
+                    ${detail("Category", categoryDisplay)}
+                    ${detail("Serial", item.serial_number || "-")}
+                    ${detail("Put Away", item.put_away_location || "-")}
+                    ${detail("Net Qty", netQuantity)}
+                    ${detail("Weight", item.weight != null ? item.weight : "-")}
+                </div>
+
+                <div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    <select data-action="updateStatus" data-item-id="${item.id}" class="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border-none cursor-pointer shadow-sm
                         ${isOutOfStock ? "bg-rose-600 text-white" : "bg-slate-700 text-white"}">
                         <option value="In Stock" ${isInStock ? "selected" : ""}>IN STOCK</option>
                         <option value="Out of Stock" ${isOutOfStock ? "selected" : ""}>OUT OF STOCK</option>
                     </select>
-                </td>
-                <td class="px-4 py-4 font-black text-slate-900 text-sm">$${parseFloat(item.price || 0).toFixed(2)}</td>
-                <td class="px-4 py-4 text-slate-400 font-medium text-[11px] text-center">${new Date(item.created_at).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" })}</td>
-                <td class="px-3 py-3 text-right">
                     <div class="inline-flex items-center justify-end gap-1.5 shrink-0">
                         ${syncButtonHtml}
-
                         <button data-action="showDetails" data-item-id="${item.id}"
                             class="w-8 h-8 shrink-0 bg-slate-50 hover:bg-slate-700 text-slate-500 hover:text-white border border-slate-200 rounded-lg transition-all flex items-center justify-center shadow-xs active:scale-95"
                             title="View Details">
                             <i class="fas fa-eye text-[11px]"></i>
                         </button>
-
                         <button data-action="editItem" data-item-id="${item.id}"
                             class="w-8 h-8 shrink-0 bg-teal-50 hover:bg-teal-600 text-teal-600 hover:text-white border border-teal-200 rounded-lg transition-all flex items-center justify-center shadow-xs active:scale-95"
                             title="Edit Item">
                             <i class="fas fa-pen text-[11px]"></i>
                         </button>
-
                         <button data-action="deleteItem" data-item-id="${item.id}"
                             class="w-8 h-8 shrink-0 bg-rose-50 hover:bg-rose-600 text-rose-500 hover:text-white border border-rose-200 rounded-lg transition-all flex items-center justify-center shadow-xs active:scale-95"
                             title="Delete Item">
                             <i class="fas fa-trash-alt text-[11px]"></i>
                         </button>
-
                         <button data-action="printLabel" data-item-id="${item.id}"
                             class="w-8 h-8 shrink-0 bg-amber-50 hover:bg-amber-600 text-amber-600 hover:text-white border border-amber-200 rounded-lg transition-all flex items-center justify-center shadow-xs active:scale-95"
                             title="Print Label">
                             <i class="fas fa-print text-[11px]"></i>
                         </button>
                     </div>
-                </td>
-            </tr>
+                </div>
+            </div>
         `;
     }
 
@@ -1082,8 +1092,10 @@ class InventoryManager {
     }
 
     renderRepairPhotoThumbnail(repairPhotos) {
+        const empty = `<div class="w-full h-32 rounded-lg bg-slate-50 border flex items-center justify-center"><i class="fas fa-hammer text-slate-300 text-lg"></i></div>`;
+
         if (!repairPhotos || repairPhotos.length === 0) {
-            return `<div class="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center"><i class="fas fa-hammer text-slate-300 text-[10px]"></i></div>`;
+            return empty;
         }
 
         let photos = repairPhotos;
@@ -1097,14 +1109,22 @@ class InventoryManager {
         }
 
         if (!Array.isArray(photos) || photos.length === 0) {
-            return `<div class="w-8 h-8 rounded-lg bg-slate-50 border flex items-center justify-center"><i class="fas fa-hammer text-slate-300 text-[10px]"></i></div>`;
+            return empty;
         }
 
         const photoUrls = photos.map(path => getImageUrl(path));
-        const firstPhoto = photoUrls[0];
         const galleryJson = JSON.stringify(photoUrls);
+        const shown = photoUrls.slice(0, 4);
 
-        return `<img src="${firstPhoto}" class="w-8 h-8 rounded-lg object-cover mx-auto cursor-pointer hover:ring-2 hover:ring-orange-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to view images" onerror="this.src='/images/placeholder.png'"><span class="text-[10px] font-black text-slate-400">${photos.length}</span>`;
+        let thumbs = shown.map((url) => `
+            <img src="${url}" class="w-full h-32 rounded-lg object-cover cursor-pointer hover:ring-2 hover:ring-orange-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to view images" onerror="this.src='/images/placeholder.png'">
+        `).join('');
+
+        const extra = photoUrls.length > 4
+            ? `<span class="absolute top-1 right-1 bg-slate-900/80 text-white text-[9px] font-black px-1.5 py-0.5 rounded">+${photoUrls.length - 4}</span>`
+            : '';
+
+        return `<div class="grid grid-cols-4 gap-2 relative">${thumbs}${extra}</div>`;
     }
 
     getRepairPhotosArray(item) {
@@ -2071,6 +2091,10 @@ class InventoryManager {
         $("#edit-customer-email").val(product.client_email || "");
         $("#edit-customer-phone").val(product.client_phone || "");
 
+        // Serial number & put-away location from the linked refurb/e-commerce item
+        if (product.serial_number) $("#edit-serial-number").val(product.serial_number);
+        if (product.location) $("#edit-put-away-location").val(product.location);
+
         this.renderEbayLinkResults($("#ebay-link-search").val());
     }
 
@@ -2087,7 +2111,7 @@ class InventoryManager {
         this.renderEbayLinkResults("");
         $("#edit-name").val(item.name || "");
         $("#edit-name-label").text(item.name || "");
-        $("#edit-serial").val(item.serial_number || "");
+        $("#edit-serial-number").val(item.serial_number || "");
         this.selectedItem.reuse_quantity = parseInt(item.reuse_quantity, 10) || 0;
         $("#edit-customer-phone").val(item.customer_phone || "");
         $("#edit-customer-email").val(item.customer_email || "");
@@ -2295,7 +2319,7 @@ class InventoryManager {
 
         const formData = new FormData();
         formData.append("name", $("#edit-name").val());
-        formData.append("serial_number", $("#edit-serial").val());
+        formData.append("serial_number", $("#edit-serial-number").val());
         formData.append("brand_category", $("#edit-brand-category").val());
         formData.append("customer_phone", $("#edit-customer-phone").val());
         formData.append("customer_email", $("#edit-customer-email").val());
