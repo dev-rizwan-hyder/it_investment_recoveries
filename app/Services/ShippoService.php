@@ -204,7 +204,7 @@ class ShippoService
     /**
      * Extract a human-readable error message from a failed HTTP response.
      */
-    protected function extractErrorMessage(\Illuminate\Http\Response $response): string
+    protected function extractErrorMessage(\Illuminate\Http\Client\Response $response): string
     {
         $body = $response->json();
 
