@@ -348,8 +348,11 @@ class Order extends Model
 
     /**
      * Sync shipping label details directly from Shippo by transaction ID.
+     *
+     * Returns an array with the synced label_url/tracking_number/carrier when the
+     * Shippo transaction is found and carries usable data, or null on failure.
      */
-    public function syncShippingLabelFromShippo(): ?string
+    public function syncShippingLabelFromShippo(): ?array
     {
         if (empty($this->shippo_transaction_id)) {
             return null;
@@ -372,15 +375,28 @@ class Order extends Model
                 $carrier = is_array($data['rate'] ?? null) ? ($data['rate']['provider'] ?? null) : null;
 
                 $updateData = [];
-                if ($labelUrl) $updateData['label_url'] = $labelUrl;
-                if ($trackingNumber && empty($this->tracking_number)) $updateData['tracking_number'] = $trackingNumber;
-                if ($carrier && empty($this->carrier)) $updateData['carrier'] = $carrier;
+                if ($labelUrl) {
+                    $updateData['label_url'] = $labelUrl;
+                }
+                if ($trackingNumber && empty($this->tracking_number)) {
+                    $updateData['tracking_number'] = $trackingNumber;
+                }
+                if ($carrier && empty($this->carrier)) {
+                    $updateData['carrier'] = $carrier;
+                }
 
                 if (!empty($updateData)) {
                     $this->update($updateData);
+                    $this->refresh();
                 }
 
-                return $labelUrl;
+                if ($labelUrl || $trackingNumber) {
+                    return [
+                        'label_url' => $labelUrl,
+                        'tracking_number' => $trackingNumber,
+                        'carrier' => $carrier,
+                    ];
+                }
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("Error syncing Shippo label for order #{$this->id}: " . $e->getMessage());

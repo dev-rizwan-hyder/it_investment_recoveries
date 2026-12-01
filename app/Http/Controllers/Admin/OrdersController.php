@@ -115,10 +115,19 @@ class OrdersController extends Controller
         $order = Order::findOrFail($id);
 
         $labelUrl = $order->shipping_label_url;
+        $synced = null;
 
         // If not in database, attempt to fetch/sync from Shippo
         if (!$labelUrl) {
-            $labelUrl = $order->syncShippingLabelFromShippo() ?: $order->findShippingLabelInShippo();
+            $synced = $order->syncShippingLabelFromShippo();
+            if ($synced && is_array($synced)) {
+                $labelUrl = $synced['label_url'] ?? null;
+            } else {
+                $labelUrl = $order->findShippingLabelInShippo();
+                $synced = $labelUrl ? ['label_url' => $labelUrl] : null;
+            }
+
+            $order->refresh();
         }
 
         if (!$labelUrl) {
@@ -131,6 +140,22 @@ class OrdersController extends Controller
 
             return redirect()->route('admin.orders.show', $order->id)
                 ->with('error', "No shipping label was found in Shippo for Order #{$order->order_number}. This order may be a store pickup or the shipping label has not been generated yet.");
+        }
+
+        // Tracking was synced but there is no printable label yet.
+        if ($synced && empty($synced['label_url']) && !empty($synced['tracking_number'])) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Tracking number synced from Shippo, but no printable label is available yet.',
+                    'label_url' => null,
+                    'tracking_number' => $order->tracking_number,
+                    'carrier' => $order->carrier,
+                ]);
+            }
+
+            return redirect()->route('admin.orders.show', $order->id)
+                ->with('info', 'Tracking number synced from Shippo, but no printable label is available yet.');
         }
 
         if ($request->wantsJson()) {
@@ -151,32 +176,38 @@ class OrdersController extends Controller
     public function syncShippoLabel(Request $request, $id)
     {
         $order = Order::findOrFail($id);
-        $labelUrl = $order->syncShippingLabelFromShippo() ?: $order->findShippingLabelInShippo();
+        $synced = $order->syncShippingLabelFromShippo();
+        $labelUrl = $synced['label_url'] ?? null;
 
-        if ($labelUrl) {
+        if (!$labelUrl) {
+            $labelUrl = $order->findShippingLabelInShippo();
+            $synced = $labelUrl ? ['label_url' => $labelUrl] : null;
+        }
+
+        if (!$labelUrl) {
             if ($request->wantsJson()) {
                 return response()->json([
-                    'success' => true,
-                    'message' => 'Shipping label found and synced from Shippo!',
-                    'label_url' => $labelUrl,
-                    'tracking_number' => $order->tracking_number,
-                    'carrier' => $order->carrier,
-                ]);
+                    'success' => false,
+                    'message' => "No matching shipping label was found in Shippo for Order #{$order->order_number}.",
+                ], 404);
             }
 
             return redirect()->route('admin.orders.show', $order->id)
-                ->with('success', 'Shipping label successfully fetched from Shippo!');
+                ->with('error', "No matching shipping label was found in Shippo for Order #{$order->order_number}.");
         }
 
         if ($request->wantsJson()) {
             return response()->json([
-                'success' => false,
-                'message' => "No matching shipping label was found in Shippo for Order #{$order->order_number}.",
-            ], 404);
+                'success' => true,
+                'message' => 'Shipping label found and synced from Shippo!',
+                'label_url' => $labelUrl,
+                'tracking_number' => $order->tracking_number,
+                'carrier' => $order->carrier,
+            ]);
         }
 
         return redirect()->route('admin.orders.show', $order->id)
-            ->with('error', "No matching shipping label was found in Shippo for Order #{$order->order_number}.");
+            ->with('success', 'Shipping label successfully fetched from Shippo!');
     }
 
     /**
