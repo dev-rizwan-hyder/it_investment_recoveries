@@ -26,12 +26,12 @@ class ShippoService
     const TRACK_STATUS_RETURNED = 'RETURNED';
     const TRACK_STATUS_FAILURE = 'FAILURE';
 
-    protected string $apiKey;
+    protected ?string $apiKey;
     protected int $timeout;
 
     public function __construct(?string $apiKey = null, int $timeout = 30)
     {
-        $this->apiKey = $apiKey ?? config('shippo.api_key', env('SHIPPO_API_KEY'));
+        $this->apiKey = $apiKey ?? config('shippo.api_key') ?? env('SHIPPO_API_KEY');
         $this->timeout = $timeout;
     }
 
