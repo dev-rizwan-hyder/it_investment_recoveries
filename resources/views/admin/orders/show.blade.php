@@ -397,7 +397,7 @@
                                                         @if($order->shippo_last_synced_at)
                                                             <span>&bull;</span>
                                                         @endif
-                                                        <span class="text-red-600"><i class="fas fa-exclamation-triangle mr-0.5"></i> {{ $order->shippo_transaction_messages[0] }}</span>
+                                                        <span class="text-red-600"><i class="fas fa-exclamation-triangle mr-0.5"></i> {{ is_string($order->shippo_transaction_messages[0]) ? $order->shippo_transaction_messages[0] : (is_array($order->shippo_transaction_messages[0]) ? json_encode($order->shippo_transaction_messages[0]) : (string) $order->shippo_transaction_messages[0]) }}</span>
                                                     @endif
                                                 </div>
                                             @endif
