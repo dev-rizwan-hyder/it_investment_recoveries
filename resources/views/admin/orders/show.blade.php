@@ -356,9 +356,16 @@
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800">
                                                         <i class="fas fa-check-circle mr-1"></i> Label Ready
                                                     </span>
+                                                @elseif($order->shippo_transaction_id)
+                                                    @php
+                                                        $txBadge = \App\Services\ShippoService::transactionStatusBadge($order->shippo_transaction_status ?? 'UNKNOWN');
+                                                    @endphp
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider {{ $txBadge['class'] }}">
+                                                        <i class="fas fa-clock mr-1"></i> {{ $txBadge['label'] }}
+                                                    </span>
                                                 @else
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-200 text-slate-700">
-                                                        No Label Yet
+                                                        <i class="fas fa-tag mr-1"></i> No Label Yet
                                                     </span>
                                                 @endif
                                             </div>
@@ -369,9 +376,31 @@
                                                 <span>Tracking #: <strong class="font-mono text-blue-600">{{ $order->tracking_number ?: 'N/A' }}</strong></span>
                                                 @if($order->shippo_transaction_id)
                                                     <span>&bull;</span>
-                                                    <span class="text-slate-500">Shippo ID: <code class="text-slate-700 font-mono text-[11px]">{{ $order->shippo_transaction_id }}</code></span>
+                                                    <span class="text-slate-500">Shippo ID: <code class="text-slate-700 font-mono text-[10px]">{{ $order->shippo_transaction_id }}</code></span>
+                                                @endif
+
+                                                @if($order->shippo_tracking_status)
+                                                    @php
+                                                        $trackBadge = \App\Services\ShippoService::trackingStatusBadge($order->shippo_tracking_status);
+                                                    @endphp
+                                                    <span>&bull;</span>
+                                                    <span class="text-slate-500">Tracking: <span class="font-semibold {{ $trackBadge['class'] }}">{{ $trackBadge['label'] }}</span></span>
                                                 @endif
                                             </div>
+
+                                            @if($order->shippo_last_synced_at || ($order->shippo_transaction_messages && is_array($order->shippo_transaction_messages) && count($order->shippo_transaction_messages) > 0))
+                                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-400 mt-1">
+                                                    @if($order->shippo_last_synced_at)
+                                                        <span><i class="far fa-clock mr-0.5"></i> Last synced: {{ \Carbon\Carbon::parse($order->shippo_last_synced_at)->setTimezone(\App\Models\Order::DENVER_TIMEZONE)->format('M d, Y h:i A') }}</span>
+                                                    @endif
+                                                    @if($order->shippo_transaction_messages && is_array($order->shippo_transaction_messages) && count($order->shippo_transaction_messages) > 0)
+                                                        @if($order->shippo_last_synced_at)
+                                                            <span>&bull;</span>
+                                                        @endif
+                                                        <span class="text-red-600"><i class="fas fa-exclamation-triangle mr-0.5"></i> {{ $order->shippo_transaction_messages[0] }}</span>
+                                                    @endif
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
 
@@ -385,16 +414,21 @@
                                                 class="inline-flex items-center px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all">
                                                 <i class="fas fa-download mr-1.5 text-slate-400"></i> Download
                                             </a>
-                                        @else
-                                            <form action="{{ route('admin.orders.sync-shippo-label', $order->id) }}" method="POST" class="inline">
-                                                @csrf
-                                                <button type="submit"
-                                                    class="inline-flex items-center px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all"
-                                                    title="Fetch shipping label from Shippo API">
-                                                    <i class="fas fa-sync-alt mr-2 text-indigo-500"></i> Sync from Shippo API
-                                                </button>
-                                            </form>
+                                        @elseif($order->shippo_transaction_id)
+                                            <button type="button" onclick="printOrCheckShippingLabel('{{ route('admin.orders.shipping-label', $order->id) }}', '{{ $order->order_number }}')"
+                                                class="inline-flex items-center px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all"
+                                                title="Check Shippo API for shipping label and print">
+                                                <i class="fas fa-tag mr-2 text-indigo-500"></i> Print Label
+                                            </button>
                                         @endif
+                                        <form action="{{ route('admin.orders.sync-shippo-label', $order->id) }}" method="POST" class="inline">
+                                            @csrf
+                                            <button type="submit"
+                                                class="inline-flex items-center px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all"
+                                                title="Refresh Shippo status from API">
+                                                <i class="fas fa-sync-alt mr-2 text-indigo-500"></i> Refresh Shippo Status
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
+use App\Services\ShippoService;
 
 class Order extends Model
 {
@@ -108,6 +109,11 @@ class Order extends Model
         'shippo_shipment_id',
         'shippo_rate_id',
         'shippo_transaction_id',
+        'shippo_transaction_status',
+        'shippo_tracking_status',
+        'shippo_tracking_url',
+        'shippo_transaction_messages',
+        'shippo_last_synced_at',
         'tracking_number',
         'carrier',
         'label_url',
@@ -121,6 +127,8 @@ class Order extends Model
         'updated_at' => 'datetime',
         'shipping_selection_payload' => 'array',
         'discount' => 'float',
+        'shippo_transaction_messages' => 'array',
+        'shippo_last_synced_at' => 'datetime',
     ];
 
     public static function statusChoices(): array
@@ -316,11 +324,14 @@ class Order extends Model
     }
 
     /**
-     * Check if this order has a shipping label available.
+     * Check if this order has a printable shipping label available.
+     *
+     * A Shippo Transaction ID alone is not proof of a generated label.
+     * Returns true only when a valid label URL exists on the order.
      */
     public function hasShippingLabel(): bool
     {
-        return !empty($this->label_url) || !empty($this->label_image_url) || !empty($this->shippo_transaction_id);
+        return !empty($this->label_url) || !empty($this->label_image_url);
     }
 
     /**
@@ -347,71 +358,189 @@ class Order extends Model
     }
 
     /**
-     * Sync shipping label details directly from Shippo by transaction ID.
-     *
-     * Returns an array with the synced label_url/tracking_number/carrier when the
-     * Shippo transaction is found and carries usable data, or null on failure.
+     * Determine if the Shippo transaction is in a terminal (non-processing) state.
      */
-    public function syncShippingLabelFromShippo(): ?array
+    public function isShippoTransactionTerminal(): bool
     {
-        if (empty($this->shippo_transaction_id)) {
-            return null;
-        }
-
-        $shippoKey = env('SHIPPO_API_KEY');
-        if (!$shippoKey || str_contains($shippoKey, 'xxxxxxxx')) {
-            return null;
-        }
-
-        try {
-            $response = \Illuminate\Support\Facades\Http::withHeaders([
-                'Authorization' => 'ShippoToken ' . $shippoKey,
-            ])->acceptJson()->get("https://api.goshippo.com/transactions/{$this->shippo_transaction_id}/");
-
-            if ($response->successful()) {
-                $data = $response->json();
-                $labelUrl = $data['label_url'] ?? null;
-                $trackingNumber = $data['tracking_number'] ?? null;
-                $carrier = is_array($data['rate'] ?? null) ? ($data['rate']['provider'] ?? null) : null;
-
-                $updateData = [];
-                if ($labelUrl) {
-                    $updateData['label_url'] = $labelUrl;
-                }
-                if ($trackingNumber && empty($this->tracking_number)) {
-                    $updateData['tracking_number'] = $trackingNumber;
-                }
-                if ($carrier && empty($this->carrier)) {
-                    $updateData['carrier'] = $carrier;
-                }
-
-                if (!empty($updateData)) {
-                    $this->update($updateData);
-                    $this->refresh();
-                }
-
-                if ($labelUrl || $trackingNumber) {
-                    return [
-                        'label_url' => $labelUrl,
-                        'tracking_number' => $trackingNumber,
-                        'carrier' => $carrier,
-                    ];
-                }
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error("Error syncing Shippo label for order #{$this->id}: " . $e->getMessage());
-        }
-
-        return null;
+        return in_array($this->shippo_transaction_status, [
+            ShippoService::TX_STATUS_SUCCESS,
+            ShippoService::TX_STATUS_ERROR,
+            ShippoService::TX_STATUS_REFUNDED,
+            ShippoService::TX_STATUS_REFUND_PENDING,
+            ShippoService::TX_STATUS_REFUND_REJECTED,
+        ], true);
     }
 
     /**
-     * Search Shippo API for any transaction matching this order number or rate.
+     * Sync the Shippo transaction details and tracking for this order.
+     *
+     * Persists transaction status, label URL, tracking number, carrier,
+     * tracking URL, messages, and last synced timestamp.
+     *
+     * @return array{
+     *     success: bool,
+     *     transaction_status: string|null,
+     *     tracking_status: string|null,
+     *     label_url: string|null,
+     *     tracking_number: string|null,
+     *     tracking_url: string|null,
+     *     carrier: string|null,
+     *     messages: array|null,
+     *     error: string|null
+     * }
+     */
+    public function syncShippoTransaction(): array
+    {
+        $result = [
+            'success' => false,
+            'transaction_status' => null,
+            'tracking_status' => null,
+            'label_url' => null,
+            'tracking_number' => null,
+            'tracking_url' => null,
+            'carrier' => null,
+            'messages' => null,
+            'error' => null,
+        ];
+
+        if (empty($this->shippo_transaction_id)) {
+            $result['error'] = 'No Shippo transaction ID on this order.';
+            return $result;
+        }
+
+        $shippo = app(ShippoService::class);
+        if (! $shippo->isConfigured()) {
+            $result['error'] = 'Shippo API key is not configured or is invalid.';
+            return $result;
+        }
+
+        $response = $shippo->getTransaction($this->shippo_transaction_id);
+        if (! $response['success']) {
+            $result['error'] = $response['error'] ?? 'Failed to retrieve Shippo transaction.';
+            $result['transaction_status'] = $this->shippo_transaction_status;
+            $result['tracking_status'] = $this->shippo_tracking_status;
+            $result['label_url'] = $this->label_url;
+            $result['tracking_number'] = $this->tracking_number;
+            $result['carrier'] = $this->carrier;
+            $result['tracking_url'] = $this->shippo_tracking_url;
+            $result['messages'] = $this->shippo_transaction_messages;
+            return $result;
+        }
+
+        $data = $response['data'] ?? [];
+        $rawTxStatus = $data['status'] ?? null;
+        $txStatus = $shippo->normalizeTransactionStatus($rawTxStatus);
+
+        $labelUrl = $data['label_url'] ?? null;
+        $trackingNumber = $data['tracking_number'] ?? null;
+        $trackingUrl = $data['tracking_url'] ?? null;
+        $rate = is_array($data['rate'] ?? null) ? $data['rate'] : [];
+        $carrier = $rate['provider'] ?? null;
+        $rawMessages = $data['messages'] ?? [];
+        $messages = is_array($rawMessages) ? $rawMessages : (is_string($rawMessages) ? [$rawMessages] : []);
+
+        // Only overwrite tracking fields when the API returns a non-empty value,
+        // preserving existing valid tracking information.
+        $updateData = [
+            'shippo_transaction_status' => $txStatus,
+            'shippo_last_synced_at' => now(),
+        ];
+
+        if ($labelUrl) {
+            $updateData['label_url'] = $labelUrl;
+        }
+        if ($trackingNumber) {
+            $updateData['tracking_number'] = $trackingNumber;
+        }
+        if ($carrier) {
+            $updateData['carrier'] = $carrier;
+        }
+        if ($trackingUrl) {
+            $updateData['shippo_tracking_url'] = $trackingUrl;
+        }
+        if (! empty($messages)) {
+            $updateData['shippo_transaction_messages'] = $messages;
+        }
+
+        $this->update($updateData);
+        $this->refresh();
+
+        // Sync tracking status separately when we have a carrier + tracking number
+        // and the shipment is not yet in a terminal delivery state.
+        $trackingResult = null;
+        if ($carrier && $trackingNumber && ! in_array($this->shippo_tracking_status, [
+            ShippoService::TRACK_STATUS_DELIVERED,
+            ShippoService::TRACK_STATUS_RETURNED,
+            ShippoService::TRACK_STATUS_FAILURE,
+        ], true)) {
+            $trackingResult = $this->syncTrackingFromShippo($shippo, $carrier, $trackingNumber);
+        }
+
+        $result['success'] = true;
+        $result['transaction_status'] = $this->shippo_transaction_status;
+        $result['tracking_status'] = $this->shippo_tracking_status ?? ($trackingResult['tracking_status'] ?? null);
+        $result['label_url'] = $this->label_url;
+        $result['tracking_number'] = $this->tracking_number;
+        $result['tracking_url'] = $this->shippo_tracking_url;
+        $result['carrier'] = $this->carrier;
+        $result['messages'] = $this->shippo_transaction_messages;
+
+        return $result;
+    }
+
+    /**
+     * Sync tracking status from Shippo's tracking API.
+     *
+     * @param \App\Services\ShippoService $shippo
+     * @param string $carrier
+     * @param string $trackingNumber
+     * @return array{success: bool, tracking_status: string|null, tracking_url: string|null, error: string|null}
+     */
+    protected function syncTrackingFromShippo(ShippoService $shippo, string $carrier, string $trackingNumber): array
+    {
+        $result = [
+            'success' => false,
+            'tracking_status' => null,
+            'tracking_url' => null,
+            'error' => null,
+        ];
+
+        $response = $shippo->getTracking($carrier, $trackingNumber);
+        if (! $response['success']) {
+            $result['error'] = $response['error'] ?? 'Failed to retrieve tracking info.';
+            $result['tracking_status'] = $this->shippo_tracking_status;
+            $result['tracking_url'] = $this->shippo_tracking_url;
+            return $result;
+        }
+
+        $data = $response['data'] ?? [];
+        $status = $data['status'] ?? null;
+        $trackStatus = $shippo->normalizeTrackingStatus($status);
+        $trackUrl = $data['tracking_url'] ?? $data['url'] ?? null;
+
+        $updateData = ['shippo_tracking_status' => $trackStatus];
+        if ($trackUrl) {
+            $updateData['shippo_tracking_url'] = $trackUrl;
+        }
+
+        $this->update($updateData);
+        $this->refresh();
+
+        $result['success'] = true;
+        $result['tracking_status'] = $this->shippo_tracking_status;
+        $result['tracking_url'] = $this->shippo_tracking_url;
+
+        return $result;
+    }
+
+    /**
+     * Legacy: Search Shippo API for any transaction matching this order number or rate.
+     * Kept for backward compatibility; prefers syncShippoTransaction().
      */
     public function findShippingLabelInShippo(): ?string
     {
-        $shippoKey = env('SHIPPO_API_KEY');
-        if (!$shippoKey || str_contains($shippoKey, 'xxxxxxxx')) {
+        $shippo = app(ShippoService::class);
+        if (! $shippo->isConfigured()) {
             return null;
         }
 
@@ -422,7 +551,7 @@ class Order extends Model
 
         try {
             $response = \Illuminate\Support\Facades\Http::withHeaders([
-                'Authorization' => 'ShippoToken ' . $shippoKey,
+                'Authorization' => 'ShippoToken ' . $shippo->apiKey,
             ])->acceptJson()->get('https://api.goshippo.com/transactions/?results=50');
 
             if ($response->successful()) {
@@ -440,9 +569,11 @@ class Order extends Model
                             $carrier = is_array($tx['rate'] ?? null) ? ($tx['rate']['provider'] ?? null) : null;
                             $this->update([
                                 'shippo_transaction_id' => $tx['object_id'] ?? null,
+                                'shippo_transaction_status' => $shippo->normalizeTransactionStatus($tx['status'] ?? null),
                                 'label_url' => $labelUrl,
                                 'tracking_number' => $tx['tracking_number'] ?? $this->tracking_number,
                                 'carrier' => $carrier ?? $this->carrier,
+                                'shippo_last_synced_at' => now(),
                             ]);
                             return $labelUrl;
                         }

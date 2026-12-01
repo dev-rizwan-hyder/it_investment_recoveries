@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\ShippoService;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
@@ -119,12 +120,12 @@ class OrdersController extends Controller
 
         // If not in database, attempt to fetch/sync from Shippo
         if (!$labelUrl) {
-            $synced = $order->syncShippingLabelFromShippo();
-            if ($synced && is_array($synced)) {
-                $labelUrl = $synced['label_url'] ?? null;
+            $synced = $order->syncShippoTransaction();
+            if ($synced['success'] && $synced['label_url']) {
+                $labelUrl = $synced['label_url'];
             } else {
                 $labelUrl = $order->findShippingLabelInShippo();
-                $synced = $labelUrl ? ['label_url' => $labelUrl] : null;
+                $synced = $labelUrl ? ['success' => true, 'label_url' => $labelUrl] : null;
             }
 
             $order->refresh();
@@ -134,12 +135,14 @@ class OrdersController extends Controller
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => "No shipping label was found in Shippo for Order #{$order->order_number}.",
+                    'message' => $synced['error'] ?? "No shipping label was found in Shippo for Order #{$order->order_number}.",
+                    'transaction_status' => $order->shippo_transaction_status,
+                    'tracking_status' => $order->shippo_tracking_status,
                 ], 404);
             }
 
             return redirect()->route('admin.orders.show', $order->id)
-                ->with('error', "No shipping label was found in Shippo for Order #{$order->order_number}. This order may be a store pickup or the shipping label has not been generated yet.");
+                ->with('error', $synced['error'] ?? "No shipping label was found in Shippo for Order #{$order->order_number}. This order may be a store pickup or the shipping label has not been generated yet.");
         }
 
         // Tracking was synced but there is no printable label yet.
@@ -151,6 +154,8 @@ class OrdersController extends Controller
                     'label_url' => null,
                     'tracking_number' => $order->tracking_number,
                     'carrier' => $order->carrier,
+                    'transaction_status' => $order->shippo_transaction_status,
+                    'tracking_status' => $order->shippo_tracking_status,
                 ]);
             }
 
@@ -164,6 +169,8 @@ class OrdersController extends Controller
                 'label_url' => $labelUrl,
                 'tracking_number' => $order->tracking_number,
                 'carrier' => $order->carrier,
+                'transaction_status' => $order->shippo_transaction_status,
+                'tracking_status' => $order->shippo_tracking_status,
             ]);
         }
 
@@ -176,19 +183,37 @@ class OrdersController extends Controller
     public function syncShippoLabel(Request $request, $id)
     {
         $order = Order::findOrFail($id);
-        $synced = $order->syncShippingLabelFromShippo();
-        $labelUrl = $synced['label_url'] ?? null;
+        $synced = $order->syncShippoTransaction();
 
-        if (!$labelUrl) {
-            $labelUrl = $order->findShippingLabelInShippo();
-            $synced = $labelUrl ? ['label_url' => $labelUrl] : null;
+        if (! $synced['success']) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $synced['error'] ?? "No matching shipping label was found in Shippo for Order #{$order->order_number}.",
+                    'transaction_status' => $order->shippo_transaction_status,
+                    'tracking_status' => $order->shippo_tracking_status,
+                ], 404);
+            }
+
+            return redirect()->route('admin.orders.show', $order->id)
+                ->with('error', $synced['error'] ?? "No matching shipping label was found in Shippo for Order #{$order->order_number}.");
         }
 
-        if (!$labelUrl) {
+        $labelUrl = $synced['label_url'] ?? null;
+
+        if (! $labelUrl) {
+            // Fall back to searching Shippo by order number or rate
+            $labelUrl = $order->findShippingLabelInShippo();
+            $synced = $labelUrl ? ['success' => true, 'label_url' => $labelUrl] : $synced;
+        }
+
+        if (! $labelUrl) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'message' => "No matching shipping label was found in Shippo for Order #{$order->order_number}.",
+                    'transaction_status' => $order->shippo_transaction_status,
+                    'tracking_status' => $order->shippo_tracking_status,
                 ], 404);
             }
 
@@ -203,6 +228,8 @@ class OrdersController extends Controller
                 'label_url' => $labelUrl,
                 'tracking_number' => $order->tracking_number,
                 'carrier' => $order->carrier,
+                'transaction_status' => $order->shippo_transaction_status,
+                'tracking_status' => $order->shippo_tracking_status,
             ]);
         }
 
