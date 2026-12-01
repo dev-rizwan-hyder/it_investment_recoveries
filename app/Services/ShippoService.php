@@ -66,7 +66,7 @@ class ShippoService
         try {
             $response = Http::withHeaders($this->headers())
                 ->timeout($this->timeout)
-                ->get("{$this->BASE_URL}/transactions/{$transactionId}/");
+                ->get(self::BASE_URL . "/transactions/{$transactionId}/");
 
             if ($response->successful()) {
                 return ['success' => true, 'data' => $response->json(), 'status_code' => $response->status()];
@@ -119,7 +119,7 @@ class ShippoService
         try {
             $response = Http::withHeaders($this->headers())
                 ->timeout($this->timeout)
-                ->get("{$this->BASE_URL}/tracks/", [
+                ->get(self::BASE_URL . "/tracks/", [
                     'carrier' => $carrier,
                     'tracking_number' => $trackingNumber,
                 ]);
