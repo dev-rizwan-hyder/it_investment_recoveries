@@ -829,7 +829,22 @@ class InventoryController extends Controller
     public function syncToStore($id)
     {
         try {
-            $item = Inventory::findOrFail($id);
+            $item = Inventory::with('shippingRates')->findOrFail($id);
+
+            // Require parcel dimensions before syncing to store
+            $shippingRate = $item->shippingRates()->latest()->first();
+            $hasParcelDimensions = $shippingRate &&
+                !empty($shippingRate->parcel_length) &&
+                !empty($shippingRate->parcel_width) &&
+                !empty($shippingRate->parcel_height) &&
+                !empty($shippingRate->parcel_weight);
+
+            if (!$hasParcelDimensions) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Parcel dimensions are required before syncing to store. Please set Length, Width, Height, and Weight in the shipping rates section.',
+                ], 422);
+            }
 
             // Update sync status, item status, and timestamp
             $item->sync_status = 1;
