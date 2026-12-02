@@ -94,6 +94,10 @@
                             <div id="detail-put-away-location" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 min-h-[30px] flex items-center truncate">-</div>
                         </div>
                     </div>
+                    <div class="space-y-0.5">
+                        <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Serial Number</label>
+                        <div id="detail-serial-number" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 min-h-[30px] flex items-center break-words">-</div>
+                    </div>
                 </div>
 
                 <!-- COLUMN 2: Category, Stock & Parcel Dimensions (4 Cols) -->

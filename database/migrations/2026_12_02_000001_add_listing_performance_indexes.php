@@ -10,7 +10,7 @@ return new class extends Migration
     {
         $entryTables = ['data_destruction_items', 'it_assets_items', 'universal_waste_items'];
         foreach ($entryTables as $t) {
-            Schema::table($t, function (Blueprint $table) {
+            Schema::table($t, function (Blueprint $table) use ($t) {
                 $table->index('created_at', "idx_{$t}_created_at");
                 $table->index('status', "idx_{$t}_status");
                 $table->index('category', "idx_{$t}_category");

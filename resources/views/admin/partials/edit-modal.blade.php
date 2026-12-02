@@ -1,6 +1,6 @@
 {{-- EDIT MODAL --}}
 <div id="editModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full animate-in fade-in duration-200 overflow-hidden">
+    <div class="bg-white rounded-2xl md:rounded-3xl shadow-2xl max-w-6xl w-full max-h-[95vh] flex flex-col animate-in fade-in duration-200 overflow-hidden">
         <div class="p-5 border-b flex justify-between items-center">
             <div class="flex items-center gap-2">
                 <h2 class="font-black text-slate-800 uppercase text-sm">Update Pallet Data</h2>
@@ -11,7 +11,7 @@
             </button>
         </div>
 
-        <form id="editForm" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <form id="editForm" class="p-6 md:p-8 space-y-4 flex-1 overflow-y-auto">
             <input type="hidden" id="editPalletId">
             
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -66,7 +66,7 @@
                     <input type="number" step="0.1" id="editTareWeight" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-sm">
                 </div>
                 <div class="space-y-1">
-                    <label class="text-[10px] font-black text-slate-400 uppercase">Scrap Weight (lbs) <span class="text-blue-500 font-normal lowercase">(preview only)</span></label>
+                    <label class="text-[10px] font-black text-slate-400 uppercase">E-waste Recycling Weight (lbs) <span class="text-blue-500 font-normal lowercase">(preview only)</span></label>
                     <input type="number" step="0.1" id="editReuseWeight" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl p-3 font-bold text-sm text-slate-500 cursor-not-allowed">
                 </div>
             </div>
@@ -82,7 +82,7 @@
                     <input type="number" id="editEstimatedCount" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-sm">
                 </div>
                 <div class="space-y-1">
-                    <label class="text-[10px] font-black text-blue-500 uppercase">Scrap Quantity <span class="text-blue-500 font-normal lowercase">(preview only)</span></label>
+                    <label class="text-[10px] font-black text-blue-500 uppercase">E-waste Recycling Quantity <span class="text-blue-500 font-normal lowercase">(preview only)</span></label>
                     <input type="number" id="editReuseQuantity" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl p-3 font-bold text-sm text-slate-500 cursor-not-allowed">
                 </div>
             </div>

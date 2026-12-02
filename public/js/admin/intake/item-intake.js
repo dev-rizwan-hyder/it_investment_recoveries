@@ -581,9 +581,11 @@ class ItemIntakeManager {
             const itemNameLabel = document.getElementById("item-name-label");
             const intakeEmployeeWrapper = document.getElementById("intake-employee-wrapper");
             const cameraBtnWrapper = document.getElementById("camera-capture-btn-wrapper");
+            const parcelDimensionsWrapper = document.getElementById("parcel-dimensions-wrapper");
 
             if (ebayFolderTypeWrapper) ebayFolderTypeWrapper.classList.add("hidden");
             if (ebayPersonFieldWrapper) ebayPersonFieldWrapper.classList.add("hidden");
+            if (parcelDimensionsWrapper) parcelDimensionsWrapper.classList.add("hidden");
             if (ebayLinksSection) ebayLinksSection.classList.add("hidden");
             if (ebayLinkWrapper) ebayLinkWrapper.classList.add("hidden");
             if (websiteLinkWrapper) websiteLinkWrapper.classList.add("hidden");

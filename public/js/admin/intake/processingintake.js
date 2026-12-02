@@ -660,16 +660,16 @@ function viewPallet(id) {
                     <div class="grid grid-cols-2 md:grid-cols-5 bg-slate-50/50 border-b border-slate-100">
                         ${renderMetricCell("Total Items", pallet.estimated_count || 0)}
                         ${renderMetricCell("Remain Items", breakdown.remaining_quantity)}
-                        ${renderMetricCell("Transferred Items", breakdown.transferred_quantity)}
-                        ${renderMetricCell("Reuse Items", breakdown.reuse_quantity)}
-                        ${renderMetricCell("Scrap Items", breakdown.scrap_quantity)}
+                        ${renderMetricCell("Nist / Destruction Items", breakdown.transferred_quantity)}
+                        ${renderMetricCell("IT Assets Items", breakdown.reuse_quantity)}
+                        ${renderMetricCell("E-waste Recycling Items", breakdown.scrap_quantity)}
                     </div>
                     <div class="grid grid-cols-2 md:grid-cols-5 bg-white border-b border-slate-100">
                         ${renderMetricCell("Total Weight", numberFormat(breakdown.total_weight, 2) + " lbs")}
                         ${renderMetricCell("Remain Weight", numberFormat(breakdown.remaining_weight, 2) + " lbs")}
-                        ${renderMetricCell("Transferred Weight", numberFormat(breakdown.transferred_weight, 2) + " lbs")}
-                        ${renderMetricCell("Reuse Weight", numberFormat(breakdown.reuse_weight, 2) + " lbs")}
-                        ${renderMetricCell("Scrap Weight", numberFormat(breakdown.scrap_weight, 2) + " lbs")}
+                        ${renderMetricCell("Nist / Destruction Weight", numberFormat(breakdown.transferred_weight, 2) + " lbs")}
+                        ${renderMetricCell("IT Assets Weight", numberFormat(breakdown.reuse_weight, 2) + " lbs")}
+                        ${renderMetricCell("E-waste Recycling Weight", numberFormat(breakdown.scrap_weight, 2) + " lbs")}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 bg-slate-50/30 p-2">
                         <div class="p-3 text-center">
@@ -945,7 +945,7 @@ function setViewMaximized(isMaximized) {
     modal.toggleClass("p-4", !isMaximized);
     modal.toggleClass("p-0", isMaximized);
 
-    panel.toggleClass("max-w-5xl rounded-[2.5rem] max-h-[calc(100vh-2rem)]", !isMaximized);
+    panel.toggleClass("max-w-6xl rounded-[2rem] md:rounded-[2.5rem] max-h-[calc(100vh-2rem)]", !isMaximized);
     panel.toggleClass("max-w-none h-screen rounded-none max-h-none", isMaximized);
 
     content.toggleClass("max-h-[60vh]", !isMaximized);
@@ -1246,7 +1246,7 @@ function generateLabelTemplate(pallet) {
                 ${notes ? renderLabelRow("Notes", notes) : ""}
             </div>
             <div class="label-checks">
-                <span><i></i> Reuse</span>
+                <span><i></i> IT Assets</span>
                 <span><i></i> Universal E-waste</span>
             </div>
             <div class="label-foot">
@@ -1296,14 +1296,14 @@ function generateReceiptTemplate(pallet) {
                             <th>Description</th>
                             <th>Total Qty</th>
                             <th>Remain Qty</th>
-                            <th>Transferred Qty</th>
-                            <th>Reuse Qty</th>
-                            <th>Scrap Qty</th>
+                            <th>Nist / Destruction Qty</th>
+                            <th>IT Assets Qty</th>
+                            <th>E-waste Recycling Qty</th>
                             <th>Total Wt</th>
                             <th>Remain Wt</th>
-                            <th>Transferred Wt</th>
-                            <th>Reuse Wt</th>
-                            <th>Scrap Wt</th>
+                            <th>Nist / Destruction Wt</th>
+                            <th>IT Assets Wt</th>
+                            <th>E-waste Recycling Wt</th>
                             <th>Location</th>
                         </tr>
                     </thead>
@@ -1997,9 +1997,9 @@ function renderDetailRow(label, value, valueClass = "", rawValue = false, isLast
 
 function renderMetricCell(label, value) {
     return `
-        <div class="p-4 border-b border-r border-slate-100 last:border-r-0">
-            <p class="text-[9px] font-black text-slate-400 uppercase">${escapeHtml(label)}</p>
-            <p class="font-black text-slate-700">${escapeHtml(formatDisplayValue(value, "0"))}</p>
+        <div class="p-3 md:p-4 border-b border-r border-slate-100">
+            <p class="text-[9px] font-black text-slate-400 uppercase leading-tight break-words">${escapeHtml(label)}</p>
+            <p class="mt-1 font-black text-slate-700 text-sm">${escapeHtml(formatDisplayValue(value, "0"))}</p>
         </div>
     `;
 }
@@ -2009,9 +2009,9 @@ function renderQuantityBreakdown(breakdown) {
         <div class="mx-auto w-full min-w-[140px] max-w-[185px] rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">
             ${renderBreakdownLine("Total Qty", numberFormat(breakdown.total_quantity), "text-slate-900")}
             ${renderBreakdownLine("Remain Qty", numberFormat(breakdown.remaining_quantity), "text-emerald-700")}
-            ${renderBreakdownLine("Transferred Qty", numberFormat(breakdown.transferred_quantity), "text-blue-600")}
-            ${renderBreakdownLine("Reuse Qty", numberFormat(breakdown.reuse_quantity), "text-orange-600")}
-            ${renderBreakdownLine("Scrap Qty", numberFormat(breakdown.scrap_quantity), "text-amber-700")}
+            ${renderBreakdownLine("Nist / Destruction Qty", numberFormat(breakdown.transferred_quantity), "text-blue-600")}
+            ${renderBreakdownLine("IT Assets Qty", numberFormat(breakdown.reuse_quantity), "text-orange-600")}
+            ${renderBreakdownLine("E-waste Recycling Qty", numberFormat(breakdown.scrap_quantity), "text-amber-700")}
         </div>
     `;
 }
@@ -2021,9 +2021,9 @@ function renderWeightBreakdown(breakdown) {
         <div class="mx-auto w-full min-w-[150px] max-w-[195px] rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">
             ${renderBreakdownLine("Total Wt", `${numberFormat(breakdown.total_weight, 1)} lbs`, "text-slate-900")}
             ${renderBreakdownLine("Remain Wt", `${numberFormat(breakdown.remaining_weight, 1)} lbs`, "text-emerald-700")}
-            ${renderBreakdownLine("Transferred Wt", `${numberFormat(breakdown.transferred_weight, 1)} lbs`, "text-blue-600")}
-            ${renderBreakdownLine("Reuse Wt", `${numberFormat(breakdown.reuse_weight, 1)} lbs`, "text-orange-600")}
-            ${renderBreakdownLine("Scrap Wt", `${numberFormat(breakdown.scrap_weight, 1)} lbs`, "text-amber-700")}
+            ${renderBreakdownLine("Nist / Destruction Wt", `${numberFormat(breakdown.transferred_weight, 1)} lbs`, "text-blue-600")}
+            ${renderBreakdownLine("IT Assets Wt", `${numberFormat(breakdown.reuse_weight, 1)} lbs`, "text-orange-600")}
+            ${renderBreakdownLine("E-waste Recycling Wt", `${numberFormat(breakdown.scrap_weight, 1)} lbs`, "text-amber-700")}
         </div>
     `;
 }

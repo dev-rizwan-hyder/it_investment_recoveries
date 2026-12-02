@@ -24,9 +24,11 @@
         const itemNameLabel = document.getElementById("item-name-label");
         const intakeEmployeeWrapper = document.getElementById("intake-employee-wrapper");
         const cameraBtnWrapper = document.getElementById("camera-capture-btn-wrapper");
+        const parcelDimensionsWrapper = document.getElementById("parcel-dimensions-wrapper");
 
         if (ebayFolderTypeWrapper) ebayFolderTypeWrapper.classList.remove("hidden");
         if (ebayPersonFieldWrapper) ebayPersonFieldWrapper.classList.remove("hidden");
+        if (parcelDimensionsWrapper) parcelDimensionsWrapper.classList.remove("hidden");
         if (ebayLinksSection) ebayLinksSection.classList.remove("hidden");
         if (ebayLinkWrapper) ebayLinkWrapper.classList.remove("hidden");
         if (websiteLinkWrapper) websiteLinkWrapper.classList.remove("hidden");

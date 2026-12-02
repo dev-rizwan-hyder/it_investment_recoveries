@@ -572,6 +572,10 @@ class EbayProductController extends Controller
             'user' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'weight' => ['nullable', 'numeric'],
+            'parcel_length' => ['nullable', 'numeric'],
+            'parcel_width' => ['nullable', 'numeric'],
+            'parcel_height' => ['nullable', 'numeric'],
+            'parcel_weight' => ['nullable', 'numeric'],
             'value' => ['nullable', 'numeric'],
             'estimated_value' => ['nullable', 'numeric'],
             'temp_ids' => ['nullable', 'array'],
@@ -651,6 +655,10 @@ class EbayProductController extends Controller
             'user' => $data['user'] ?? '',
             'serial_number' => trim($data['serial_number'] ?? ''),
             'weight' => $data['weight'] ?? '',
+            'parcel_length' => $data['parcel_length'] ?? '',
+            'parcel_width' => $data['parcel_width'] ?? '',
+            'parcel_height' => $data['parcel_height'] ?? '',
+            'parcel_weight' => $data['parcel_weight'] ?? '',
             'value' => $data['value'] ?? $data['estimated_value'] ?? '',
             'estimated_value' => $data['value'] ?? $data['estimated_value'] ?? '',
             'category' => $this->resolveCategoryName($data['category'] ?? ''),
@@ -703,6 +711,10 @@ class EbayProductController extends Controller
             'user' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'weight' => ['nullable', 'numeric'],
+            'parcel_length' => ['nullable', 'numeric'],
+            'parcel_width' => ['nullable', 'numeric'],
+            'parcel_height' => ['nullable', 'numeric'],
+            'parcel_weight' => ['nullable', 'numeric'],
             'value' => ['nullable', 'numeric'],
             'estimated_value' => ['nullable', 'numeric'],
             'category' => ['nullable', 'string', 'max:255'],
@@ -738,6 +750,10 @@ class EbayProductController extends Controller
         $metadata['user'] = $data['user'] ?? '';
         $metadata['serial_number'] = trim($data['serial_number'] ?? '');
         $metadata['weight'] = $data['weight'] ?? '';
+        $metadata['parcel_length'] = $data['parcel_length'] ?? '';
+        $metadata['parcel_width'] = $data['parcel_width'] ?? '';
+        $metadata['parcel_height'] = $data['parcel_height'] ?? '';
+        $metadata['parcel_weight'] = $data['parcel_weight'] ?? '';
         if (array_key_exists('value', $data) || array_key_exists('estimated_value', $data)) {
             $metadata['value'] = $data['value'] ?? $data['estimated_value'] ?? '';
             $metadata['estimated_value'] = $metadata['value'];
@@ -1496,6 +1512,10 @@ class EbayProductController extends Controller
                     'client_phone' => $client?->phone,
                     'serial_number' => $inv->serial_number ?? ($product['serial_number'] ?? ''),
                     'location' => $inv->put_away_location ?? '',
+                    'parcel_length' => $product['parcel_length'] ?? '',
+                    'parcel_width' => $product['parcel_width'] ?? '',
+                    'parcel_height' => $product['parcel_height'] ?? '',
+                    'parcel_weight' => $product['parcel_weight'] ?? '',
                 ];
             })
             ->values()
@@ -1584,6 +1604,10 @@ class EbayProductController extends Controller
             'user' => $metadata['user'] ?? '',
             'serial_number' => $metadata['serial_number'] ?? '',
             'weight' => $metadata['weight'] ?? '',
+            'parcel_length' => $metadata['parcel_length'] ?? '',
+            'parcel_width' => $metadata['parcel_width'] ?? '',
+            'parcel_height' => $metadata['parcel_height'] ?? '',
+            'parcel_weight' => $metadata['parcel_weight'] ?? '',
             'value' => $metadata['value'] ?? $metadata['estimated_value'] ?? '',
             'estimated_value' => $metadata['value'] ?? $metadata['estimated_value'] ?? '',
             'category' => $metadata['category'] ?? '',

@@ -538,10 +538,10 @@
     </div>
 
     <!-- ================= EDIT MODAL ================= -->
-    <div id="editProductModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div id="editProductModal" class="fixed inset-0 z-[115] hidden items-center justify-center p-2 sm:p-4">
         <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeEditProductModal()"></div>
         <div
-            class="relative bg-white rounded-2xl shadow-xl w-full max-w-3xl mx-4 z-10 overflow-hidden transform transition-all border border-slate-100 max-h-[90vh] flex flex-col">
+            class="relative bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-6xl z-10 overflow-hidden transform transition-all border border-slate-100 max-h-[95vh] flex flex-col">
             <!-- Modal Header -->
             <div class="px-6 py-5 bg-slate-50 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
                 <h3 id="edit-modal-title" class="text-lg font-bold text-slate-900">Edit Product Folder</h3>
@@ -695,6 +695,36 @@
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
                     </div>
 
+                    <!-- Parcel Dimensions -->
+                    <div class="md:col-span-2">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600">Parcel Dimensions</label>
+                            <span class="text-[11px] font-semibold text-slate-400">in / lb</span>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0" id="edit_parcel_length" name="parcel_length" placeholder="L"
+                                    class="w-full px-4 py-3 pr-10 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">in</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0" id="edit_parcel_width" name="parcel_width" placeholder="W"
+                                    class="w-full px-4 py-3 pr-10 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">in</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0" id="edit_parcel_height" name="parcel_height" placeholder="H"
+                                    class="w-full px-4 py-3 pr-10 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">in</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0" id="edit_parcel_weight" name="parcel_weight" placeholder="Wt"
+                                    class="w-full px-4 py-3 pr-10 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">lb</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Value ($) -->
                     <div>
                         <label for="edit_value"
@@ -827,6 +857,169 @@
             </form>
         </div>
     </div>
+    <!-- ================= VIEW PRODUCT MODAL ================= -->
+    <div id="viewProductModal" class="fixed inset-0 z-[115] hidden items-center justify-center p-2 sm:p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeViewProductModal()"></div>
+        <div class="relative bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-6xl max-h-[95vh] overflow-hidden flex flex-col border border-slate-100">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0 bg-slate-50">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 shadow-sm">
+                        <i class="fa-solid fa-eye text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 id="view-modal-title" class="text-base md:text-lg font-black text-slate-900">Product Details</h3>
+                        <p class="text-[11px] font-semibold text-slate-500">Read-only overview</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeViewProductModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                    <div class="space-y-4">
+                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Folder Name</label>
+                                <div id="view_folder_name" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Condition</label>
+                                <div id="view_condition" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Folder Type</label>
+                                <div id="view_folder_type" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Category</label>
+                                <div id="view_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Sub Category</label>
+                                <div id="view_sub_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Sub Sub Category</label>
+                                <div id="view_sub_sub_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Client</label>
+                                <div id="view_client_name" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                                <p id="view_client_meta" class="text-[11px] font-medium text-slate-500"></p>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Location</label>
+                                <div id="view_location" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Quantity</label>
+                                <div id="view_quantity" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Done Status</label>
+                                <div id="view_marked" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Person</label>
+                                <div id="view_user" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Serial Number</label>
+                                <div id="view_serial_number" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Weight (lbs)</label>
+                                <div id="view_weight" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Value ($)</label>
+                                <div id="view_value" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                            <div class="flex items-center justify-between">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Parcel Dimensions</label>
+                                <span class="text-[10px] font-semibold text-slate-400">in / lb</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold uppercase text-slate-400">Length</label>
+                                    <div id="view_parcel_length" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold uppercase text-slate-400">Width</label>
+                                    <div id="view_parcel_width" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold uppercase text-slate-400">Height</label>
+                                    <div id="view_parcel_height" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold uppercase text-slate-400">Weight</label>
+                                    <div id="view_parcel_weight" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <label class="text-[10px] font-bold uppercase text-slate-400">Notes</label>
+                    <div id="view_notes" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 whitespace-pre-wrap break-words"></div>
+                </div>
+
+                <!-- Links -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">eBay Link</label>
+                        <div id="view_ebay_link" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 break-all"></div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Website Link</label>
+                        <div id="view_website_link" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 break-all"></div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Social Media</label>
+                        <div id="view_social_media" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 break-all"></div>
+                    </div>
+                </div>
+
+                <!-- Images -->
+                <div class="space-y-2">
+                    <label class="text-[10px] font-bold uppercase text-slate-400">Images</label>
+                    <div id="view-images-grid" class="grid grid-cols-3 md:grid-cols-5 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 flex-shrink-0 bg-slate-50">
+                <button type="button" onclick="closeViewProductModal()"
+                    class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider rounded-xl transition-all">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= ADD TO INVENTORY MODAL ================= -->
     @include('admin.intake.modals.add-to-inventory-modal')
     @include('admin.intake.modals.partials.gallery-modal')
@@ -1599,6 +1792,10 @@ Issue Details:
                 document.getElementById('edit_notes').value = product.notes;
                 document.getElementById('edit_serial_number').value = product.serial_number || '';
                 document.getElementById('edit_weight').value = product.weight || '';
+                document.getElementById('edit_parcel_length').value = product.parcel_length || '';
+                document.getElementById('edit_parcel_width').value = product.parcel_width || '';
+                document.getElementById('edit_parcel_height').value = product.parcel_height || '';
+                document.getElementById('edit_parcel_weight').value = product.parcel_weight || '';
                 document.getElementById('edit_value').value = product.value || product.estimated_value || '';
                 document.getElementById('edit_ebay_link').value = product.ebay_link || '';
                 document.getElementById('edit_website_link').value = product.website_link || '';
@@ -1649,6 +1846,104 @@ Issue Details:
             window.closeEditProductModal = () => {
                 stopWebcam('edit');
                 const modal = document.getElementById('editProductModal');
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            };
+
+            // ==========================================
+            //              VIEW PRODUCT MODAL
+            // ==========================================
+            const viewSetText = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = (value === null || value === undefined || value === '') ? '—' : String(value);
+            };
+            const viewSetLink = (id, value) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (value === null || value === undefined || value === '') {
+                    el.textContent = '—';
+                    return;
+                }
+                const url = /^https?:\/\//i.test(value) ? value : 'https://' + value;
+                el.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline break-all">${value}</a>`;
+            };
+
+            window.openViewProductModal = (button) => {
+                const encodedData = button.getAttribute('data-product-json');
+                const product = JSON.parse(atob(encodedData));
+
+                document.getElementById('view-modal-title').textContent = product.folder_name || 'Product Details';
+
+                viewSetText('view_folder_name', product.folder_name);
+                viewSetText('view_condition', product.condition);
+                viewSetText('view_folder_type', product.folder_type);
+                viewSetText('view_category', product.category);
+                viewSetText('view_sub_category', product.sub_category);
+                viewSetText('view_sub_sub_category', product.sub_sub_category);
+
+                viewSetText('view_client_name', product.client_name);
+                const clientMetaParts = [];
+                if (product.client_company) clientMetaParts.push(product.client_company);
+                if (product.client_email) clientMetaParts.push(product.client_email);
+                if (product.client_phone) clientMetaParts.push(product.client_phone);
+                const clientMetaEl = document.getElementById('view_client_meta');
+                if (clientMetaEl) clientMetaEl.textContent = clientMetaParts.join(' · ');
+
+                viewSetText('view_location', product.location);
+                viewSetText('view_quantity', product.quantity);
+
+                let markedLabel = 'Remaining';
+                const mv = product.marked;
+                if (mv === true || mv === 'both') markedLabel = 'Both Done';
+                else if (mv === 'ebay' || mv === 'abid') markedLabel = 'Abid Done';
+                else if (mv === 'denver' || mv === 'moses') markedLabel = 'Moses Done';
+                viewSetText('view_marked', markedLabel);
+
+                viewSetText('view_user', product.user);
+                viewSetText('view_serial_number', product.serial_number);
+                viewSetText('view_weight', product.weight);
+                viewSetText('view_value', product.value || product.estimated_value);
+                viewSetText('view_parcel_length', product.parcel_length);
+                viewSetText('view_parcel_width', product.parcel_width);
+                viewSetText('view_parcel_height', product.parcel_height);
+                viewSetText('view_parcel_weight', product.parcel_weight);
+                viewSetText('view_notes', product.notes);
+
+                viewSetLink('view_ebay_link', product.ebay_link);
+                viewSetLink('view_website_link', product.website_link);
+                const socials = [product.social_media_1, product.social_media_2, product.social_media_3].filter(Boolean);
+                const socialEl = document.getElementById('view_social_media');
+                if (socialEl) {
+                    if (socials.length === 0) {
+                        socialEl.textContent = '—';
+                    } else {
+                        socialEl.innerHTML = socials.map(s => {
+                            const url = /^https?:\/\//i.test(s) ? s : 'https://' + s;
+                            return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline block truncate">${s}</a>`;
+                        }).join('');
+                    }
+                }
+
+                const grid = document.getElementById('view-images-grid');
+                if (grid) {
+                    const imgs = product.images || [];
+                    grid.innerHTML = imgs.length
+                        ? imgs.map(img => `
+                            <a href="${img.url}" target="_blank" rel="noopener noreferrer" class="block aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                                <img src="${img.url}" alt="${img.original_name || ''}" class="w-full h-full object-cover">
+                            </a>`).join('')
+                        : '<p class="text-xs font-semibold text-slate-400 col-span-full">No images</p>';
+                }
+
+                const modal = document.getElementById('viewProductModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
+            };
+
+            window.closeViewProductModal = () => {
+                const modal = document.getElementById('viewProductModal');
                 modal.classList.remove('flex');
                 modal.classList.add('hidden');
                 document.body.classList.remove('overflow-hidden');

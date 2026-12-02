@@ -1,6 +1,6 @@
 {{-- VIEW DETAILS MODAL --}}
 <div id="viewModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
-    <div id="viewModalPanel" class="bg-white rounded-[2.5rem] shadow-2xl max-w-5xl w-full max-h-[calc(100vh-2rem)] overflow-hidden animate-in zoom-in duration-300 border border-slate-200 flex flex-col transition-all">
+    <div id="viewModalPanel" class="bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-2xl max-w-6xl w-full max-h-[calc(100vh-2rem)] overflow-hidden animate-in zoom-in duration-300 border border-slate-200 flex flex-col transition-all">
         {{-- Header Section --}}
         <div class="p-6 md:p-8 border-b flex justify-between items-center bg-white shrink-0">
             <div>
@@ -19,54 +19,52 @@
         </div>
 
         {{-- Scrollable Content Area --}}
-        <div id="viewModalContent" class="p-6 md:p-8 overflow-y-auto max-h-[60vh] custom-scrollbar">
+        <div id="viewModalContent" class="p-6 md:p-8 overflow-y-auto max-h-[60vh] custom-scrollbar space-y-6">
             {{-- Barcode Visualization --}}
-            <div class="mb-6 flex flex-col items-center justify-center p-6 bg-white border-2 border-dashed border-slate-100 rounded-[2rem]">
+            <div class="flex flex-col items-center justify-center p-6 bg-white border-2 border-dashed border-slate-100 rounded-[2rem]">
                 <div id="barcodeDisplay" class="bg-white p-3 border rounded-xl shadow-sm mb-2"></div>
                 <p id="barcodeText" class="font-mono text-[10px] font-black tracking-[0.3em] text-slate-400 uppercase"></p>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {{-- Column 1: Logistics & Weight --}}
-                <div class="space-y-6">
-                    <section>
-                        <h4 class="font-black text-blue-600 uppercase text-[10px] tracking-[0.2em] mb-4 flex items-center">
-                            <i class="fas fa-info-circle mr-2 text-xs"></i> Logistics Details
-                        </h4>
-                        <div id="logisticsDetails" class="space-y-3 bg-slate-50/50 p-5 rounded-[1.5rem] border border-slate-100 shadow-sm text-sm">
-                            {{-- Populated via JS --}}
-                        </div>
-                    </section>
 
-                    <section>
-                        <h4 class="font-black text-blue-600 uppercase text-[10px] tracking-[0.2em] mb-4 flex items-center">
-                            <i class="fas fa-weight-hanging mr-2 text-xs"></i> Weight & Items
-                        </h4>
-                        <div id="weightDetails" class="bg-white border border-slate-200 rounded-[1.5rem] overflow-hidden shadow-sm">
-                             {{-- Populated via JS --}}
-                        </div>
-                    </section>
+            {{-- Logistics Details --}}
+            <section>
+                <h4 class="font-black text-blue-600 uppercase text-[10px] tracking-[0.2em] mb-4 flex items-center">
+                    <i class="fas fa-info-circle mr-2 text-xs"></i> Logistics Details
+                </h4>
+                <div id="logisticsDetails" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 bg-slate-50/50 p-5 rounded-[1.5rem] border border-slate-100 shadow-sm text-sm">
+                    {{-- Populated via JS --}}
                 </div>
+            </section>
 
-                {{-- Column 2: Description & Media --}}
-                <div class="space-y-6">
-                    <section>
-                        <h4 class="font-black text-blue-600 uppercase text-[10px] tracking-[0.2em] mb-4 flex items-center">
-                            <i class="fas fa-sticky-note mr-2 text-xs"></i> Description & Notes
-                        </h4>
-                        <div id="descriptionDetails" class="bg-slate-50/50 p-5 rounded-[1.5rem] border border-slate-100 h-[180px] overflow-y-auto custom-scrollbar">
-                             {{-- Populated via JS --}}
-                        </div>
-                    </section>
-
-                    <section>
-                        <h4 class="font-black text-blue-600 uppercase text-[10px] tracking-[0.2em] mb-4 flex items-center">
-                            <i class="fas fa-paperclip mr-2 text-xs"></i> Inspection Photos & Files
-                        </h4>
-                        <div id="photoDetails" class="grid grid-cols-3 gap-2">
-                             {{-- Populated via JS --}}
-                        </div>
-                    </section>
+            {{-- Weight & Items --}}
+            <section>
+                <h4 class="font-black text-blue-600 uppercase text-[10px] tracking-[0.2em] mb-4 flex items-center">
+                    <i class="fas fa-weight-hanging mr-2 text-xs"></i> Weight & Items
+                </h4>
+                <div id="weightDetails" class="bg-white border border-slate-200 rounded-[1.5rem] overflow-hidden shadow-sm">
+                     {{-- Populated via JS --}}
                 </div>
+            </section>
+
+            {{-- Description & Media --}}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <section>
+                    <h4 class="font-black text-blue-600 uppercase text-[10px] tracking-[0.2em] mb-4 flex items-center">
+                        <i class="fas fa-sticky-note mr-2 text-xs"></i> Description & Notes
+                    </h4>
+                    <div id="descriptionDetails" class="bg-slate-50/50 p-5 rounded-[1.5rem] border border-slate-100 h-[180px] overflow-y-auto custom-scrollbar">
+                         {{-- Populated via JS --}}
+                    </div>
+                </section>
+
+                <section>
+                    <h4 class="font-black text-blue-600 uppercase text-[10px] tracking-[0.2em] mb-4 flex items-center">
+                        <i class="fas fa-paperclip mr-2 text-xs"></i> Inspection Photos & Files
+                    </h4>
+                    <div id="photoDetails" class="grid grid-cols-3 gap-2">
+                         {{-- Populated via JS --}}
+                    </div>
+                </section>
             </div>
         </div>
 

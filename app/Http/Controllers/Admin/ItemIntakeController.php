@@ -497,6 +497,10 @@ class ItemIntakeController extends Controller
             'folder_type' => 'nullable|string|max:255',
             'estimated_value' => 'nullable|numeric',
             'weight' => 'nullable|numeric',
+            'parcel_length' => 'nullable|numeric',
+            'parcel_width' => 'nullable|numeric',
+            'parcel_height' => 'nullable|numeric',
+            'parcel_weight' => 'nullable|numeric',
             'quantity' => 'nullable|integer',
             'receiving_employee' => 'nullable|string|max:255',
             'processing_employee' => 'nullable|string|max:255',
@@ -716,6 +720,14 @@ class ItemIntakeController extends Controller
                     'status' => ($enteredQuantity <= 0) ? 'Completed' : 'Recieved',
                 ];
 
+                // Parcel dimensions only apply to Refurb/E-commerce intake items
+                if (in_array($targetModel, [RefurbishingItem::class, EcommerceItem::class], true)) {
+                    $itemData['parcel_length'] = $request->input('parcel_length') !== null ? (float) $request->input('parcel_length') : null;
+                    $itemData['parcel_width'] = $request->input('parcel_width') !== null ? (float) $request->input('parcel_width') : null;
+                    $itemData['parcel_height'] = $request->input('parcel_height') !== null ? (float) $request->input('parcel_height') : null;
+                    $itemData['parcel_weight'] = $request->input('parcel_weight') !== null ? (float) $request->input('parcel_weight') : null;
+                }
+
                 $isDraft = $request->boolean('is_draft') || strcasecmp((string) $request->input('status'), 'draft') === 0;
                 $savedAsDraft = (bool) $isDraft;
 
@@ -791,6 +803,10 @@ class ItemIntakeController extends Controller
                             'location' => trim($request->put_away_location ?? $request->location ?? ''),
                             'quantity' => (int) $enteredQuantity,
                             'weight' => (float) $enteredWeight,
+                            'parcel_length' => $request->parcel_length !== null ? (float) $request->parcel_length : '',
+                            'parcel_width' => $request->parcel_width !== null ? (float) $request->parcel_width : '',
+                            'parcel_height' => $request->parcel_height !== null ? (float) $request->parcel_height : '',
+                            'parcel_weight' => $request->parcel_weight !== null ? (float) $request->parcel_weight : '',
                             'value' => (float) ($request->estimated_value ?? 0),
                             'estimated_value' => (float) ($request->estimated_value ?? 0),
                             'serial_number' => trim($request->serial_number ?? ''),

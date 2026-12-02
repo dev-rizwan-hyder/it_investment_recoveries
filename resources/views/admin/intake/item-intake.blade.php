@@ -534,6 +534,32 @@
                 </div>
             </div>
 
+            {{-- Parcel Dimensions (shown for Refurb/E-commerce intake) --}}
+            <div class="mt-4 md:mt-6 hidden" id="parcel-dimensions-wrapper">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-[12px] md:text-[13px] font-bold text-[#475569]">Parcel Dimensions</label>
+                    <span class="text-[11px] font-semibold text-slate-400">in / lb</span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+                    <div class="relative">
+                        <input type="number" step="0.01" min="0" name="parcel_length" id="parcel-length-input" class="form-input w-full p-3 pr-10 border border-[#e2e8f0] rounded-xl text-[14px] outline-none bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all" placeholder="L">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">in</span>
+                    </div>
+                    <div class="relative">
+                        <input type="number" step="0.01" min="0" name="parcel_width" id="parcel-width-input" class="form-input w-full p-3 pr-10 border border-[#e2e8f0] rounded-xl text-[14px] outline-none bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all" placeholder="W">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">in</span>
+                    </div>
+                    <div class="relative">
+                        <input type="number" step="0.01" min="0" name="parcel_height" id="parcel-height-input" class="form-input w-full p-3 pr-10 border border-[#e2e8f0] rounded-xl text-[14px] outline-none bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all" placeholder="H">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">in</span>
+                    </div>
+                    <div class="relative">
+                        <input type="number" step="0.01" min="0" name="parcel_weight" id="parcel-weight-input" class="form-input w-full p-3 pr-10 border border-[#e2e8f0] rounded-xl text-[14px] outline-none bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all" placeholder="Wt">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">lb</span>
+                    </div>
+                </div>
+            </div>
+
             {{-- Photo Upload --}}
             <div class="mt-6" id="photo-section">
                 <div class="flex items-center justify-between mb-4">

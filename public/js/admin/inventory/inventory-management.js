@@ -1867,6 +1867,7 @@ class InventoryManager {
         $("#detail-status").text(item.status || "In Stock").attr("class", `px-2.5 py-1 rounded-lg text-xs font-black uppercase tracking-wider ${statusClass}`);
 
         $("#detail-put-away-location").text(item.put_away_location || "-");
+        $("#detail-serial-number").text(item.serial_number || "-");
 
         // Column 2: Category, Stock & Parcel Dimensions
         $("#detail-category").text(item.category || "-");
@@ -2094,6 +2095,12 @@ class InventoryManager {
         // Serial number & put-away location from the linked refurb/e-commerce item
         if (product.serial_number) $("#edit-serial-number").val(product.serial_number);
         if (product.location) $("#edit-put-away-location").val(product.location);
+
+        // Parcel dimensions from the linked refurb/e-commerce item
+        $("#edit-parcel-length").val(product.parcel_length || "");
+        $("#edit-parcel-width").val(product.parcel_width || "");
+        $("#edit-parcel-height").val(product.parcel_height || "");
+        $("#edit-parcel-weight").val(product.parcel_weight || "");
 
         this.renderEbayLinkResults($("#ebay-link-search").val());
     }
