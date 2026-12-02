@@ -52,7 +52,7 @@ class RepairController extends Controller
             });
         }
 
-        $entries = $query->latest('repair_entries.created_at')->paginate(15)->appends($request->all());
+        $entries = $query->latest('repair_entries.created_at')->paginate(10)->appends($request->all());
         $totalCount = RepairEntry::count();
         $pallets_list = \App\Models\Pallet::latest()->get();
 

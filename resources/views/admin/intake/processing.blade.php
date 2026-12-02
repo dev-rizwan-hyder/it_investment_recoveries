@@ -88,46 +88,19 @@
             </div>
         </div>
 
-        {{-- Table Section --}}
-        <div class="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
-            <div class="hidden md:block overflow-x-auto cursor-grab select-none global-drag-scroll">
-                <table class="w-full text-left border-collapse min-w-max">
-                    <thead>
-                        <tr
-                            class="text-[10px] uppercase font-black text-slate-400 tracking-[0.2em] bg-slate-50/50 border-b border-slate-50">
-                            <th class="px-6 py-6 w-10 text-center">
-                                <input type="checkbox" id="selectAllPallets" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                            </th>
-                            <th class="px-8 py-6">Date</th>
-                            <th class="px-8 py-6">Company</th>
-                            <th class="px-8 py-6">Client</th>
-                            <th class="px-8 py-6">Pallet #</th>
-                            <th class="px-8 py-6 text-center">Status</th>
-                            <th class="px-8 py-6 text-center">Quantity<br><span class="text-[8px] tracking-widest text-slate-300">Total / Remain / Transferred / Reuse / Scrap</span></th>
-                            <th class="px-8 py-6 text-center">Weight<br><span class="text-[8px] tracking-widest text-slate-300">Total / Remain / Transferred / Reuse / Scrap</span></th>
-                            <th class="px-8 py-6">Location</th>
-                            <th class="px-8 py-6">Description</th>
-                            <th class="px-8 py-6 text-center">Photos</th>
-                            <th class="px-8 py-6 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="palletsTableBody" class="text-sm font-bold text-slate-700 divide-y divide-slate-50">
-                        <tr>
-                            <td colspan="12" class="py-16 text-center text-slate-400 font-bold">
-                                <div class="flex items-center justify-center gap-3">
-                                    <div class="w-6 h-6 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                                    <span class="text-sm font-bold text-slate-500">Loading pallets...</span>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+        {{-- Listing Section (Card Grid) --}}
+        <div class="w-full">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
+                <label class="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-500 cursor-pointer select-none">
+                    <input type="checkbox" id="selectAllPallets" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                    Select All
+                </label>
+                <span id="listCount" class="text-[11px] font-black uppercase tracking-widest text-slate-400"></span>
             </div>
 
-            {{-- Mobile View Container --}}
-            <div id="mobileView" class="md:hidden divide-y divide-slate-100"></div>
+            <div id="palletsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
 
-            <div class="p-6 border-t bg-slate-50/30">
+            <div class="mt-8">
                 <div id="paginationContainer"></div>
             </div>
         </div>

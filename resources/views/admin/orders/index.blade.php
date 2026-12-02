@@ -92,199 +92,164 @@
             @method('DELETE')
         </form>
 
-        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div class="w-full overflow-x-auto cursor-grab select-none global-drag-scroll">
-                <table class="w-full text-left border-collapse table-auto">
-                    <thead class="bg-slate-50 border-b border-slate-100">
-                        <tr class="text-[11px] uppercase font-bold text-slate-600 tracking-wider">
-                            <th class="px-4 py-4 text-center w-14">
-                                <input id="selectAllOrders" type="checkbox"
-                                    class="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                                    aria-label="Select all orders on this page"
-                                    title="Select all orders on this page"
-                                    {{ $orders->isEmpty() ? 'disabled' : '' }}>
-                            </th>
-                            <th class="px-6 py-4 text-center w-16">Order #</th>
-                            <th class="px-6 py-4">Customer</th>
-                            <th class="px-6 py-4">Order Items</th>
-                            <th class="px-6 py-4 text-center">Quantity</th>
-                            <th class="px-6 py-4 text-center">Images</th>
-                            <th class="px-6 py-4 text-right">Total</th>
-                            <th class="px-6 py-4 text-center">Order Status</th>
-                            <th class="px-6 py-4 text-center">Payment Status</th>
-                            <th class="px-6 py-4">Date</th>
-                            <th class="px-6 py-4 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
-                        @forelse($orders as $order)
-                            <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="px-4 py-4 text-center">
-                                    <input type="checkbox" value="{{ $order->id }}"
-                                        class="order-checkbox h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                                        aria-label="Select order {{ $order->order_number }}">
-                                </td>
-                                <td class="px-6 py-4 text-center font-bold text-slate-600">
-                                    #{{ $order->order_number }}
-                                </td>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <label class="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-500 cursor-pointer select-none">
+                <input id="selectAllOrders" type="checkbox"
+                    class="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    aria-label="Select all orders on this page"
+                    title="Select all orders on this page"
+                    {{ $orders->isEmpty() ? 'disabled' : '' }}>
+                Select All
+            </label>
+            <span class="text-[11px] font-black uppercase tracking-widest text-slate-400">{{ $orders->total() }} order{{ $orders->total() === 1 ? '' : 's' }}</span>
+        </div>
 
-                                <td class="px-6 py-4">
-                                    <div class="font-semibold text-slate-900 text-sm">{{ $order->customer_name }}</div>
-                                    <div class="text-xs text-slate-500">{{ $order->customer_phone ?? 'N/A' }}</div>
-                                    @if($order->customer_email)
-                                        <div class="text-[11px] text-slate-400 truncate max-w-[170px]" title="{{ $order->customer_email }}">
-                                            {{ $order->customer_email }}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            @forelse($orders as $order)
+                @php
+                    $productGroups = $order->getProductImagesGrouped();
+                    $totalPhotos = $order->getAllProductPhotoUrls();
+                    $totalPhotoCount = count($totalPhotos);
+                    $orderAccent = match (true) {
+                        $order->status === \App\Models\Order::STATUS_SHIPPED, $order->status === \App\Models\Order::STATUS_COMPLETED => 'border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-100/30',
+                        $order->status === \App\Models\Order::STATUS_READY_FOR_PICKUP, $order->status === \App\Models\Order::STATUS_READY_FOR_SHIPMENT => 'border-amber-300 bg-amber-50/40 ring-1 ring-amber-100/30',
+                        $order->status === \App\Models\Order::STATUS_CANCELLED => 'border-red-300 bg-red-50/40 ring-1 ring-red-100/30',
+                        default => 'border-slate-200 bg-white hover:border-slate-300',
+                    };
+                @endphp
+                <div class="product-card flex h-full flex-col rounded-2xl border p-5 shadow-sm transition-all duration-300 hover:shadow-md {{ $orderAccent }}" data-order-row="{{ $order->id }}">
+
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 items-center gap-2">
+                            <input type="checkbox" value="{{ $order->id }}"
+                                class="order-checkbox h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                aria-label="Select order {{ $order->order_number }}">
+                            <span class="inline-flex shrink-0 items-center rounded-lg border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-xs font-black tracking-wide text-white shadow-xs">#{{ $order->order_number }}</span>
+                        </div>
+
+                        <form action="{{ route('admin.orders.update-status', $order->id) }}" method="POST" class="shrink-0">
+                            @csrf
+                            @method('PUT')
+                            <select name="status"
+                                class="cursor-pointer rounded-lg border-none px-3 py-1.5 text-[10px] font-black uppercase outline-none transition-colors {{ \App\Models\Order::statusSelectClass($order->status) }}"
+                                onchange="this.form.submit()">
+                                @foreach ($orderStatuses as $status => $label)
+                                    <option value="{{ $status }}" {{ ($order->status === $status || ($order->status === 'completed' && $status === \App\Models\Order::STATUS_SHIPPED)) ? 'selected' : '' }}>
+                                        {{ $label }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </form>
+                    </div>
+
+                    <h3 class="mt-3 min-w-0 break-words text-base font-extrabold leading-snug tracking-tight text-slate-900 sm:text-lg">{{ $order->customer_name }}</h3>
+
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400"><i class="fa-solid fa-phone text-[10px]"></i> {{ $order->customer_phone ?? 'N/A' }}</span>
+                        @if($order->customer_email)
+                            <span class="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-400" title="{{ $order->customer_email }}"><i class="fa-solid fa-envelope text-[10px]"></i> <span class="truncate max-w-[180px]">{{ $order->customer_email }}</span></span>
+                        @endif
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400"><i class="fa-regular fa-clock text-[10px]"></i> {{ $order->formatPlacedAtDenver('M d, Y') }}</span>
+                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide {{ \App\Models\Order::paymentStatusBadgeClass($order->payment_status) }}">{{ $order->payment_status_label }}</span>
+                    </div>
+
+                    <div class="mt-4">
+                        @if($totalPhotoCount > 0)
+                            <button type="button"
+                                class="group/order-img flex w-full items-center justify-center gap-4 rounded-xl border border-slate-100 bg-slate-50/60 p-4 cursor-pointer transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                onclick="openOrderProductGallery({{ json_encode([
+                                    'order_number' => $order->order_number,
+                                    'customer_name' => $order->customer_name,
+                                    'products' => $productGroups
+                                ]) }})"
+                                title="View {{ $totalPhotoCount }} product image{{ $totalPhotoCount > 1 ? 's' : '' }}">
+                                <div class="flex items-center -space-x-4">
+                                    @foreach(array_slice($productGroups, 0, 4) as $pIdx => $prod)
+                                        <div class="relative overflow-hidden rounded-2xl ring-2 ring-white shadow-sm transition-transform duration-200 group-hover/order-img:scale-105" style="z-index: {{ 10 - $pIdx }};">
+                                            <img src="{{ $prod['first_photo'] }}" alt="{{ $prod['product_name'] }}" class="h-20 w-20 object-cover bg-slate-100 sm:h-24 sm:w-24" onerror="this.src='{{ asset('images/placeholder.png') }}'">
                                         </div>
-                                    @endif
-                                </td>
+                                    @endforeach
+                                </div>
+                                @if($totalPhotoCount > 1)
+                                    <span class="inline-flex items-center rounded-full bg-blue-600 px-2.5 py-1 text-[11px] font-black text-white shadow">+{{ $totalPhotoCount - 1 }}</span>
+                                @endif
+                            </button>
+                        @else
+                            <div class="flex h-28 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-slate-400">
+                                <div class="text-center">
+                                    <i class="far fa-image text-2xl mb-1 block"></i>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">No Images</span>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
 
-                                <td class="px-6 py-4">
-                                    <div class="flex flex-col gap-1.5 max-w-xs">
-                                        @forelse($order->items as $item)
-                                            @php
-                                                $itemName = $item->product_name ?: ($item->device_type ?: 'Product Item');
-                                            @endphp
-                                            <div class="text-sm font-semibold text-slate-800 leading-snug" title="{{ $itemName }}">
-                                                @if($order->items->count() > 1)
-                                                    <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold mr-1 shrink-0">
-                                                        {{ $loop->iteration }}
-                                                    </span>
-                                                @endif
-                                                <span class="line-clamp-2 inline">{{ $itemName }}</span>
-                                            </div>
-                                        @empty
-                                            <span class="text-xs text-slate-400 italic">No items</span>
-                                        @endforelse
+                    <div class="mt-4 flex-1 space-y-3 border-t border-slate-100 pt-4">
+                        <div class="min-w-0">
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Order Items</span>
+                            <div class="mt-1 flex flex-col gap-1">
+                                @forelse($order->items as $item)
+                                    @php $itemName = $item->product_name ?: ($item->device_type ?: 'Product Item'); @endphp
+                                    <div class="flex items-center gap-1.5 text-sm font-semibold text-slate-800 leading-snug" title="{{ $itemName }}">
+                                        @if($order->items->count() > 1)
+                                            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">{{ $loop->iteration }}</span>
+                                        @endif
+                                        <span class="line-clamp-2">{{ $itemName }}</span>
                                     </div>
-                                </td>
+                                @empty
+                                    <span class="text-xs italic text-slate-400">No items</span>
+                                @endforelse
+                            </div>
+                        </div>
 
-                                <td class="px-6 py-4 text-center">
-                                    <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-xs">
-                                        {{ $order->items->sum('quantity') }}
-                                    </span>
-                                </td>
+                        <dl class="grid grid-cols-2 gap-3 text-xs font-semibold text-slate-500">
+                            <div class="min-w-0">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Quantity</dt>
+                                <dd class="mt-1"><span class="inline-flex items-center rounded-full bg-blue-100 px-3 py-0.5 font-bold text-blue-700">{{ $order->items->sum('quantity') }}</span></dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total</dt>
+                                <dd class="mt-1 text-[15px] font-black tracking-tight text-emerald-600">${{ number_format($order->total, 2) }}</dd>
+                            </div>
+                        </dl>
+                    </div>
 
-                                @php
-                                    $productGroups = $order->getProductImagesGrouped();
-                                    $totalPhotos = $order->getAllProductPhotoUrls();
-                                    $totalPhotoCount = count($totalPhotos);
-                                @endphp
-                                <td class="px-6 py-4 text-center">
-                                    @if($totalPhotoCount > 0)
-                                        <button type="button"
-                                            class="inline-flex items-center justify-center cursor-pointer group/order-img p-1 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                                            onclick="openOrderProductGallery({{ json_encode([
-                                                'order_number' => $order->order_number,
-                                                'customer_name' => $order->customer_name,
-                                                'products' => $productGroups
-                                            ]) }})"
-                                            title="View {{ $totalPhotoCount }} product image{{ $totalPhotoCount > 1 ? 's' : '' }}">
-                                            
-                                            <div class="relative flex items-center justify-center">
-                                                @if(count($productGroups) > 1)
-                                                    {{-- Multiple Products: Stacked thumbnail avatars --}}
-                                                    <div class="flex items-center -space-x-3 hover:space-x-1 transition-all duration-200">
-                                                        @foreach(array_slice($productGroups, 0, 3) as $pIdx => $prod)
-                                                            <div class="relative rounded-xl overflow-hidden ring-2 ring-white shadow-sm transition-transform duration-200 group-hover/order-img:scale-105" style="z-index: {{ 10 - $pIdx }};">
-                                                                <img src="{{ $prod['first_photo'] }}" 
-                                                                    alt="{{ $prod['product_name'] }}"
-                                                                    class="h-9 w-9 object-cover bg-slate-100"
-                                                                    onerror="this.src='{{ asset('images/placeholder.png') }}'">
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-                                                @else
-                                                    {{-- Single Product: clean thumbnail with hover zoom effect --}}
-                                                    @php $singleProduct = $productGroups[0] ?? null; @endphp
-                                                    <div class="relative rounded-xl overflow-hidden ring-1 ring-slate-200 group-hover/order-img:ring-2 group-hover/order-img:ring-blue-500 shadow-sm transition-all duration-200 group-hover/order-img:scale-105">
-                                                        <img src="{{ $singleProduct['first_photo'] ?? asset('images/placeholder.png') }}"
-                                                            alt="{{ $singleProduct['product_name'] ?? 'Product' }}"
-                                                            class="h-9 w-9 object-cover bg-slate-100"
-                                                            onerror="this.src='{{ asset('images/placeholder.png') }}'">
-                                                    </div>
-                                                @endif
+                    <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
+                        <button type="button" title="Receipt"
+                            onclick="openReceiptModal('{{ route('admin.orders.receipt.preview', $order->id) }}', '{{ route('admin.orders.receipt', $order->id) }}')"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 transition-all hover:bg-emerald-600 hover:text-white active:scale-90">
+                            <i class="fas fa-file-invoice text-[11px]"></i>
+                        </button>
+                        <a href="{{ route('admin.orders.show', $order->id) }}" title="View"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-600 transition-all hover:bg-blue-600 hover:text-white active:scale-90">
+                            <i class="fas fa-eye text-[11px]"></i>
+                        </a>
 
-                                                @if($totalPhotoCount > 1)
-                                                    <span class="absolute -top-1.5 -right-2 bg-blue-600 text-white text-[9px] font-black rounded-full h-4 min-w-[16px] px-1 flex items-center justify-center shadow-md border border-white z-20">
-                                                        +{{ $totalPhotoCount - 1 }}
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        </button>
-                                    @else
-                                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-300">
-                                            <i class="far fa-image text-xs"></i>
-                                            <span>No img</span>
-                                        </span>
-                                    @endif
-                                </td>
+                        <span class="flex-1"></span>
 
-                                <td class="px-6 py-4 text-right">
-                                    <div class="font-bold text-emerald-600">${{ number_format($order->total, 2) }}</div>
-                                </td>
+                        <form action="{{ route('admin.orders.destroy', $order->id) }}" method="POST" class="inline">
+                            @csrf
+                            @method('DELETE')
+                            <button type="button" title="Delete" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-500 transition-all hover:bg-red-500 hover:text-white active:scale-90"
+                                onclick="if (confirm('Are you sure you want to delete this order?')) this.closest('form').submit();">
+                                <i class="fas fa-trash text-[11px]"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <div class="col-span-1 md:col-span-2 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 shadow-sm text-slate-400 border border-slate-100">
+                        <i class="fas fa-inbox text-2xl"></i>
+                    </div>
+                    <p class="mt-4 text-sm font-bold text-slate-800">No orders found</p>
+                    <p class="mt-1 text-xs text-slate-400 font-medium">Create a new order or adjust your search filters.</p>
+                </div>
+            @endforelse
+        </div>
 
-                                <td class="px-6 py-4 text-center">
-                                    <form action="{{ route('admin.orders.update-status', $order->id) }}" method="POST" class="inline-block">
-                                        @csrf
-                                        @method('PUT')
-                                        <select name="status"
-                                            class="min-w-[140px] px-3 py-2 rounded-lg text-xs font-bold uppercase border outline-none transition-colors {{ \App\Models\Order::statusSelectClass($order->status) }}"
-                                            onchange="this.form.submit()">
-                                            @foreach ($orderStatuses as $status => $label)
-                                                <option value="{{ $status }}" {{ ($order->status === $status || ($order->status === 'completed' && $status === \App\Models\Order::STATUS_SHIPPED)) ? 'selected' : '' }}>
-                                                    {{ $label }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </form>
-                                </td>
-
-                                <td class="px-6 py-4 text-center">
-                                    <span class="inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-black uppercase tracking-wide {{ \App\Models\Order::paymentStatusBadgeClass($order->payment_status) }}">
-                                        {{ $order->payment_status_label }}
-                                    </span>
-                                </td>
-
-                                <td class="px-6 py-4 text-sm text-slate-600">
-                                    {{ $order->formatPlacedAtDenver('M d, Y') }}
-                                </td>
-
-                                <td class="px-6 py-4 text-right">
-                                    <div class="flex justify-end gap-3 items-center">
-                                        <button type="button" title="Receipt"
-                                            onclick="openReceiptModal('{{ route('admin.orders.receipt.preview', $order->id) }}', '{{ route('admin.orders.receipt', $order->id) }}')"
-                                            class="text-emerald-600 hover:text-emerald-800 font-semibold">
-                                            <i class="fas fa-file-invoice"></i>
-                                        </button>
-                                        <a href="{{ route('admin.orders.show', $order->id) }}" title="View"
-                                            class="text-blue-600 hover:text-blue-800 font-semibold">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
-                                        <form action="{{ route('admin.orders.destroy', $order->id) }}" method="POST" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="button" title="Delete" class="text-red-600 hover:text-red-800 font-semibold"
-                                                onclick="if (confirm('Are you sure you want to delete this order?')) this.closest('form').submit();">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="11" class="px-6 py-16 text-center text-slate-500">
-                                    <i class="fas fa-inbox text-4xl mb-4 text-slate-300 block"></i>
-                                    No orders found
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div class="bg-slate-50 border-t border-slate-100 px-6 py-4">
-                {{ $orders->links() }}
-            </div>
+        <div class="mt-6">
+            {{ $orders->links() }}
         </div>
     </div>
 

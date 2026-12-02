@@ -31,7 +31,8 @@ class DataDestructionEntries {
         this.statusFilter = $('#status-filter');
         this.palletFilter = $('#pallet-filter');
         this.categoryFilter = $('#category-filter');
-        this.tableBody = $('#items-table-body');
+        this.tableBody = $('#items-grid');
+        this.listCount = $('#list-count');
         this.paginationContainer = $('#pagination-container');
         this.statsContainer = $('#stats-container');
         this.refreshBtn = $('#refresh-btn');
@@ -408,22 +409,32 @@ class DataDestructionEntries {
             },
             error: (err) => {
                 console.error('Error loading data:', err);
-                this.tableBody.html(`<tr><td colspan="13" class="p-8 text-center text-red-500 font-bold">Error loading data</td></tr>`);
+                this.tableBody.html(`<div class="col-span-1 md:col-span-2 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-12 text-center text-rose-500 font-bold">Error loading data</div>`);
             }
         });
     }
 
     renderTable(items) {
         if (!items || items.length === 0) {
-            this.tableBody.html(`<tr><td colspan="13" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">No Records Found</td></tr>`);
+            this.tableBody.html(`
+                <div class="col-span-1 md:col-span-2 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 shadow-sm text-slate-400 border border-slate-100">
+                        <i class="fa-regular fa-folder-open text-2xl"></i>
+                    </div>
+                    <p class="mt-4 text-sm font-bold text-slate-800">No records found</p>
+                    <p class="mt-1 text-xs text-slate-400 font-medium">Add a new data destruction entry or adjust your search filters.</p>
+                </div>
+            `);
+            if (this.listCount) this.listCount.text('');
             return;
         }
 
         let html = '';
         items.forEach((item) => {
-            html += this.renderTableRow(item);
+            html += this.renderCard(item);
         });
         this.tableBody.html(html);
+        if (this.listCount) this.listCount.text(`${items.length} item${items.length === 1 ? '' : 's'}`);
     }
 
     formatItemsSummary(item) {
@@ -459,16 +470,14 @@ class DataDestructionEntries {
         `;
     }
 
-    renderTableRow(item) {
+    renderCard(item) {
         const netQuantity = this.availableQuantity(item);
-        const photoHtml = renderPhotoThumbnail(item.photos_paths, item.barcode);
 
         const companyName = this.escapeHtml(item.company_name || (item.pallet && item.pallet.client ? (item.pallet.client.company || item.pallet.client.name) : '') || 'N/A');
         const clientName = this.escapeHtml(item.client_name || (item.pallet && item.pallet.client ? item.pallet.client.name : '') || 'N/A');
         const isPallet = !!(item.pallet_number && item.pallet_number !== 'N/A');
         const displayCode = this.escapeHtml(isPallet ? item.pallet_number : (item.barcode || 'N/A'));
         const jobNo = item.pallet_job_no || (item.pallet && item.pallet.job_no);
-        const jobNoHtml = (isPallet && jobNo) ? `<div class="text-[10px] font-semibold text-slate-400 normal-case">Job: ${this.escapeHtml(jobNo)}</div>` : '';
         const dateFormatted = item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }) : 'N/A';
 
         // Build category hierarchy
@@ -480,12 +489,27 @@ class DataDestructionEntries {
             categoryDisplay += ` > ${item.sub_sub_category}`;
         }
 
+        const statusColor =
+            item.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' :
+            item.status === 'In Progress' ? 'bg-amber-400 text-white' :
+            item.status === 'Draft' ? 'bg-slate-200 text-slate-700 border border-slate-300' :
+            'bg-blue-500 text-white';
+
+        let cardStyleClass = 'border-slate-200 bg-white hover:border-slate-300';
+        if (item.status === 'Completed') {
+            cardStyleClass = 'border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-100/30';
+        } else if (item.status === 'In Progress') {
+            cardStyleClass = 'border-amber-300 bg-amber-50/40 ring-1 ring-amber-100/30';
+        } else if (item.status === 'Ready for Inventory') {
+            cardStyleClass = 'border-indigo-300 bg-indigo-50/40 ring-1 ring-indigo-100/30';
+        } else if (item.status === 'Draft') {
+            cardStyleClass = 'border-slate-200 bg-white hover:border-slate-300';
+        } else {
+            cardStyleClass = 'border-blue-300 bg-blue-50/40 ring-1 ring-blue-100/30';
+        }
+
         const statusHtml = `
-            <select data-action="updateStatus" data-item-id="${item.id}" style="width: 100%; min-width: 10rem;" class="w-full px-2 py-2 rounded-lg text-[10px] font-black uppercase border-none cursor-pointer shadow-sm
-                ${item.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' :
-                  item.status === 'In Progress' ? 'bg-amber-400 text-white' :
-                  item.status === 'Draft' ? 'bg-slate-200 text-slate-700 border border-slate-300' :
-                  'bg-blue-500 text-white'}">
+            <select data-action="updateStatus" data-item-id="${item.id}" class="shrink-0 cursor-pointer rounded-lg border-none px-3 py-1.5 text-[10px] font-black uppercase shadow-sm ${statusColor}">
                 <option value="Draft" ${item.status === 'Draft' ? 'selected' : ''}>Draft</option>
                 <option value="Recieved" ${['Recieved', 'Received'].includes(item.status) ? 'selected' : ''}>Recieved</option>
                 <option value="In Progress" ${item.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
@@ -496,47 +520,146 @@ class DataDestructionEntries {
         `;
 
         return `
-            <tr class="hover:bg-slate-50/50 transition-colors text-[13px] text-slate-700" data-item-id="${item.id}">
-                <td class="px-4 py-4 text-center">
-                    <input type="checkbox" class="item-select h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" data-item-id="${item.id}">
-                </td>
-                <td class="px-4 py-4 text-slate-500 font-bold text-[11px] whitespace-nowrap">${dateFormatted}</td>
-                <td class="px-4 py-4 font-bold text-[#475569] text-xs">${companyName}</td>
-                <td class="px-4 py-4 font-bold text-[#475569] text-xs">${clientName}</td>
-                <td class="px-4 py-4 font-black text-[#1e293b] uppercase text-xs">${displayCode}${jobNoHtml}</td>
-                <td class="px-4 py-4">
-                    ${this.formatItemsSummary(item)}
-                </td>
-                <td class="px-4 py-4 text-[11px] font-semibold uppercase text-slate-500 truncate" title="${categoryDisplay}">${categoryDisplay}</td>
-                <td class="px-4 py-4">
-                    <span class="px-2 py-0.5 rounded-md bg-red-50 text-red-600 border-red-100 text-[9px] font-black uppercase">
-                        Data Destruction
-                    </span>
-                </td>
-                <td class="px-4 py-4 text-center">${photoHtml}</td>
-                <td class="px-4 py-4 text-center">
-                    <input type="number" min="0" value="${netQuantity}" data-action="updateQuantity" data-item-id="${item.id}" data-reuse-quantity="${this.toInt(item.reuse_quantity)}" data-scrap-quantity="${this.toInt(item.scrap_quantity)}" data-transferred-quantity="${this.toInt(item.transferred_quantity)}" class="w-14 p-1 border border-slate-200 rounded-md text-center font-bold text-slate-800 text-sm">
-                </td>
-                <td class="px-4 py-4" style="width: 11rem; min-width: 11rem;">${statusHtml}</td>
-                <td class="px-4 py-4 font-black text-slate-900 text-sm">$${parseFloat(item.estimated_value || 0).toFixed(2)}</td>
-                <td class="px-4 py-4">
-                    <div class="flex flex-row items-center justify-end gap-1.5">
-                        <button data-action="showDetails" data-item-id="${item.id}" class="h-9 w-9 bg-slate-50 text-slate-400 rounded-xl transition-all hover:bg-slate-900 hover:text-white flex items-center justify-center active:scale-90" title="View Details">
-                            <i class="fas fa-eye text-xs"></i>
-                        </button>
-                        <button data-action="printLabel" data-item-id="${item.id}" class="h-9 w-9 bg-orange-50 text-orange-500 rounded-xl transition-all hover:bg-orange-500 hover:text-white flex items-center justify-center active:scale-90" title="Print Label">
-                            <i class="fas fa-print text-xs"></i>
-                        </button>
-                        <button data-action="editItem" data-item-id="${item.id}" class="h-9 w-9 bg-emerald-50 text-emerald-600 rounded-xl transition-all hover:bg-emerald-600 hover:text-white flex items-center justify-center active:scale-90" title="Edit Item">
-                            <i class="fas fa-edit text-xs"></i>
-                        </button>
-                        <button data-action="deleteItem" data-item-id="${item.id}" class="h-9 w-9 bg-red-50 text-red-400 rounded-xl transition-all hover:bg-red-500 hover:text-white flex items-center justify-center active:scale-90" title="Delete Item">
-                            <i class="fas fa-trash text-xs"></i>
-                        </button>
+            <div class="product-card flex h-full flex-col rounded-2xl border p-5 shadow-sm transition-all duration-300 hover:shadow-md ${cardStyleClass}" data-item-id="${item.id}">
+
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex min-w-0 items-center gap-2">
+                        <input type="checkbox" class="item-select h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500" data-item-id="${item.id}">
+                        <span class="inline-flex shrink-0 items-center rounded-lg border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-xs font-black tracking-wide text-white shadow-xs" title="Pallet / Barcode">
+                            #${displayCode}
+                        </span>
                     </div>
-                </td>
-            </tr>
+                    ${statusHtml}
+                </div>
+
+                <h3 class="mt-3 min-w-0 break-words text-base font-extrabold leading-snug tracking-tight text-slate-900 sm:text-lg">
+                    ${clientName}
+                </h3>
+
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+                        <i class="fa-solid fa-building text-[10px]"></i>
+                        ${companyName}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                        <i class="fa-regular fa-clock text-[10px]"></i>
+                        ${dateFormatted}
+                    </span>
+                    ${(isPallet && jobNo) ? `<span class="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">Job: ${this.escapeHtml(jobNo)}</span>` : ''}
+                </div>
+
+                <div class="mt-4 grid grid-cols-4 gap-2">
+                    ${this.renderCardGallery(item.photos_paths, item.barcode)}
+                </div>
+
+                <div class="mt-4 flex-1 space-y-3 border-t border-slate-100 pt-4">
+                    <div class="min-w-0">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Items Details</span>
+                        <div class="mt-1">${this.formatItemsSummary(item)}</div>
+                    </div>
+
+                    <dl class="grid grid-cols-2 gap-3 text-xs font-semibold text-slate-500">
+                        <div class="min-w-0">
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Category</dt>
+                            <dd class="mt-1 truncate font-bold text-slate-700" title="${this.escapeHtml(categoryDisplay)}">${this.escapeHtml(categoryDisplay)}</dd>
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Intake</dt>
+                            <dd class="mt-1">
+                                <span class="inline-flex items-center rounded-md border border-red-100 bg-red-50 px-2 py-0.5 text-[9px] font-black uppercase text-red-600">Data Destruction</span>
+                            </dd>
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Value</dt>
+                            <dd class="mt-1 font-black text-slate-900">$${parseFloat(item.estimated_value || 0).toFixed(2)}</dd>
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Available Qty</dt>
+                            <dd class="mt-1">
+                                <input type="number" min="0" value="${netQuantity}" data-action="updateQuantity" data-item-id="${item.id}" data-reuse-quantity="${this.toInt(item.reuse_quantity)}" data-scrap-quantity="${this.toInt(item.scrap_quantity)}" data-transferred-quantity="${this.toInt(item.transferred_quantity)}" class="w-20 rounded-md border border-slate-200 p-1 text-center text-sm font-bold text-slate-800">
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
+                    <button data-action="showDetails" data-item-id="${item.id}" title="View Details"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-all hover:border-slate-900 hover:bg-slate-900 hover:text-white active:scale-90">
+                        <i class="fas fa-eye text-[11px]"></i>
+                    </button>
+                    <button data-action="printLabel" data-item-id="${item.id}" title="Print Label"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-500 transition-all hover:bg-orange-500 hover:text-white active:scale-90">
+                        <i class="fas fa-print text-[11px]"></i>
+                    </button>
+                    <button data-action="editItem" data-item-id="${item.id}" title="Edit Item"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 transition-all hover:bg-emerald-600 hover:text-white active:scale-90">
+                        <i class="fas fa-edit text-[11px]"></i>
+                    </button>
+
+                    <span class="flex-1"></span>
+
+                    <button data-action="deleteItem" data-item-id="${item.id}" title="Delete Item"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-400 transition-all hover:bg-red-500 hover:text-white active:scale-90">
+                        <i class="fas fa-trash text-[11px]"></i>
+                    </button>
+                </div>
+
+            </div>
         `;
+    }
+
+    renderCardGallery(photosPaths, itemBarcode = "") {
+        if (!photosPaths) {
+            return `
+                <div class="col-span-4 flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-slate-400">
+                    <div class="text-center">
+                        <i class="fa-regular fa-image text-xl mb-1 block"></i>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">No Photos Uploaded</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        let photos = photosPaths;
+        if (typeof photos === 'string') {
+            try {
+                photos = JSON.parse(photos);
+            } catch (e) {
+                photos = [];
+            }
+        }
+
+        if (!Array.isArray(photos) || photos.length === 0) {
+            return `
+                <div class="col-span-4 flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-slate-400">
+                    <div class="text-center">
+                        <i class="fa-regular fa-image text-xl mb-1 block"></i>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">No Photos Uploaded</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        const photoUrls = photos.map(path => {
+            if (path.startsWith('data:') || /^https?:\/\//.test(path) || path.startsWith('/')) {
+                return path;
+            }
+            if (path.startsWith('data-destruction/') || path.startsWith('data_destruction_files/')) {
+                return '/' + path;
+            }
+            return `/data_destruction_files/${path}`;
+        }).filter(Boolean);
+
+        const galleryJson = JSON.stringify(photoUrls);
+
+        return photoUrls.slice(0, 4).map((url) => `
+            <a href="javascript:void(0)"
+               class="relative block aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
+               onclick='openGallery(${galleryJson})'
+               title="Click to view all images">
+                <img src="${this.escapeHtml(url)}" alt="${this.escapeHtml(itemBarcode || 'Item')}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
+            </a>
+        `).join('');
     }
 
     renderPagination(response) {

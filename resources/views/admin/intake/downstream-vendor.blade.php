@@ -99,36 +99,16 @@
         </div>
     </div>
 
-    {{-- Main Table --}}
-    <div class="bg-white rounded-xl border border-slate-100 shadow-sm">
-        <div class="overflow-x-auto cursor-grab select-none global-drag-scroll">
-            <table class="w-full text-left border-collapse" style="min-width: 1280px;">
-                <thead class="bg-slate-50/80 border-b border-slate-100">
-                    <tr class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                        <th class="px-4 py-4 w-10 text-center">
-                            <input type="checkbox" id="dv-select-all" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                        </th>
-                        <th class="px-4 py-4 w-28">Date</th>
-                        <th class="px-4 py-4 w-36">Company</th>
-                        <th class="px-4 py-4 w-36">Client</th>
-                        <th class="px-4 py-4 w-28">Job #</th>
-                        <th class="px-4 py-4 w-36">Barcode</th>
-                        <th class="px-4 py-4 w-56">Description</th>
-                        <th class="px-4 py-4 w-20 text-center">Photos</th>
-                        <th class="px-4 py-4 w-24 text-center">Items</th>
-                        <th class="px-4 py-4 w-24 text-center">Net (lbs)</th>
-                        <th class="px-4 py-4" style="width:11rem;min-width:11rem;">Status</th>
-                        <th class="px-4 py-4 w-28 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-50" id="dv-table-body">
-                    <tr>
-                        <td colspan="12" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">Loading...</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+    {{-- Main Listing (Card Grid) --}}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <label class="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-500 cursor-pointer select-none">
+            <input type="checkbox" id="dv-select-all" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+            Select All
+        </label>
+        <span id="dv-list-count" class="text-[11px] font-black uppercase tracking-widest text-slate-400"></span>
     </div>
+
+    <div id="dv-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
 
     {{-- Pagination --}}
     <div class="mt-4" id="dv-pagination"></div>
@@ -198,64 +178,111 @@ const dvCsrf = "{{ csrf_token() }}";
         return `<img src="${url}" class="w-10 h-10 rounded-lg object-cover mx-auto cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all" onclick="window.open('${url}','_blank')" onerror="this.src='/images/placeholder.png'">`;
     }
 
+    function dvCardGallery(photos) {
+        let arr = photos;
+        if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+        if (!Array.isArray(arr) || arr.length === 0) {
+            return `<div class="col-span-4 flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-slate-400">
+                <div class="text-center">
+                    <i class="fa-regular fa-image text-xl mb-1 block"></i>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">No Photos Uploaded</span>
+                </div>
+            </div>`;
+        }
+        const urls = arr.map(dvFormatPhotoUrl).filter(Boolean);
+        return urls.slice(0, 4).map(url => `
+            <a href="javascript:void(0)" class="relative block aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer" onclick="window.open('${url}','_blank')" title="Click to view image">
+                <img src="${url}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
+            </a>`).join('');
+    }
+
+    function dvCard(item) {
+        const date = item.intake_date ? new Date(item.intake_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+        const isSelected = selectedIds.has(String(item.id));
+        const barcode = item.barcode_number ? item.barcode_number + ((item.barcode_count > 1) ? ' #' + item.barcode_seq : '') : '—';
+        const statusColor = item.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : item.status === 'Processing' ? 'bg-amber-400 text-white' : 'bg-purple-600 text-white';
+        let cardStyleClass = 'border-slate-200 bg-white hover:border-slate-300';
+        if (item.status === 'Completed') cardStyleClass = 'border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-100/30';
+        else if (item.status === 'Processing') cardStyleClass = 'border-amber-300 bg-amber-50/40 ring-1 ring-amber-100/30';
+        else cardStyleClass = 'border-purple-300 bg-purple-50/40 ring-1 ring-purple-100/30';
+
+        return `
+        <div class="product-card flex h-full flex-col rounded-2xl border p-5 shadow-sm transition-all duration-300 hover:shadow-md ${cardStyleClass} ${isSelected ? 'ring-2 ring-blue-300' : ''}" data-id="${item.id}">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-2">
+                    <input type="checkbox" class="dv-row-select h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-id="${item.id}" ${isSelected ? 'checked' : ''}>
+                    <span class="inline-flex shrink-0 items-center rounded-lg border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-xs font-black tracking-wide text-white shadow-xs" title="Barcode">#${barcode}</span>
+                </div>
+                <select class="dv-status-inline shrink-0 cursor-pointer rounded-lg border-none px-3 py-1.5 text-[10px] font-black uppercase shadow-sm ${statusColor}" data-id="${item.id}">
+                    ${['Received','Processing','Completed'].map(s => `<option value="${s}" ${item.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+            </div>
+
+            <h3 class="mt-3 min-w-0 break-words text-base font-extrabold leading-snug tracking-tight text-slate-900 sm:text-lg">${item.client_name || '—'}</h3>
+
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700"><i class="fa-solid fa-building text-[10px]"></i> ${item.company_name || '—'}</span>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400"><i class="fa-regular fa-clock text-[10px]"></i> ${date}</span>
+                ${item.job_no ? `<span class="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">Job: ${item.job_no}</span>` : ''}
+            </div>
+
+            <div class="mt-4 grid grid-cols-4 gap-2">
+                ${dvCardGallery(item.photos_paths)}
+            </div>
+
+            <div class="mt-4 flex-1 space-y-3 border-t border-slate-100 pt-4">
+                <div class="min-w-0">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Description</span>
+                    <p class="mt-1 text-sm font-semibold text-slate-700 line-clamp-2">${item.description || '—'}</p>
+                </div>
+                <dl class="grid grid-cols-2 gap-3 text-xs font-semibold text-slate-500">
+                    <div class="min-w-0">
+                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Items</dt>
+                        <dd class="mt-1 font-black text-slate-800">${item.estimated_count ?? '—'}</dd>
+                    </div>
+                    <div class="min-w-0">
+                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Net (lbs)</dt>
+                        <dd class="mt-1 font-black text-slate-800">${item.net_weight != null ? parseFloat(item.net_weight).toFixed(2) : '—'}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
+                <a href="/admin/downstream-vendor/${item.id}" title="View" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-all hover:bg-slate-900 hover:text-white"><i class="fas fa-eye text-[11px]"></i></a>
+                <a href="/admin/downstream-vendor/${item.id}/edit" title="Edit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-600 transition-all hover:bg-blue-600 hover:text-white"><i class="fas fa-pen-to-square text-[11px]"></i></a>
+                <span class="flex-1"></span>
+                <button class="dv-delete-btn inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-500 transition-all hover:bg-red-600 hover:text-white" data-id="${item.id}" title="Delete"><i class="fas fa-trash-alt text-[11px]"></i></button>
+            </div>
+        </div>`;
+    }
+
     /* ── LOAD DATA ── */
     function loadData(page = 1) {
         currentPage = page;
         const params = new URLSearchParams({ page, ...filters });
-        $('dv-table-body').innerHTML = `<tr><td colspan="12" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">Loading...</td></tr>`;
+        $('dv-grid').innerHTML = `<div class="col-span-1 md:col-span-2 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+            <div class="flex items-center justify-center gap-3">
+                <div class="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                <span class="text-sm font-bold text-slate-500">Loading shipments...</span>
+            </div>
+        </div>`;
 
         fetch(`${dvRoutes.loadData}?${params}`).then(r => r.json()).then(data => {
             if (!data.items || data.items.length === 0) {
-                $('dv-table-body').innerHTML = `<tr><td colspan="12" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">No records found</td></tr>`;
+                $('dv-grid').innerHTML = `<div class="col-span-1 md:col-span-2 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 shadow-sm text-slate-400 border border-slate-100">
+                        <i class="fa-regular fa-folder-open text-2xl"></i>
+                    </div>
+                    <p class="mt-4 text-sm font-bold text-slate-800">No shipments found</p>
+                    <p class="mt-1 text-xs text-slate-400 font-medium">Add a new shipment or adjust your search filters.</p>
+                </div>`;
                 $('dv-pagination').innerHTML = '';
+                $('dv-list-count').textContent = '';
                 return;
             }
 
-            $('dv-table-body').innerHTML = data.items.map(item => {
-                const date = item.intake_date ? new Date(item.intake_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
-                const isSelected = selectedIds.has(String(item.id));
-                return `
-                <tr class="hover:bg-slate-50/50 transition-colors ${isSelected ? 'bg-blue-50/40' : ''}">
-                    <td class="px-4 py-4 text-center">
-                        <input type="checkbox" class="dv-row-select h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                            data-id="${item.id}" ${isSelected ? 'checked' : ''}>
-                    </td>
-                    <td class="px-4 py-4 text-xs font-bold text-slate-700">${date}</td>
-                    <td class="px-4 py-4 text-xs font-black text-slate-900">${item.company_name || '—'}</td>
-                    <td class="px-4 py-4 text-xs font-bold text-slate-700">${item.client_name || '—'}</td>
-                    <td class="px-4 py-4 text-xs font-bold font-mono text-slate-800">${item.job_no || '—'}</td>
-                    <td class="px-4 py-4 text-xs font-bold font-mono text-slate-800">${item.barcode_number ? item.barcode_number + ((item.barcode_count > 1) ? ' #' + item.barcode_seq : '') : '—'}</td>
-                    <td class="px-4 py-4 text-xs font-bold text-slate-700 max-w-[14rem]">
-                        <span class="line-clamp-2">${item.description || '—'}</span>
-                    </td>
-                    <td class="px-4 py-4 text-center">
-                        ${dvRenderPhotoThumbnail(item.photos_paths)}
-                    </td>
-                    <td class="px-4 py-4 text-center text-sm font-black text-slate-800">${item.estimated_count ?? '—'}</td>
-                    <td class="px-4 py-4 text-center text-sm font-black text-slate-800">${item.net_weight != null ? parseFloat(item.net_weight).toFixed(2) : '—'}</td>
-                    <td class="px-4 py-4" style="width: 11rem; min-width: 11rem;">
-                        <select class="dv-status-inline w-full px-2 py-2 rounded-lg text-[10px] font-black uppercase border-none cursor-pointer shadow-sm ${item.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : item.status === 'Processing' ? 'bg-amber-400 text-white' : 'bg-purple-600 text-white'}" style="width: 100%; min-width: 10rem;" data-id="${item.id}">
-                            ${['Received','Processing','Completed'].map(s =>
-                                `<option value="${s}" ${item.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-                        </select>
-                    </td>
-                    <td class="px-4 py-4 text-right">
-                        <div class="inline-flex items-center gap-1">
-                            <a href="/admin/downstream-vendor/${item.id}" title="View"
-                                class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-lg transition-all">
-                                <i class="fas fa-eye text-xs"></i>
-                            </a>
-                            <a href="/admin/downstream-vendor/${item.id}/edit" title="Edit"
-                                class="bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 p-2 rounded-lg transition-all">
-                                <i class="fas fa-pen-to-square text-xs"></i>
-                            </a>
-                            <button class="dv-delete-btn bg-red-50 hover:bg-red-600 hover:text-white text-red-500 p-2 rounded-lg transition-all" data-id="${item.id}" title="Delete">
-                                <i class="fas fa-trash-alt text-xs"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>`;
-            }).join('');
+            $('dv-grid').innerHTML = data.items.map(dvCard).join('');
+            $('dv-list-count').textContent = `${data.total} shipment${data.total === 1 ? '' : 's'}`;
 
             renderPagination(data);
             attachRowEvents();

@@ -117,307 +117,262 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div class="w-full overflow-x-auto cursor-grab select-none global-drag-scroll">
-                <table class="w-full text-left border-collapse table-auto" style="min-width: 1450px;">
-                    <thead class="bg-slate-50 border-b border-slate-100">
-                        <tr class="text-[11px] uppercase font-bold text-slate-600 tracking-wider">
-                            <th class="px-4 py-4 text-center w-12">
-                                <input id="selectAllRepairs" type="checkbox"
-                                    class="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                                    aria-label="Select all repair entries on this page"
-                                    title="Select all repair entries on this page"
-                                    {{ $entries->isEmpty() ? 'disabled' : '' }}>
-                            </th>
-                            <th class="px-4 py-4 whitespace-nowrap">Intake Date</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Job #</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Pallet Barcode</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Client / Vendor</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Item Details</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Serial Number</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Item Barcode</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Put-away Location</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Receiving Employee</th>
-                            <th class="px-4 py-4 whitespace-nowrap">Tech Name</th>
-                            <th class="px-4 py-4 text-center whitespace-nowrap">Photos & Files</th>
-                            <th class="px-4 py-4 whitespace-nowrap" style="min-width: 11rem;">Repair Status</th>
-                            <th class="px-4 py-4 text-right whitespace-nowrap">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
-                        @forelse($entries as $entry)
-                            <tr class="hover:bg-slate-50 transition-colors" data-repair-row="{{ $entry->id }}">
-                                <td class="px-4 py-4 text-center">
-                                    <input type="checkbox" value="{{ $entry->id }}"
-                                        class="repair-checkbox h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                                        aria-label="Select repair entry {{ $entry->id }}">
-                                </td>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <label class="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-500 cursor-pointer select-none">
+                <input id="selectAllRepairs" type="checkbox"
+                    class="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    aria-label="Select all repair entries on this page"
+                    title="Select all repair entries on this page"
+                    {{ $entries->isEmpty() ? 'disabled' : '' }}>
+                Select All
+            </label>
+            <span class="text-[11px] font-black uppercase tracking-widest text-slate-400">{{ $entries->total() }} entr{{ $entries->total() === 1 ? 'y' : 'ies' }}</span>
+        </div>
 
-                                {{-- 1. Intake Date --}}
-                                <td class="px-4 py-4 whitespace-nowrap">
-                                    <div class="font-bold text-slate-800 text-xs">{{ $entry->created_at ? $entry->created_at->format('M d, Y') : 'N/A' }}</div>
-                                    <div class="text-[11px] text-slate-400 font-medium">{{ $entry->created_at ? $entry->created_at->format('h:i A') : '' }}</div>
-                                </td>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            @forelse($entries as $entry)
+                @php
+                    $statusClass = $statusSelectClasses[$entry->status] ?? 'bg-slate-50 text-slate-700 border-slate-200';
+                    $parsedMedia = $entry->parsed_photos;
+                    $mediaCount = count($parsedMedia);
+                    $firstMedia = $parsedMedia[0] ?? null;
+                    $imagesOnly = $entry->image_photos;
+                    $galleryJson = json_encode(array_values(array_map(fn($m) => $m['url'], $imagesOnly)));
 
-                                {{-- 2. Job # --}}
-                                <td class="px-4 py-4 whitespace-nowrap">
-                                    @if ($entry->job_no)
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100">
-                                            #{{ $entry->job_no }}
-                                        </span>
-                                    @else
-                                        <span class="text-xs text-slate-400">---</span>
+                    $cardStyleClass = 'border-slate-200 bg-white hover:border-slate-300';
+                    $cardAccent = match (true) {
+                        $entry->status === \App\Models\RepairEntry::STATUS_COMPLETED => 'border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-100/30',
+                        $entry->status === \App\Models\RepairEntry::STATUS_PROCESSING => 'border-amber-300 bg-amber-50/40 ring-1 ring-amber-100/30',
+                        $entry->status === \App\Models\RepairEntry::STATUS_READY_FOR_PICKUP => 'border-indigo-300 bg-indigo-50/40 ring-1 ring-indigo-100/30',
+                        $entry->status === \App\Models\RepairEntry::STATUS_READY_FOR_SHIPMENT => 'border-blue-300 bg-blue-50/40 ring-1 ring-blue-100/30',
+                        $entry->status === \App\Models\RepairEntry::STATUS_SHIPPED => 'border-purple-300 bg-purple-50/40 ring-1 ring-purple-100/30',
+                        default => $cardStyleClass,
+                    };
+
+                    $serials = array_filter(array_map('trim', explode(',', $entry->serial_number ?? '')));
+                    $firstSerial = $serials[0] ?? $entry->serial_number;
+
+                    $printBarcode = $entry->item_barcode ?: ($entry->serial_number ?: 'REP-' . $entry->id);
+                    $printCategory = $entry->brand_category ?: ($entry->device_type ?: 'Repair Item');
+                    $printNotes = \Illuminate\Support\Str::limit($entry->notes ?: 'N/A', 56, '');
+                    $printCustomerName = $entry->customer_name ?: ($entry->client?->name ?: ($entry->user?->name ?? 'N/A'));
+                    $printCustomerPhone = $entry->customer_phone ?: 'N/A';
+                    $printCustomerEmail = \Illuminate\Support\Str::limit($entry->customer_email ?: 'N/A', 42, '');
+                @endphp
+
+                <div class="product-card flex h-full flex-col rounded-2xl border p-5 shadow-sm transition-all duration-300 hover:shadow-md {{ $cardAccent }}" data-repair-row="{{ $entry->id }}">
+
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 items-center gap-2">
+                            <input type="checkbox" value="{{ $entry->id }}"
+                                class="repair-checkbox h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                aria-label="Select repair entry {{ $entry->id }}">
+                            @if ($entry->job_no)
+                                <span class="inline-flex shrink-0 items-center rounded-lg border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-xs font-black tracking-wide text-white shadow-xs">#{{ $entry->job_no }}</span>
+                            @elseif ($entry->pallet_info)
+                                <span class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-xs font-black tracking-wide text-white shadow-xs"><i class="fas fa-pallet text-[10px]"></i> {{ $entry->pallet_info }}</span>
+                            @else
+                                <span class="inline-flex shrink-0 items-center rounded-lg border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-xs font-black tracking-wide text-white shadow-xs">#{{ $entry->id }}</span>
+                            @endif
+                        </div>
+
+                        <select data-status-select
+                            data-original-status="{{ $entry->status }}"
+                            data-update-url="{{ route('admin.repair.entries.update-status', $entry->id) }}"
+                            class="shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-[10px] font-black uppercase outline-none transition-all {{ $statusClass }}">
+                            @if ($entry->status && !array_key_exists($entry->status, $repairStatuses))
+                                <option value="{{ $entry->status }}" selected>{{ ucwords(str_replace('-', ' ', $entry->status)) }}</option>
+                            @endif
+                            @foreach ($repairStatuses as $status => $label)
+                                <option value="{{ $status }}" {{ $entry->status === $status ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <h3 class="mt-3 min-w-0 break-words text-base font-extrabold leading-snug tracking-tight text-slate-900 sm:text-lg">
+                        {{ $entry->customer_name ?: ($entry->client?->name ?: ($entry->user?->name ?? 'Walk-in Customer')) }}
+                    </h3>
+
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                        @if ($entry->client?->company)
+                            <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+                                <i class="fa-solid fa-building text-[10px]"></i> {{ $entry->client->company }}
+                            </span>
+                        @endif
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                            <i class="fa-regular fa-clock text-[10px]"></i>
+                            {{ $entry->created_at ? $entry->created_at->format('M d, Y h:i A') : 'N/A' }}
+                        </span>
+                        @if ($entry->customer_phone || $entry->customer_email)
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                                <i class="fa-solid fa-phone text-[10px]"></i>
+                                {{ $entry->customer_phone ?: $entry->customer_email }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-4 gap-2">
+                        @if ($firstMedia)
+                            @if ($firstMedia['is_image'])
+                                <a href="javascript:void(0)" class="relative block aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer" onclick="openImageGallery({{ $galleryJson }}, 'Repair Entry #{{ $entry->id }}')" title="Click to view images">
+                                    <img src="{{ $firstMedia['url'] }}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
+                                </a>
+                            @else
+                                <a href="javascript:void(0)" class="relative flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border {{ $firstMedia['badge_class'] }} transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer" onclick="openDocumentFile('{{ $firstMedia['raw'] }}', '{{ $firstMedia['name'] }}')" title="Click to view {{ $firstMedia['name'] }}">
+                                    <i class="{{ $firstMedia['icon'] }} text-lg"></i>
+                                    <span class="text-[8px] font-bold uppercase tracking-wide">{{ $firstMedia['label'] }}</span>
+                                </a>
+                            @endif
+                        @else
+                            <div class="col-span-4 flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-slate-400">
+                                <div class="text-center">
+                                    <i class="fa-regular fa-image text-xl mb-1 block"></i>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">No Photos Uploaded</span>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="mt-4 flex-1 space-y-3 border-t border-slate-100 pt-4">
+                        <div class="min-w-0">
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Item Details</span>
+                            <div class="mt-1 truncate" title="All items: {{ $entry->all_items_tooltip ?: $entry->device_type }}">
+                                <div class="flex items-center gap-1.5 leading-tight">
+                                    <span class="truncate min-w-0 font-extrabold text-slate-900">{{ $entry->first_item_name }}</span>
+                                    @if ($entry->extra_items_count > 0)
+                                        <span class="inline-flex shrink-0 items-center rounded-md border border-blue-200 bg-blue-100 px-1.5 py-0.5 text-[10px] font-black text-blue-700" title="All items: {{ $entry->all_items_tooltip }}">+ {{ $entry->extra_items_count }} more</span>
                                     @endif
-                                </td>
+                                </div>
+                                <p class="text-[10px] font-bold uppercase text-slate-400 truncate" title="{{ $entry->first_item_brand }}">{{ $entry->first_item_brand ?: 'Repair Item' }}</p>
+                            </div>
+                        </div>
 
-                                {{-- 3. Pallet Barcode --}}
-                                <td class="px-4 py-4 whitespace-nowrap">
-                                    @if ($entry->pallet_info)
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 text-slate-800 border border-slate-200">
-                                            <i class="fas fa-pallet text-slate-400 text-[10px]"></i> {{ $entry->pallet_info }}
-                                        </span>
-                                    @else
-                                        <span class="text-xs text-slate-400">---</span>
-                                    @endif
-                                </td>
+                        <dl class="grid grid-cols-2 gap-3 text-xs font-semibold text-slate-500">
+                            <div class="min-w-0">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Serial Number</dt>
+                                <dd class="mt-1 truncate font-mono font-bold text-slate-700" title="{{ implode(', ', $serials) }}">{{ $firstSerial ?: 'No Serial' }}</dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Item Barcode</dt>
+                                <dd class="mt-1 truncate font-mono font-bold text-blue-700">{{ $entry->item_barcode ?: 'N/A' }}</dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Put-away Location</dt>
+                                <dd class="mt-1 truncate font-bold text-amber-800">{{ $entry->put_away_location ?: 'N/A' }}</dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Technician</dt>
+                                <dd class="mt-1 truncate font-bold text-indigo-700">{{ $entry->technician ?: 'N/A' }}</dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Receiving Employee</dt>
+                                <dd class="mt-1 truncate font-bold text-slate-700">{{ $entry->receiving_employee ?: 'N/A' }}</dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pallet</dt>
+                                <dd class="mt-1 truncate font-mono font-bold text-slate-700">{{ $entry->pallet_info ?: 'N/A' }}</dd>
+                            </div>
+                        </dl>
+                    </div>
 
-                                {{-- 4. Client / Vendor --}}
-                                <td class="px-4 py-4">
-                                    <div class="font-bold text-slate-900 text-sm whitespace-nowrap">
-                                        {{ $entry->customer_name ?: ($entry->client?->name ?: ($entry->user?->name ?? 'Walk-in Customer')) }}
-                                    </div>
-                                    @if ($entry->client?->company)
-                                        <div class="text-[11px] text-slate-500 font-medium truncate max-w-[180px]">{{ $entry->client->company }}</div>
-                                    @endif
-                                    <div class="text-[11px] text-slate-400 truncate max-w-[180px]">
-                                        {{ $entry->customer_phone ?: ($entry->customer_email ?: '') }}
-                                    </div>
-                                </td>
+                    <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
+                        <a href="{{ route('admin.repair.entries.show', $entry->id) }}" title="View"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600 transition-all hover:bg-blue-600 hover:text-white text-xs">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <a href="{{ route('admin.repair.entries.edit', $entry->id) }}" title="Edit"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-100 bg-amber-50 text-amber-600 transition-all hover:bg-amber-500 hover:text-white text-xs">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <button type="button" onclick="printRepairSlip('repair-slip-{{ $entry->id }}')" title="Print Label"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-orange-100 bg-orange-50 text-orange-600 transition-all hover:bg-orange-500 hover:text-white text-xs">
+                            <i class="fas fa-print"></i>
+                        </button>
 
-                                {{-- 5. Item Details (Item Name, Brand, Model) --}}
-                                <td class="px-4 py-4">
-                                    <div class="truncate max-w-[220px]" title="All items: {{ $entry->all_items_tooltip ?: $entry->device_type }}">
-                                        <div class="font-extrabold text-slate-900 text-xs flex items-center gap-1.5 leading-tight mb-0.5">
-                                            <span class="truncate min-w-0">{{ $entry->first_item_name }}</span>
-                                            @if ($entry->extra_items_count > 0)
-                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-black bg-blue-100 text-blue-700 border border-blue-200 shrink-0" title="All items: {{ $entry->all_items_tooltip }}">
-                                                    + {{ $entry->extra_items_count }} more
-                                                </span>
-                                            @endif
-                                        </div>
-                                        <p class="text-[10px] text-slate-400 font-bold uppercase truncate" title="{{ $entry->first_item_brand }}">
-                                            {{ $entry->first_item_brand ?: 'Repair Item' }}
-                                        </p>
-                                    </div>
-                                </td>
+                        <span class="flex-1"></span>
 
-                                {{-- 6. Serial Number --}}
-                                <td class="px-4 py-4 whitespace-nowrap">
-                                    @php
-                                        $serials = array_filter(array_map('trim', explode(',', $entry->serial_number ?? '')));
-                                        $firstSerial = $serials[0] ?? $entry->serial_number;
-                                    @endphp
-                                    @if ($firstSerial)
-                                        <div class="flex items-center gap-1" title="All serials: {{ implode(', ', $serials) }}">
-                                            <span class="font-mono text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
-                                                {{ $firstSerial }}
-                                            </span>
-                                            @if (count($serials) > 1)
-                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                                                    + {{ count($serials) - 1 }}
-                                                </span>
-                                            @endif
-                                        </div>
-                                    @else
-                                        <span class="text-xs text-slate-400 italic">No Serial</span>
-                                    @endif
-                                </td>
+                        <form action="{{ route('admin.repair.entries.destroy', $entry->id) }}" method="POST" class="inline-flex"
+                            onsubmit="return confirm('Are you sure you want to delete this repair entry?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" title="Delete" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-red-600 transition-all hover:bg-red-600 hover:text-white text-xs">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
 
-                                {{-- 7. Item Barcode --}}
-                                <td class="px-4 py-4 whitespace-nowrap">
-                                    <div class="font-mono text-xs font-bold text-blue-700 bg-blue-50/70 border border-blue-100 px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5">
-                                        <i class="fas fa-barcode text-blue-500 text-[10px]"></i> {{ $entry->item_barcode ?: 'N/A' }}
-                                    </div>
-                                </td>
+                    {{-- Hidden Print Template --}}
+                    <div id="repair-slip-{{ $entry->id }}" class="hidden">
+                        <div class="label-container">
+                            <div class="label-header">
+                                <h1>REPAIR LABEL</h1>
+                            </div>
+                            <div class="barcode-section">
+                                <img src="https://bwipjs-api.metafloor.com/?bcid=code128&text={{ urlencode($printBarcode) }}&scale=2&height=10&includetext=false" alt="Barcode">
+                                <div class="barcode-number">{{ $printBarcode }}</div>
+                            </div>
+                            <div class="detail-grid">
+                                <div class="detail-item wide">
+                                    <span class="detail-label">Customer</span>
+                                    <span class="detail-value">{{ $printCustomerName }}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Phone</span>
+                                    <span class="detail-value">{{ $printCustomerPhone }}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Email</span>
+                                    <span class="detail-value">{{ $printCustomerEmail }}</span>
+                                </div>
+                                <div class="detail-item wide">
+                                    <span class="detail-label">Item / Device</span>
+                                    <span class="detail-value">{{ $entry->device_type ?: 'N/A' }}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Brand</span>
+                                    <span class="detail-value">{{ $entry->brand_category ?: 'N/A' }}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Serial #</span>
+                                    <span class="detail-value">{{ $entry->serial_number ?: 'N/A' }}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Pallet #</span>
+                                    <span class="detail-value">{{ $entry->pallet_info ?: 'N/A' }}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Location</span>
+                                    <span class="detail-value">{{ $entry->put_away_location ?: 'N/A' }}</span>
+                                </div>
+                                <div class="detail-item wide">
+                                    <span class="detail-label">Notes</span>
+                                    <span class="detail-value">{{ $printNotes }}</span>
+                                </div>
+                                <div class="detail-item wide">
+                                    <span class="detail-label">Technician</span>
+                                    <span class="detail-value">{{ $entry->technician ?: 'N/A' }}</span>
+                                </div>
+                            </div>
+                            <div class="footer">
+                                Denver: {{ now('America/Denver')->format('m/d/Y, g:i A T') }}
+                            </div>
+                        </div>
+                    </div>
 
-                                {{-- 8. Put-away Location --}}
-                                <td class="px-4 py-4 whitespace-nowrap">
-                                    <span class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200/60 px-2.5 py-1 rounded-lg inline-flex items-center gap-1">
-                                        <i class="fas fa-map-marker-alt text-amber-500 text-[10px]"></i> {{ $entry->put_away_location ?: 'N/A' }}
-                                    </span>
-                                </td>
+                </div>
+            @empty
+                <div class="col-span-1 md:col-span-2 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 shadow-sm text-slate-400 border border-slate-100">
+                        <i class="fas fa-tools text-2xl"></i>
+                    </div>
+                    <p class="mt-4 text-sm font-bold text-slate-800">No repair intake entries found</p>
+                    <p class="mt-1 text-xs text-slate-400 font-medium">Add a new repair entry or adjust your search filters.</p>
+                </div>
+            @endforelse
+        </div>
 
-                                {{-- 9. Receiving Employee --}}
-                                <td class="px-4 py-4 whitespace-nowrap">
-                                    <span class="text-xs font-medium text-slate-700">{{ $entry->receiving_employee ?: 'N/A' }}</span>
-                                </td>
-
-                                {{-- 10. Tech Name --}}
-                                <td class="px-4 py-4 whitespace-nowrap">
-                                    <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-lg inline-flex items-center gap-1">
-                                        <i class="fas fa-user-cog text-indigo-500 text-[10px]"></i> {{ $entry->technician ?: 'N/A' }}
-                                    </span>
-                                </td>
-
-                                {{-- 11. Photos & Files --}}
-                                <td class="px-4 py-4 text-center whitespace-nowrap">
-                                    @php
-                                        $parsedMedia = $entry->parsed_photos;
-                                        $mediaCount = count($parsedMedia);
-                                        $firstMedia = $parsedMedia[0] ?? null;
-                                        $imagesOnly = $entry->image_photos;
-                                        $galleryJson = json_encode(array_values(array_map(fn($m) => $m['url'], $imagesOnly)));
-                                    @endphp
-                                    @if ($firstMedia)
-                                        @if ($firstMedia['is_image'])
-                                            <div class="inline-flex items-center gap-1.5 cursor-pointer group" onclick="openImageGallery({{ $galleryJson }}, 'Repair Entry #{{ $entry->id }}')" title="Click to view images">
-                                                <img src="{{ $firstMedia['url'] }}" class="h-9 w-9 rounded-lg object-cover ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-blue-500 transition-all" onerror="this.src='/images/placeholder.png'">
-                                                @if ($mediaCount > 1)
-                                                    <span class="text-[10px] font-black bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full border border-slate-200">+{{ $mediaCount - 1 }}</span>
-                                                @endif
-                                            </div>
-                                        @else
-                                            <div class="inline-flex items-center gap-1.5 cursor-pointer group" onclick="openDocumentFile('{{ $firstMedia['raw'] }}', '{{ $firstMedia['name'] }}')" title="Click to view {{ $firstMedia['name'] }}">
-                                                <div class="h-9 px-2 rounded-lg border flex items-center gap-1.5 {{ $firstMedia['badge_class'] }} group-hover:border-blue-400 group-hover:shadow-sm transition-all">
-                                                    <i class="{{ $firstMedia['icon'] }} text-xs"></i>
-                                                    <span class="text-[11px] font-bold">{{ $firstMedia['label'] }}</span>
-                                                </div>
-                                                @if ($mediaCount > 1)
-                                                    <span class="text-[10px] font-black bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full border border-slate-200">+{{ $mediaCount - 1 }}</span>
-                                                @endif
-                                            </div>
-                                        @endif
-                                    @else
-                                        <span class="text-xs text-slate-400">No media</span>
-                                    @endif
-                                </td>
-
-                                {{-- 12. Repair Status --}}
-                                <td class="px-4 py-4 text-center whitespace-nowrap">
-                                    @php
-                                        $statusClass = $statusSelectClasses[$entry->status] ?? 'bg-slate-50 text-slate-700 border-slate-200';
-                                    @endphp
-                                    <select data-status-select
-                                        data-original-status="{{ $entry->status }}"
-                                        data-update-url="{{ route('admin.repair.entries.update-status', $entry->id) }}"
-                                        class="min-w-[150px] rounded-lg border px-3 py-2 text-xs font-bold uppercase outline-none transition-all {{ $statusClass }}">
-                                        @if ($entry->status && !array_key_exists($entry->status, $repairStatuses))
-                                            <option value="{{ $entry->status }}" selected>{{ ucwords(str_replace('-', ' ', $entry->status)) }}</option>
-                                        @endif
-                                        @foreach ($repairStatuses as $status => $label)
-                                            <option value="{{ $status }}" {{ $entry->status === $status ? 'selected' : '' }}>{{ $label }}</option>
-                                        @endforeach
-                                    </select>
-                                    <div data-status-feedback class="mt-1 h-4 text-[10px] font-bold text-emerald-600"></div>
-                                </td>
-
-                                {{-- 13. Actions --}}
-                                <td class="px-4 py-4 text-right whitespace-nowrap">
-                                    <div class="flex justify-end items-center gap-1.5">
-                                        <a href="{{ route('admin.repair.entries.show', $entry->id) }}" title="View"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-all text-xs">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
-                                        <a href="{{ route('admin.repair.entries.edit', $entry->id) }}" title="Edit"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-100 bg-amber-50 text-amber-600 hover:bg-amber-500 hover:text-white transition-all text-xs">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <button type="button" onclick="printRepairSlip('repair-slip-{{ $entry->id }}')" title="Print Label"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-orange-100 bg-orange-50 text-orange-600 hover:bg-orange-500 hover:text-white transition-all text-xs">
-                                            <i class="fas fa-print"></i>
-                                        </button>
-                                        <form action="{{ route('admin.repair.entries.destroy', $entry->id) }}" method="POST" class="inline-flex"
-                                            onsubmit="return confirm('Are you sure you want to delete this repair entry?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" title="Delete" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-all text-xs">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
-                                        {{-- Hidden Print Template --}}
-                                        <div id="repair-slip-{{ $entry->id }}" class="hidden">
-                                            @php
-                                                $printBarcode = $entry->item_barcode ?: ($entry->serial_number ?: 'REP-' . $entry->id);
-                                                $printCategory = $entry->brand_category ?: ($entry->device_type ?: 'Repair Item');
-                                                $printNotes = \Illuminate\Support\Str::limit($entry->notes ?: 'N/A', 56, '');
-                                                $printCustomerName = $entry->customer_name ?: ($entry->client?->name ?: ($entry->user?->name ?? 'N/A'));
-                                                $printCustomerPhone = $entry->customer_phone ?: 'N/A';
-                                                $printCustomerEmail = \Illuminate\Support\Str::limit($entry->customer_email ?: 'N/A', 42, '');
-                                            @endphp
-                                            <div class="label-container">
-                                                <div class="label-header">
-                                                    <h1>REPAIR LABEL</h1>
-                                                </div>
-                                                <div class="barcode-section">
-                                                    <img src="https://bwipjs-api.metafloor.com/?bcid=code128&text={{ urlencode($printBarcode) }}&scale=2&height=10&includetext=false" alt="Barcode">
-                                                    <div class="barcode-number">{{ $printBarcode }}</div>
-                                                </div>
-                                                <div class="detail-grid">
-                                                    <div class="detail-item wide">
-                                                        <span class="detail-label">Customer</span>
-                                                        <span class="detail-value">{{ $printCustomerName }}</span>
-                                                    </div>
-                                                    <div class="detail-item">
-                                                        <span class="detail-label">Phone</span>
-                                                        <span class="detail-value">{{ $printCustomerPhone }}</span>
-                                                    </div>
-                                                    <div class="detail-item">
-                                                        <span class="detail-label">Email</span>
-                                                        <span class="detail-value">{{ $printCustomerEmail }}</span>
-                                                    </div>
-                                                    <div class="detail-item wide">
-                                                        <span class="detail-label">Item / Device</span>
-                                                        <span class="detail-value">{{ $entry->device_type ?: 'N/A' }}</span>
-                                                    </div>
-                                                    <div class="detail-item">
-                                                        <span class="detail-label">Brand</span>
-                                                        <span class="detail-value">{{ $entry->brand_category ?: 'N/A' }}</span>
-                                                    </div>
-                                                    <div class="detail-item">
-                                                        <span class="detail-label">Serial #</span>
-                                                        <span class="detail-value">{{ $entry->serial_number ?: 'N/A' }}</span>
-                                                    </div>
-                                                    <div class="detail-item">
-                                                        <span class="detail-label">Pallet #</span>
-                                                        <span class="detail-value">{{ $entry->pallet_info ?: 'N/A' }}</span>
-                                                    </div>
-                                                    <div class="detail-item">
-                                                        <span class="detail-label">Location</span>
-                                                        <span class="detail-value">{{ $entry->put_away_location ?: 'N/A' }}</span>
-                                                    </div>
-                                                    <div class="detail-item wide">
-                                                        <span class="detail-label">Notes</span>
-                                                        <span class="detail-value">{{ $printNotes }}</span>
-                                                    </div>
-                                                    <div class="detail-item wide">
-                                                        <span class="detail-label">Technician</span>
-                                                        <span class="detail-value">{{ $entry->technician ?: 'N/A' }}</span>
-                                                    </div>
-                                                </div>
-                                                <div class="footer">
-                                                    Denver: {{ now('America/Denver')->format('m/d/Y, g:i A T') }}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="14" class="p-12 text-center text-slate-400 font-bold uppercase text-xs">
-                                    <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-300">
-                                        <i class="fas fa-tools text-xl"></i>
-                                    </div>
-                                    No Repair Intake Entries Found
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div class="bg-slate-50 border-t border-slate-100 px-6 py-4">
-                {{ $entries->links() }}
-            </div>
+        <div class="mt-6">
+            {{ $entries->links() }}
         </div>
     </div>
     @include('admin.repairs.add_modal')

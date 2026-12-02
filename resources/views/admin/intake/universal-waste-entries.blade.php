@@ -122,37 +122,16 @@
         </div>
     </div>
 
-    {{-- Main Table --}}
-    <div class="bg-white rounded-xl border border-slate-100 shadow-sm">
-        <div class="overflow-x-auto cursor-grab select-none global-drag-scroll">
-            <table class="w-full text-left border-collapse" style="min-width: 1280px;">
-                <thead class="bg-slate-50/80 border-b border-slate-100">
-                    <tr class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                        <th class="px-4 py-4 w-10 text-center">
-                            <input type="checkbox" id="select-all-items" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                        </th>
-                        <th class="px-4 py-4 w-28">Date</th>
-                        <th class="px-4 py-4 w-36">Company</th>
-                        <th class="px-4 py-4 w-36">Client</th>
-                        <th class="px-4 py-4 w-36">Pallet #</th>
-                        <th class="px-4 py-4 w-56">Name/Model</th>
-                        <th class="px-4 py-4 w-32">Category</th>
-                        <th class="px-4 py-4 w-28">Intake</th>
-                        <th class="px-4 py-4 w-20 text-center">Photos</th>
-                        <th class="px-4 py-4 w-24 text-center">Qty</th>
-                        <th class="px-4 py-4" style="width: 11rem; min-width: 11rem;">Status</th>
-                        <th class="px-4 py-4 w-28">Value</th>
-                        <th class="px-4 py-4 w-32 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-50" id="items-table-body">
-                    <tr>
-                        <td colspan="13" class="p-16 text-center text-slate-300 font-bold uppercase text-xs">Loading...</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+    {{-- Main Listing (Card Grid) --}}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <label class="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-500 cursor-pointer select-none">
+            <input type="checkbox" id="select-all-items" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+            Select All
+        </label>
+        <span id="list-count" class="text-[11px] font-black uppercase tracking-widest text-slate-400"></span>
     </div>
+
+    <div id="items-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
 
     {{-- Pagination --}}
     <div class="mt-4" id="pagination-container"></div>

@@ -112,6 +112,13 @@ function attachEventListeners() {
     $("#bulkDeleteBtn").on("click", bulkDeletePallets);
     $("#bulkEmailBtn").on("click", bulkSendEmail);
 
+    // Status change (delegated for dynamically rendered cards)
+    $(document).on("change", ".status-select", function () {
+        const palletId = $(this).data("pallet-id");
+        const newStatus = $(this).val();
+        updateStatus(palletId, newStatus);
+    });
+
     $(document).on("click", "#editAddPhotosBtn", function () {
         $("#editNewPhotos").trigger("click");
     });
@@ -185,20 +192,12 @@ function loadStats() {
 }
 
 function loadPallets() {
-    $("#palletsTableBody").html(`
-        <tr>
-            <td colspan="12" class="py-12 text-center text-slate-400 font-bold">
-                <div class="flex items-center justify-center gap-3">
-                    <div class="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                    <span class="text-sm font-bold text-slate-500">Loading pallets...</span>
-                </div>
-            </td>
-        </tr>
-    `);
-    $("#mobileView").html(`
-        <div class="p-8 text-center text-slate-400 font-bold flex items-center justify-center gap-3">
-            <div class="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-            <span class="text-sm font-bold text-slate-500">Loading pallets...</span>
+    $("#palletsGrid").html(`
+        <div class="col-span-1 md:col-span-2 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+            <div class="flex items-center justify-center gap-3">
+                <div class="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                <span class="text-sm font-bold text-slate-500">Loading pallets...</span>
+            </div>
         </div>
     `);
 
@@ -215,25 +214,22 @@ function loadPallets() {
             console.log("Pallets Received:", response);
             if (response.success && response.data) {
                 // IMPORTANT: Save data to global variable
-                allPallets = response.data; 
+                allPallets = response.data;
                 selectedPalletIds.clear();
 
-                renderTable(response.data);
-                renderMobileView(response.data);
+                renderCards(response.data);
                 renderPagination(response.pagination);
                 updateBulkActions();
             } else {
                 allPallets = []; // Reset if no data
                 selectedPalletIds.clear();
-                $("#palletsTableBody").html(
-                    '<tr><td colspan="12" class="p-20 text-center text-slate-400 font-bold">No data found.</td></tr>',
-                );
+                renderCards([]);
                 updateBulkActions();
             }
         },
         error: function (xhr) {
-            $("#palletsTableBody").html(
-                '<tr><td colspan="12" class="p-12 text-center text-red-500 font-bold">Failed to load data. Please refresh or try again.</td></tr>',
+            $("#palletsGrid").html(
+                '<div class="col-span-1 md:col-span-2 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-12 text-center text-rose-500 font-bold">Failed to load data. Please refresh or try again.</div>',
             );
             showError("Error: " + xhr.status + " - " + xhr.statusText);
         },
@@ -309,27 +305,30 @@ function renderStats(stats) {
  * =================================================
  */
 
-function renderTable(pallets) {
-    const tableBody = $("#palletsTableBody");
+function renderCards(pallets) {
+    const grid = $("#palletsGrid");
 
-    // Check if element exists to avoid 'null' errors
-    if (tableBody.length === 0) {
-        console.error("Error: #palletsTableBody not found in HTML");
+    if (grid.length === 0) {
+        console.error("Error: #palletsGrid not found in HTML");
         return;
     }
 
     if (!pallets || pallets.length === 0) {
-        tableBody.html(`
-            <tr>
-                <td colspan="12" class="p-20 text-center text-slate-400 font-bold">No results found.</td>
-            </tr>
+        grid.html(`
+            <div class="col-span-1 md:col-span-2 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
+                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 shadow-sm text-slate-400 border border-slate-100">
+                    <i class="fa-regular fa-folder-open text-2xl"></i>
+                </div>
+                <p class="mt-4 text-sm font-bold text-slate-800">No pallets found</p>
+                <p class="mt-1 text-xs text-slate-400 font-medium">Create a new pallet or adjust your search filters.</p>
+            </div>
         `);
+        $("#listCount").text("");
         return;
     }
 
     // Count occurrences of each barcode for numbering duplicates
     const barcodeCounts = {};
-    const barcodeIndex = {};
     pallets.forEach((pallet) => {
         const barcode = pallet.barcode_number;
         if (!barcodeCounts[barcode]) {
@@ -339,26 +338,14 @@ function renderTable(pallets) {
     });
 
     let html = "";
-    let templatesHtml = ""; // Separate container for hidden print templates
+    let templatesHtml = "";
 
     try {
-        const currentIndex = {}; // Track current item number for each barcode
-        
+        const currentIndex = {};
+
         pallets.forEach((pallet) => {
             const breakdown = getProcessingBreakdown(pallet);
-            const statusColor =
-                pallet.status === "Completed"
-                    ? "bg-[#10b981]"
-                    : pallet.status === "Processing"
-                      ? "bg-[#f97316]"
-                      : pallet.status === "Draft"
-                        ? "bg-[#64748b]"
-                        : "bg-[#3b82f6]";
 
-            // Null checks for table display
-            const vendorName = pallet.client ? pallet.client.name : "N/A";
-            const companyName = pallet.client ? pallet.client.company || "N/A" : "N/A";
-            
             // Add numbering for duplicate barcodes
             const barcode = pallet.barcode_number;
             let displayBarcode = barcode;
@@ -367,158 +354,189 @@ function renderTable(pallets) {
                 displayBarcode = `${barcode} (#${currentIndex[barcode]})`;
             }
 
-            html += `
-                <tr class="hover:bg-[#f8fafc]/80 transition-colors border-b border-slate-50">
-                    <td class="px-6 py-6 text-center">
-                        <input type="checkbox" class="pallet-select h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" data-pallet-id="${pallet.id}">
-                    </td>
-                    <td class="px-6 py-6 text-sm font-bold text-slate-700 whitespace-nowrap">${formatDate(pallet.created_at)}</td>
-                    <td class="px-6 py-6 font-bold text-[#475569] text-sm">${companyName}</td>
-                    <td class="px-6 py-6 font-bold text-[#475569] text-sm">${vendorName}</td>
-                    <td class="px-6 py-6 font-black text-[#1e293b] uppercase text-sm">${displayBarcode || "N/A"}${pallet.job_no ? `<div class="text-[11px] font-semibold text-slate-400 normal-case">Job: ${escapeHtml(pallet.job_no)}</div>` : ''}</td>
-                    <td class="px-6 py-6 text-center">
-                        <select data-pallet-id="${pallet.id}" class="status-select px-3 py-1.5 rounded-lg text-[10px] font-black uppercase text-white shadow-sm border-none cursor-pointer ${statusColor}">
-                            <option value="Draft" ${pallet.status === "Draft" ? "selected" : ""}>Draft</option>
-                            <option value="Received" ${pallet.status === "Received" ? "selected" : ""}>Received</option>
-                            <option value="Processing" ${pallet.status === "Processing" ? "selected" : ""}>Processing</option>
-                            <option value="Completed" ${pallet.status === "Completed" ? "selected" : ""}>Completed</option>
-                        </select>
-                    </td>
-                    <td class="px-6 py-6 text-center">${renderQuantityBreakdown(breakdown)}</td>
-                    <td class="px-6 py-6 text-center">${renderWeightBreakdown(breakdown)}</td>
-                    <td class="px-6 py-6 text-sm font-bold text-slate-500">${pallet.put_away_location || "N/A"}</td>
-                    <td class="px-6 py-6 text-sm text-slate-600 max-w-xs truncate" title="${pallet.description || "N/A"}">${pallet.description || "N/A"}</td>
-                    <td class="px-6 py-6 text-center">${renderPhotoThumbnail(pallet.photos_paths, pallet.barcode_number)}</td>
-                    <td class="px-6 py-6 text-right space-x-2 whitespace-nowrap">
-                        <button onclick="viewPallet(${pallet.id})" class="text-slate-400 hover:text-blue-600"><i class="fas fa-eye"></i></button>
-                        <button onclick="printLabelAction('label-${pallet.id}')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-print"></i></button>
-                        <button onclick="editPallet(${pallet.id})" class="text-slate-400 hover:text-green-600"><i class="fas fa-edit"></i></button>
-                        <button onclick="printReceiptAction(${pallet.id})" class="text-slate-400 transition-colors" title="Print Receipt"><i class="fas fa-file-invoice-dollar text-lg"></i></button>
-                        <button onclick="deletePallet(${pallet.id})" class="text-slate-400 hover:text-red-500"><i class="fas fa-trash"></i></button>
-                    </td>
-                </tr>
-            `;
+            html += renderPalletCard(pallet, displayBarcode, breakdown);
 
-            // Store templates in separate string
             if (typeof renderPrintTemplates === "function") {
                 templatesHtml += renderPrintTemplates(pallet);
             }
         });
 
-        // Step 1: Update table body
-        tableBody.html(html);
+        grid.html(html);
 
-        // Step 2: Inject hidden templates at end of body (not inside table)
         if ($("#printTemplatesContainer").length === 0) {
-            $("body").append(
-                '<div id="printTemplatesContainer" class="hidden"></div>',
-            );
+            $("body").append('<div id="printTemplatesContainer" class="hidden"></div>');
         }
         $("#printTemplatesContainer").html(templatesHtml);
+
+        $("#listCount").text(`${pallets.length} pallet${pallets.length === 1 ? "" : "s"}`);
     } catch (err) {
         console.error("Rendering Error:", err);
-        tableBody.html(
-            `<tr><td colspan="12" class="p-10 text-center text-red-500 font-bold">Data Rendering Failed. Check console.</td></tr>`,
+        grid.html(
+            `<div class="col-span-1 md:col-span-2 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-10 text-center text-rose-500 font-bold">Data Rendering Failed. Check console.</div>`,
         );
     }
 }
 
-/**
- * =================================================
- * RENDER MOBILE VIEW
- * =================================================
- */
+function renderPalletCard(pallet, displayBarcode, breakdown) {
+    const vendorName = pallet.client ? pallet.client.name : "N/A";
+    const companyName = pallet.client ? pallet.client.company || "N/A" : "N/A";
 
-function renderMobileView(pallets) {
-    if (pallets.length === 0) {
-        $("#mobileView").html(`
-            <div class="p-10 text-center text-slate-400 font-bold">No results found.</div>
-        `);
-        return;
+    const statusColor =
+        pallet.status === "Completed"
+            ? "bg-[#10b981]"
+            : pallet.status === "Processing"
+              ? "bg-[#f97316]"
+              : pallet.status === "Draft"
+                ? "bg-[#64748b]"
+                : "bg-[#3b82f6]";
+
+    let cardStyleClass = "border-slate-200 bg-white hover:border-slate-300";
+    if (pallet.status === "Completed") {
+        cardStyleClass = "border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-100/30";
+    } else if (pallet.status === "Processing") {
+        cardStyleClass = "border-orange-300 bg-orange-50/40 ring-1 ring-orange-100/30";
+    } else if (pallet.status === "Received") {
+        cardStyleClass = "border-blue-300 bg-blue-50/40 ring-1 ring-blue-100/30";
     }
 
-    // Count occurrences of each barcode for numbering duplicates
-    const barcodeCounts = {};
-    pallets.forEach((pallet) => {
-        const barcode = pallet.barcode_number;
-        if (!barcodeCounts[barcode]) {
-            barcodeCounts[barcode] = 0;
-        }
-        barcodeCounts[barcode]++;
-    });
+    return `
+        <div id="pallet-card-${pallet.id}"
+             data-pallet-card="${pallet.id}"
+             class="product-card flex h-full flex-col rounded-2xl border p-5 shadow-sm transition-all duration-300 hover:shadow-md ${cardStyleClass}">
 
-    let html = "";
-    const currentIndex = {}; // Track current item number for each barcode
-    
-    pallets.forEach((pallet) => {
-        const breakdown = getProcessingBreakdown(pallet);
-        const statusColor =
-            pallet.status === "Completed"
-                ? "bg-[#10b981]"
-                : pallet.status === "Processing"
-                  ? "bg-[#f97316]"
-                  : pallet.status === "Draft"
-                    ? "bg-[#64748b]"
-                    : "bg-[#2563eb]";
-
-        // Add numbering for duplicate barcodes
-        const barcode = pallet.barcode_number;
-        let displayBarcode = barcode;
-        if (barcodeCounts[barcode] > 1) {
-            currentIndex[barcode] = (currentIndex[barcode] || 0) + 1;
-            displayBarcode = `${barcode} (#${currentIndex[barcode]})`;
-        }
-
-        html += `
-            <div class="p-5 space-y-4">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-start gap-3">
-                        <input type="checkbox" class="pallet-select mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" data-pallet-id="${pallet.id}">
-                        <div>
-                        <h4 class="font-black text-[#1e293b] uppercase">${displayBarcode}</h4>
-                        ${pallet.job_no ? `<p class="text-[11px] font-semibold text-slate-500">Job: ${escapeHtml(pallet.job_no)}</p>` : ''}
-                        <p class="text-sm font-bold text-slate-500">${pallet.client?.name || "N/A"}</p>
-                        <p class="text-xs font-bold text-slate-400">${pallet.client?.company || "N/A"}</p>
-                        </div>
-                    </div>
-                    <select data-pallet-id="${pallet.id}" class="status-select px-3 py-1.5 rounded-lg text-[10px] font-black uppercase text-white shadow-sm border-none ${statusColor}">
-                        <option value="Draft" ${pallet.status === "Draft" ? "selected" : ""}>Draft</option>
-                        <option value="Received" ${pallet.status === "Received" ? "selected" : ""}>Received</option>
-                        <option value="Processing" ${pallet.status === "Processing" ? "selected" : ""}>Processing</option>
-                        <option value="Completed" ${pallet.status === "Completed" ? "selected" : ""}>Completed</option>
-                    </select>
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-2">
+                    <input type="checkbox" class="pallet-select h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500" data-pallet-id="${pallet.id}">
+                    <span class="inline-flex shrink-0 items-center rounded-lg border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-xs font-black tracking-wide text-white shadow-xs" title="Pallet Number">
+                        #${escapeHtml(displayBarcode || "N/A")}
+                    </span>
                 </div>
 
-                <div class="grid grid-cols-1 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <select data-pallet-id="${pallet.id}" class="status-select shrink-0 cursor-pointer rounded-lg border-none px-3 py-1.5 text-[10px] font-black uppercase text-white shadow-sm ${statusColor}">
+                    <option value="Draft" ${pallet.status === "Draft" ? "selected" : ""}>Draft</option>
+                    <option value="Received" ${pallet.status === "Received" ? "selected" : ""}>Received</option>
+                    <option value="Processing" ${pallet.status === "Processing" ? "selected" : ""}>Processing</option>
+                    <option value="Completed" ${pallet.status === "Completed" ? "selected" : ""}>Completed</option>
+                </select>
+            </div>
+
+            <h3 class="mt-3 min-w-0 break-words text-base font-extrabold leading-snug tracking-tight text-slate-900 sm:text-lg">
+                ${escapeHtml(vendorName)}
+            </h3>
+
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+                    <i class="fa-solid fa-building text-[10px]"></i>
+                    ${escapeHtml(companyName)}
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                    <i class="fa-regular fa-clock text-[10px]"></i>
+                    ${formatDate(pallet.created_at)}
+                </span>
+                ${pallet.job_no ? `<span class="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">Job: ${escapeHtml(pallet.job_no)}</span>` : ""}
+            </div>
+
+            <div class="mt-4 grid grid-cols-4 gap-2">
+                ${renderPalletGallery(pallet.photos_paths, pallet.barcode_number)}
+            </div>
+
+            <div class="mt-4 flex-1 space-y-3 border-t border-slate-100 pt-4">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>div]:mx-0 [&>div]:max-w-none">
                     ${renderQuantityBreakdown(breakdown)}
                     ${renderWeightBreakdown(breakdown)}
-                    <div class="text-center">
-                        <p class="text-[9px] uppercase font-black text-slate-400">Loc</p>
-                        <p class="font-bold text-slate-700 truncate px-1">${pallet.put_away_location || "-"}</p>
-                    </div>
                 </div>
 
-                <div class="flex justify-between items-center pt-2">
-                    <span class="text-[10px] font-medium text-slate-400">${formatDate(pallet.created_at)}</span>
-                    <div class="flex gap-4">
-                        <button onclick="viewPallet(${pallet.id})" class="text-blue-600"><i class="fas fa-eye"></i></button>
-                        <button onclick="printLabelAction('label-${pallet.id}')" class="text-orange-500"><i class="fas fa-print"></i></button>
-                        <button onclick="editPallet(${pallet.id})" class="text-green-600"><i class="fas fa-edit"></i></button>
-                        <button onclick="deletePallet(${pallet.id})" class="text-red-500"><i class="fas fa-trash"></i></button>
+                <dl class="grid grid-cols-2 gap-3 text-xs font-semibold text-slate-500">
+                    <div class="min-w-0">
+                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Location</dt>
+                        <dd class="mt-1 truncate font-bold text-slate-700">${escapeHtml(pallet.put_away_location || "N/A")}</dd>
                     </div>
+                    <div class="min-w-0">
+                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Description</dt>
+                        <dd class="mt-1 truncate font-bold text-slate-700" title="${escapeHtml(pallet.description || "N/A")}">${escapeHtml(pallet.description || "N/A")}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
+                <button type="button" onclick="viewPallet(${pallet.id})" title="View"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-all hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600">
+                    <i class="fas fa-eye text-[11px]"></i>
+                </button>
+                <button type="button" onclick="printLabelAction('label-${pallet.id}')" title="Print Label"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-all hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600">
+                    <i class="fas fa-print text-[11px]"></i>
+                </button>
+                <button type="button" onclick="editPallet(${pallet.id})" title="Edit"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-all hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-600">
+                    <i class="fas fa-edit text-[11px]"></i>
+                </button>
+                <button type="button" onclick="printReceiptAction(${pallet.id})" title="Print Receipt"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-all hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600">
+                    <i class="fas fa-file-invoice-dollar text-[11px]"></i>
+                </button>
+
+                <span class="flex-1"></span>
+
+                <button type="button" onclick="deletePallet(${pallet.id})" title="Delete"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-all hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600">
+                    <i class="fas fa-trash text-[11px]"></i>
+                </button>
+            </div>
+
+        </div>
+    `;
+}
+
+function renderPalletGallery(photosPaths, palletBarcode = "") {
+    const photos = normalizePhotoPaths(photosPaths);
+
+    if (photos.length === 0) {
+        return `
+            <div class="col-span-4 flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-slate-400">
+                <div class="text-center">
+                    <i class="fa-regular fa-image text-xl mb-1 block"></i>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">No Photos Uploaded</span>
                 </div>
             </div>
         `;
-    });
+    }
 
-    $("#mobileView").html(html);
+    const photoUrls = photos.map(buildPhotoUrl).filter(Boolean);
+    const encodedPhotos = encodeURIComponent(JSON.stringify(photoUrls));
+    const title = palletBarcode ? `Pallet ${palletBarcode}` : "Photos & Files";
 
-    // Attach status change listeners
-    $(".status-select").on("change", function () {
-        const palletId = $(this).data("pallet-id");
-        const newStatus = $(this).val();
-        updateStatus(palletId, newStatus);
-    });
+    const thumbnails = photoUrls
+        .slice(0, 4)
+        .map((url, index) => {
+            const fileInfo = getFileIcon(url);
+
+            if (fileInfo.isImage) {
+                return `
+                    <a href="javascript:void(0)"
+                       class="processing-gallery-image relative block aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
+                       data-photos="${escapeHtml(encodedPhotos)}"
+                       data-title="${escapeHtml(title)}"
+                       title="Click to view all attachments">
+                        <img src="${escapeHtml(url)}" alt="${escapeHtml(title)}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
+                    </a>
+                `;
+            }
+
+            return `
+                <a href="javascript:void(0)"
+                   class="processing-gallery-image relative flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border ${fileInfo.border} ${fileInfo.bg} transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
+                   data-photos="${escapeHtml(encodedPhotos)}"
+                   data-title="${escapeHtml(title)}"
+                   title="Click to view attachments">
+                    <i class="fas ${fileInfo.icon} ${fileInfo.color} text-lg"></i>
+                    <span class="text-[8px] font-bold uppercase tracking-wide ${fileInfo.color}">${fileInfo.label}</span>
+                </a>
+            `;
+        })
+        .join("");
+
+    return thumbnails;
 }
 
 /**
