@@ -70,10 +70,21 @@ class DataDestructionEntriesController extends Controller
 
         $items = $query->latest()->paginate($perPage, ['*'], 'page', $page);
 
-        $items->getCollection()->transform(function ($item) {
+        // Bulk-preload pallets referenced by pallet_number to avoid N+1 queries
+        $missingNumbers = $items->getCollection()
+            ->filter(fn ($i) => !$i->pallet && $i->pallet_number)
+            ->pluck('pallet_number')->filter()->unique()->values();
+        $palletMap = [];
+        if ($missingNumbers->isNotEmpty()) {
+            $palletMap = \App\Models\Pallet::withTrashed()->with('client')
+                ->whereIn('barcode_number', $missingNumbers->all())
+                ->get()->keyBy('barcode_number');
+        }
+
+        $items->getCollection()->transform(function ($item) use ($palletMap) {
             $pallet = $item->pallet;
-            if (!$pallet && $item->pallet_number) {
-                $pallet = \App\Models\Pallet::withTrashed()->with('client')->where('barcode_number', $item->pallet_number)->first();
+            if (!$pallet && $item->pallet_number && isset($palletMap[$item->pallet_number])) {
+                $pallet = $palletMap[$item->pallet_number];
             }
             $item->company_name = $pallet && $pallet->client ? ($pallet->client->company ?: $pallet->client->name) : 'N/A';
             $item->client_name = $pallet && $pallet->client ? ($pallet->client->name ?: 'N/A') : 'N/A';

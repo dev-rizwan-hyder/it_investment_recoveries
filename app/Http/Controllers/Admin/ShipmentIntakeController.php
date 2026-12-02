@@ -444,12 +444,16 @@ class ShipmentIntakeController extends Controller
         // records that share the same barcode, ordered by creation.
         $seqMap = [];
         $countMap = [];
-        $barcodes = $items->pluck('barcode_number')->filter()->unique();
-        foreach ($barcodes as $bc) {
-            $ids = ShipmentIntake::where('barcode_number', $bc)->orderBy('id')->pluck('id');
-            $countMap[$bc] = $ids->count();
-            $i = 0;
-            foreach ($ids as $id) { $seqMap[$id] = ++$i; }
+        $barcodes = $items->pluck('barcode_number')->filter()->unique()->values();
+        if ($barcodes->isNotEmpty()) {
+            $rows = ShipmentIntake::whereIn('barcode_number', $barcodes->all())
+                ->orderBy('id')
+                ->get(['id', 'barcode_number']);
+            foreach ($rows->groupBy('barcode_number') as $bc => $group) {
+                $countMap[$bc] = $group->count();
+                $i = 0;
+                foreach ($group as $row) { $seqMap[$row->id] = ++$i; }
+            }
         }
 
         $items->getCollection()->transform(function ($item) use ($seqMap, $countMap) {
