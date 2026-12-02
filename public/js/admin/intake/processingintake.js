@@ -164,7 +164,9 @@ function attachEventListeners() {
             const photos = JSON.parse(decodeURIComponent(encodedPhotos));
             if (!Array.isArray(photos) || photos.length === 0) return;
 
-            // Fetch full-resolution images for a crisp modal (listing only carries thumbnails)
+            // Open instantly with the thumbnail, then upgrade to full-resolution when ready
+            openImageGallery(photos, title);
+
             if (palletId) {
                 $.ajax({
                     url: API_ROUTES.getPalletDetails.replace("ID", palletId),
@@ -174,13 +176,12 @@ function attachEventListeners() {
                         const full = res?.data?.all_barcode_photos
                             || res?.data?.photos_paths
                             || res?.data?.related_pallets?.[0]?.photos_paths
-                            || photos;
-                        openImageGallery(Array.isArray(full) && full.length ? full : photos, title);
+                            || null;
+                        if (Array.isArray(full) && full.length) {
+                            openImageGallery(full, title);
+                        }
                     },
-                    error: () => openImageGallery(photos, title),
                 });
-            } else {
-                openImageGallery(photos, title);
             }
         } catch (e) {
             console.error("Failed to open processing image gallery:", e);
