@@ -143,7 +143,7 @@ class ProcessingIntakeController extends Controller
             // Only thumbnail the 1st photo for the table listing row thumbnail to keep CPU/payload ultra lightweight
             if (!empty($photos)) {
                 $palletData['photos_paths'] = [
-                    $this->createThumbnailFromDataUri($photos[0], 100)
+                    $this->createThumbnailFromDataUri($photos[0], 320)
                 ];
             } else {
                 $palletData['photos_paths'] = [];

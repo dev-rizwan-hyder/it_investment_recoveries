@@ -158,10 +158,28 @@ function attachEventListeners() {
         try {
             const encodedPhotos = $(this).attr("data-photos");
             const title = $(this).attr("data-title") || "Images";
+            const palletId = $(this).attr("data-id") || "";
             if (!encodedPhotos) return;
 
             const photos = JSON.parse(decodeURIComponent(encodedPhotos));
-            if (Array.isArray(photos) && photos.length > 0) {
+            if (!Array.isArray(photos) || photos.length === 0) return;
+
+            // Fetch full-resolution images for a crisp modal (listing only carries thumbnails)
+            if (palletId) {
+                $.ajax({
+                    url: API_ROUTES.getPalletDetails.replace("ID", palletId),
+                    method: "GET",
+                    dataType: "json",
+                    success: (res) => {
+                        const full = res?.data?.all_barcode_photos
+                            || res?.data?.photos_paths
+                            || res?.data?.related_pallets?.[0]?.photos_paths
+                            || photos;
+                        openImageGallery(Array.isArray(full) && full.length ? full : photos, title);
+                    },
+                    error: () => openImageGallery(photos, title),
+                });
+            } else {
                 openImageGallery(photos, title);
             }
         } catch (e) {
@@ -437,7 +455,7 @@ function renderPalletCard(pallet, displayBarcode, breakdown) {
             </div>
 
             <div class="mt-4 grid grid-cols-4 gap-2">
-                ${renderPalletGallery(pallet.photos_paths, pallet.barcode_number)}
+                ${renderPalletGallery(pallet.photos_paths, pallet.barcode_number, pallet.id)}
             </div>
 
             <div class="mt-4 flex-1 space-y-3 border-t border-slate-100 pt-4">
@@ -488,7 +506,7 @@ function renderPalletCard(pallet, displayBarcode, breakdown) {
     `;
 }
 
-function renderPalletGallery(photosPaths, palletBarcode = "") {
+function renderPalletGallery(photosPaths, palletBarcode = "", palletId = "") {
     const photos = normalizePhotoPaths(photosPaths);
 
     if (photos.length === 0) {
@@ -516,6 +534,7 @@ function renderPalletGallery(photosPaths, palletBarcode = "") {
                     <a href="javascript:void(0)"
                        class="processing-gallery-image relative block aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
                        data-photos="${escapeHtml(encodedPhotos)}"
+                       data-id="${escapeHtml(palletId)}"
                        data-title="${escapeHtml(title)}"
                        title="Click to view all attachments">
                         <img src="${escapeHtml(url)}" alt="${escapeHtml(title)}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
@@ -527,6 +546,7 @@ function renderPalletGallery(photosPaths, palletBarcode = "") {
                 <a href="javascript:void(0)"
                    class="processing-gallery-image relative flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border ${fileInfo.border} ${fileInfo.bg} transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
                    data-photos="${escapeHtml(encodedPhotos)}"
+                   data-id="${escapeHtml(palletId)}"
                    data-title="${escapeHtml(title)}"
                    title="Click to view attachments">
                     <i class="fas ${fileInfo.icon} ${fileInfo.color} text-lg"></i>
