@@ -485,7 +485,7 @@ class ItemIntakeManager {
         this.currentStep = 2;
         
         const typeDisplay = document.getElementById("active-type-display");
-        if (typeDisplay) typeDisplay.textContent = (this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product" || this.intakeType === "Refurbished Intake" || this.intakeType === "Refurbished/ECommerce intake" || this.intakeType === "Refurb/E-commerce Intake") ? "Refurb/E-commerce Intake" : this.intakeType;
+        if (typeDisplay) typeDisplay.textContent = (this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product" || this.intakeType === "Refurbished Intake" || this.intakeType === "Refurbished/ECommerce intake" || this.intakeType === "Refurb/E-commerce Intake") ? "Refurb/E-commerce Intake" : (this.intakeType === "Data Destruction Intake" ? "Nist / Destruction Intake" : this.intakeType);
 
         const standardFlow = document.getElementById("standard-intake-flow");
         const repairFlow = document.getElementById("repair-intake-flow");

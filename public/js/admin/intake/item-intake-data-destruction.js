@@ -22,7 +22,7 @@
         // per-item fields (name/brand/model/serial) are hidden by selectIntakeType.
         if (ddSection) ddSection.classList.remove("hidden");
 
-        if (headerText) headerText.textContent = "Data Destruction Items";
+        if (headerText) headerText.textContent = "Nist / Destruction Items";
         if (headerIcon) headerIcon.className = "fas fa-list text-red-500";
         if (badge) badge.className = "bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-black";
 
