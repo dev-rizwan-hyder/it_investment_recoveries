@@ -26,7 +26,7 @@
         if (headerIcon) headerIcon.className = "fas fa-desktop text-blue-600";
         if (badge) badge.className = "bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-xs font-black";
 
-        this.ddItems = [{ name: "", brand: "", model: "", serial: "" }];
+        this.ddItems = [{ name: "", brand: "", model: "", serial: "", previousAssetTag: "", manufactureSerial: "" }];
         if (typeof this.renderDataDestructionItems === "function") {
             this.renderDataDestructionItems();
         }
