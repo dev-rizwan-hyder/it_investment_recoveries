@@ -1180,6 +1180,10 @@ class ItemIntakeManager {
                 formData.append("entry_available_quantity", opt.dataset.quantity || "0");
                 formData.append("entry_available_weight", opt.dataset.weight || "0");
                 formData.append("entry_id", opt.dataset.entryId || "");
+                // Also send the pallet_id from the DD/IT entry
+                if (opt.dataset.palletId) {
+                    formData.append("selected_pallet_id", opt.dataset.palletId);
+                }
             }
         }
         formData.append("intake_type", this.intakeType);
