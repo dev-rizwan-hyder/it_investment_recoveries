@@ -19,7 +19,7 @@ class UniversalWasteEntriesController extends Controller
      */
     public function index()
     {
-        $pallets_list = Pallet::orderBy('barcode_number', 'asc')->get();
+        $pallets_list = Pallet::orderBy('barcode_number', 'desc')->limit(100)->get();
         $employees = \App\Models\Employee::where('is_resigned', 0)->orderBy('name')->get();
         if ($employees->isEmpty()) {
             $employees = \App\Models\User::orderBy('name')->get();

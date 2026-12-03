@@ -30,7 +30,7 @@ class InventoryController extends Controller
      */
     public function index()
     {
-        $pallets_list = Pallet::select('id', 'barcode_number')->orderBy('barcode_number', 'asc')->get();
+        $pallets_list = Pallet::select('id', 'barcode_number')->orderBy('barcode_number', 'desc')->limit(100)->get();
         $clients_list = \App\Models\Client::orderBy('name')->get();
         return view('admin.inventory.inventory-management', ['pallets_list' => $pallets_list, 'clients_list' => $clients_list]);
     }

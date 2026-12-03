@@ -54,16 +54,22 @@ class RepairController extends Controller
 
         $entries = $query->latest('repair_entries.created_at')->paginate(10)->appends($request->all());
         $totalCount = RepairEntry::count();
-        $pallets_list = \App\Models\Pallet::latest()->get();
+        $pallets_list = \App\Models\Pallet::orderBy('barcode_number', 'desc')->limit(100)->get();
+
+        // Single query for all status counts instead of 8 separate queries
+        $statusCounts = RepairEntry::selectRaw('status, count(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status')
+            ->toArray();
 
         $stats = [
-            ['label' => 'Draft', 'status' => RepairEntry::STATUS_DRAFT, 'value' => RepairEntry::where('status', RepairEntry::STATUS_DRAFT)->count(), 'color' => 'text-slate-500', 'bg' => 'bg-slate-500'],
-            ['label' => 'Receiving', 'status' => RepairEntry::STATUS_RECEIVING, 'value' => RepairEntry::where('status', RepairEntry::STATUS_RECEIVING)->count(), 'color' => 'text-sky-600', 'bg' => 'bg-sky-500'],
-            ['label' => 'Processing', 'status' => RepairEntry::STATUS_PROCESSING, 'value' => RepairEntry::where('status', RepairEntry::STATUS_PROCESSING)->count(), 'color' => 'text-amber-600', 'bg' => 'bg-amber-500'],
-            ['label' => 'Ready for Pickup', 'status' => RepairEntry::STATUS_READY_FOR_PICKUP, 'value' => RepairEntry::where('status', RepairEntry::STATUS_READY_FOR_PICKUP)->count(), 'color' => 'text-indigo-600', 'bg' => 'bg-indigo-600'],
-            ['label' => 'Ready for Shipment', 'status' => RepairEntry::STATUS_READY_FOR_SHIPMENT, 'value' => RepairEntry::where('status', RepairEntry::STATUS_READY_FOR_SHIPMENT)->count(), 'color' => 'text-blue-500', 'bg' => 'bg-blue-500'],
-            ['label' => 'Shipped', 'status' => RepairEntry::STATUS_SHIPPED, 'value' => RepairEntry::where('status', RepairEntry::STATUS_SHIPPED)->count(), 'color' => 'text-purple-500', 'bg' => 'bg-purple-500'],
-            ['label' => 'Completed', 'status' => RepairEntry::STATUS_COMPLETED, 'value' => RepairEntry::where('status', RepairEntry::STATUS_COMPLETED)->count(), 'color' => 'text-emerald-600', 'bg' => 'bg-emerald-600'],
+            ['label' => 'Draft', 'status' => RepairEntry::STATUS_DRAFT, 'value' => $statusCounts[RepairEntry::STATUS_DRAFT] ?? 0, 'color' => 'text-slate-500', 'bg' => 'bg-slate-500'],
+            ['label' => 'Receiving', 'status' => RepairEntry::STATUS_RECEIVING, 'value' => $statusCounts[RepairEntry::STATUS_RECEIVING] ?? 0, 'color' => 'text-sky-600', 'bg' => 'bg-sky-500'],
+            ['label' => 'Processing', 'status' => RepairEntry::STATUS_PROCESSING, 'value' => $statusCounts[RepairEntry::STATUS_PROCESSING] ?? 0, 'color' => 'text-amber-600', 'bg' => 'bg-amber-500'],
+            ['label' => 'Ready for Pickup', 'status' => RepairEntry::STATUS_READY_FOR_PICKUP, 'value' => $statusCounts[RepairEntry::STATUS_READY_FOR_PICKUP] ?? 0, 'color' => 'text-indigo-600', 'bg' => 'bg-indigo-600'],
+            ['label' => 'Ready for Shipment', 'status' => RepairEntry::STATUS_READY_FOR_SHIPMENT, 'value' => $statusCounts[RepairEntry::STATUS_READY_FOR_SHIPMENT] ?? 0, 'color' => 'text-blue-500', 'bg' => 'bg-blue-500'],
+            ['label' => 'Shipped', 'status' => RepairEntry::STATUS_SHIPPED, 'value' => $statusCounts[RepairEntry::STATUS_SHIPPED] ?? 0, 'color' => 'text-purple-500', 'bg' => 'bg-purple-500'],
+            ['label' => 'Completed', 'status' => RepairEntry::STATUS_COMPLETED, 'value' => $statusCounts[RepairEntry::STATUS_COMPLETED] ?? 0, 'color' => 'text-emerald-600', 'bg' => 'bg-emerald-600'],
         ];
 
         return view('admin.repairs.index', [

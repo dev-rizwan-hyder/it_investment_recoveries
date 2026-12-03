@@ -76,6 +76,7 @@ class ShipmentIntakeController extends Controller
             ->whereNotNull('pallet_number')
             ->with(['pallet.client'])
             ->orderBy('pallet_number')
+            ->limit(100)
             ->get();
 
         return view('admin.intake.shipment-intake', compact('clients', 'employees', 'marketingRefs', 'uwEntries'));

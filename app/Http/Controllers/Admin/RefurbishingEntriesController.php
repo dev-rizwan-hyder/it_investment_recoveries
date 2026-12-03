@@ -71,7 +71,7 @@ class RefurbishingEntriesController extends Controller
         return view('admin.intake.refurbishing-entries', [
             'items' => $items,
             'stats' => $stats,
-            'pallets_list' => Pallet::orderBy('barcode_number', 'asc')->get(),
+            'pallets_list' => Pallet::orderBy('barcode_number', 'desc')->limit(100)->get(),
             'employees' => \App\Models\Employee::where('is_resigned', 0)->orderBy('name')->get()->isNotEmpty() 
                 ? \App\Models\Employee::where('is_resigned', 0)->orderBy('name')->get() 
                 : \App\Models\User::orderBy('name')->get(),
