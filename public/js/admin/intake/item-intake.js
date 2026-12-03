@@ -78,6 +78,54 @@ class ItemIntakeManager {
         if (savedEmp && intakeEmpSelect) {
             intakeEmpSelect.value = savedEmp;
         }
+        this.restorePalletData();
+    }
+
+    restorePalletData() {
+        const savedData = localStorage.getItem("intake_pallet_data");
+        if (!savedData) return;
+        
+        try {
+            const data = JSON.parse(savedData);
+            if (data.intakeType && data.intakeType === this.intakeType) {
+                this.selectedPalletId = data.selectedPalletId;
+                this.activePalletSource = data.activePalletSource || "barcode";
+                this.palletRemaining = data.palletRemaining || { quantity: 0, weight: 0 };
+                this.selectedPalletData = data.selectedPalletData || {};
+                this.barcode = data.barcode || "";
+                this.ddItems = data.ddItems || [];
+                
+                // Restore pallet source selection UI
+                if (this.activePalletSource !== "barcode") {
+                    this.setPalletSource(this.activePalletSource);
+                }
+                
+                // Restore dropdown selection and fetch details
+                const activeSelect = this.getActivePalletSelect();
+                if (activeSelect && this.selectedPalletId) {
+                    if (this.activePalletSource === "barcode") {
+                        // For barcode source, use jQuery to trigger Select2 change event
+                        if (window.jQuery) {
+                            window.jQuery(activeSelect).val(this.selectedPalletId).trigger('change');
+                        } else {
+                            activeSelect.value = this.selectedPalletId;
+                            activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    } else {
+                        // For DD/IT sources, use native change event
+                        activeSelect.value = this.selectedPalletId;
+                        activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                } else if (this.selectedPalletId && this.activePalletSource === "barcode") {
+                    this.populatePalletDetails(this.selectedPalletId);
+                }
+                
+                // Clear stored data after restore
+                localStorage.removeItem("intake_pallet_data");
+            }
+        } catch (e) {
+            console.error("Error restoring pallet data:", e);
+        }
     }
 
     addCustomEmployeeToDatalist(empName) {
@@ -446,7 +494,20 @@ class ItemIntakeManager {
 
         const addAnotherBtn = document.getElementById("add-another-btn");
         if (addAnotherBtn) {
-            addAnotherBtn.addEventListener("click", (e) => { e.preventDefault(); window.location.reload(); });
+            addAnotherBtn.addEventListener("click", (e) => { 
+                e.preventDefault(); 
+                // Persist pallet selection before reload
+                localStorage.setItem("intake_pallet_data", JSON.stringify({
+                    selectedPalletId: this.selectedPalletId,
+                    activePalletSource: this.activePalletSource,
+                    palletRemaining: this.palletRemaining,
+                    selectedPalletData: this.selectedPalletData,
+                    barcode: this.barcode,
+                    intakeType: this.intakeType,
+                    ddItems: this.ddItems
+                }));
+                window.location.reload(true); 
+            });
         }
     }
 
