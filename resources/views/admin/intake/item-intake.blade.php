@@ -1219,7 +1219,6 @@
     </script>
     <script src="{{ asset('js/admin/intake/item-intake.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake.js')) }}"></script>
     <script src="{{ asset('js/admin/intake/item-intake-refurb.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-refurb.js')) }}"></script>
-    <script src="{{ asset('js/admin/intake/item-intake-data-destruction.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-data-destruction.js')) }}"></script>
     <script src="{{ asset('js/admin/intake/item-intake-it-assets.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-it-assets.js')) }}"></script>
     <script src="{{ asset('js/admin/intake/item-intake-repair.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-repair.js')) }}"></script>
     <script src="{{ asset('js/admin/intake/item-intake-universal-waste.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-universal-waste.js')) }}"></script>
