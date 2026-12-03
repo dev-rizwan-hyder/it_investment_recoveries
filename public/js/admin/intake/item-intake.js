@@ -683,7 +683,7 @@ class ItemIntakeManager {
             return;
         }
 
-        this.selectedPalletId = opt.dataset.palletId || opt.value;
+        this.selectedPalletId = (opt.dataset.palletId && /^\d+$/.test(String(opt.dataset.palletId)) && parseInt(opt.dataset.palletId, 10) > 0) ? opt.dataset.palletId : null;
         this.barcode = opt.dataset.barcode || "";
         if (this.barcode) this.generateExistingBarcode();
 
@@ -1180,9 +1180,10 @@ class ItemIntakeManager {
                 formData.append("entry_available_quantity", opt.dataset.quantity || "0");
                 formData.append("entry_available_weight", opt.dataset.weight || "0");
                 formData.append("entry_id", opt.dataset.entryId || "");
-                // Also send the pallet_id from the DD/IT entry
-                if (opt.dataset.palletId) {
-                    formData.append("selected_pallet_id", opt.dataset.palletId);
+                // Also send the pallet_id from the DD/IT entry if it's a valid positive integer
+                const palletId = opt.dataset.palletId;
+                if (palletId && /^\d+$/.test(String(palletId)) && parseInt(palletId, 10) > 0) {
+                    formData.append("selected_pallet_id", palletId);
                 }
             }
         }

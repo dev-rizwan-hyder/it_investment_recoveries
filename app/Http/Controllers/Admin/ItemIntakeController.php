@@ -488,7 +488,7 @@ class ItemIntakeController extends Controller
         // Validation
         $validationRules = [
             'barcode' => 'required|string',
-            'selected_pallet_id' => 'nullable|integer|exists:pallets,id',
+            'selected_pallet_id' => 'nullable|integer',
             'intake_type' => 'required|string',
             'category' => 'required|string|max:255',
             'sub_category' => 'nullable|string|max:255',
