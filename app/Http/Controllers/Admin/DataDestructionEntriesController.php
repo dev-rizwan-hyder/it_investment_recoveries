@@ -106,12 +106,18 @@ class DataDestructionEntriesController extends Controller
      */
     public function getStats()
     {
+        // Single query with GROUP BY instead of 5 separate COUNT queries
+        $statusCounts = DataDestructionItem::selectRaw('status, count(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status')
+            ->toArray();
+
         $stats = [
-            ['label' => 'Draft', 'value' => DataDestructionItem::where('status', 'Draft')->count(), 'color' => 'text-slate-500'],
-            ['label' => 'Received', 'value' => DataDestructionItem::whereIn('status', ['Recieved', 'Received'])->count(), 'color' => 'text-emerald-600'],
-            ['label' => 'In Progress', 'value' => DataDestructionItem::where('status', 'In Progress')->count(), 'color' => 'text-amber-500'],
-            ['label' => 'Ready', 'value' => DataDestructionItem::whereIn('status', ['Ready', 'Ready for Inventory'])->count(), 'color' => 'text-blue-500'],
-            ['label' => 'Completed', 'value' => DataDestructionItem::where('status', 'Completed')->count(), 'color' => 'text-purple-500'],
+            ['label' => 'Draft', 'value' => $statusCounts['Draft'] ?? 0, 'color' => 'text-slate-500'],
+            ['label' => 'Received', 'value' => ($statusCounts['Received'] ?? 0) + ($statusCounts['Recieved'] ?? 0), 'color' => 'text-emerald-600'],
+            ['label' => 'In Progress', 'value' => $statusCounts['In Progress'] ?? 0, 'color' => 'text-amber-500'],
+            ['label' => 'Ready', 'value' => ($statusCounts['Ready'] ?? 0) + ($statusCounts['Ready for Inventory'] ?? 0), 'color' => 'text-blue-500'],
+            ['label' => 'Completed', 'value' => $statusCounts['Completed'] ?? 0, 'color' => 'text-purple-500'],
         ];
 
         return response()->json($stats);

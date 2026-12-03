@@ -83,12 +83,24 @@ class RefurbishingEntriesController extends Controller
      */
     private function getStats()
     {
+        // Single query for status counts
+        $statusCounts = RefurbishingItem::selectRaw('status, count(*) as count, sum(quantity) as total_qty, sum(reuse_quantity) as reuse_qty')
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        $totalItems = RefurbishingItem::sum('quantity');
+        $totalRefurbIntake = RefurbishingItem::count();
+        $inProgress = $statusCounts['In Progress']->count ?? 0;
+        $addedToInventory = $statusCounts->sum('reuse_qty');
+        $completed = $statusCounts['Completed']->count ?? 0;
+
         return [
-            ['label' => 'Total items', 'value' => RefurbishingItem::sum('quantity'), 'color' => 'text-slate-800'],
-            ['label' => 'Refurb Intake', 'value' => RefurbishingItem::count(), 'color' => 'text-amber-600'],
-            ['label' => 'In Progress', 'value' => RefurbishingItem::where('status', 'In Progress')->count(), 'color' => 'text-orange-500'],
-            ['label' => 'Added to Inventory', 'value' => RefurbishingItem::sum('reuse_quantity'), 'color' => 'text-emerald-600'],
-            ['label' => 'Completed', 'value' => RefurbishingItem::where('status', 'Completed')->count(), 'color' => 'text-purple-500'],
+            ['label' => 'Total items', 'value' => $totalItems, 'color' => 'text-slate-800'],
+            ['label' => 'Refurb Intake', 'value' => $totalRefurbIntake, 'color' => 'text-amber-600'],
+            ['label' => 'In Progress', 'value' => $inProgress, 'color' => 'text-orange-500'],
+            ['label' => 'Added to Inventory', 'value' => $addedToInventory, 'color' => 'text-emerald-600'],
+            ['label' => 'Completed', 'value' => $completed, 'color' => 'text-purple-500'],
         ];
     }
 

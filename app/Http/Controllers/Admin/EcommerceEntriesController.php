@@ -84,12 +84,24 @@ class EcommerceEntriesController extends Controller
      */
     public function getStats()
     {
+        // Single query for status counts with sums
+        $statusCounts = EcommerceItem::selectRaw('status, count(*) as count, sum(quantity) as total_qty')
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        $totalItems = EcommerceItem::sum('quantity');
+        $totalReceived = EcommerceItem::count();
+        $inProgress = $statusCounts['In Progress']->count ?? 0;
+        $liveOnline = $statusCounts['Live Online']->count ?? 0;
+        $completed = $statusCounts['Completed']->count ?? 0;
+
         return [
-            ['label' => 'Total Items', 'value' => EcommerceItem::sum('quantity'), 'color' => 'text-slate-800'],
-            ['label' => 'Received', 'value' => EcommerceItem::count(), 'color' => 'text-blue-600'],
-            ['label' => 'In Progress', 'value' => EcommerceItem::where('status', 'In Progress')->count(), 'color' => 'text-orange-500'],
-            ['label' => 'Live Online', 'value' => EcommerceItem::where('status', 'Live Online')->count(), 'color' => 'text-emerald-500'],
-            ['label' => 'Completed', 'value' => EcommerceItem::where('status', 'Completed')->count(), 'color' => 'text-purple-500'],
+            ['label' => 'Total Items', 'value' => $totalItems, 'color' => 'text-slate-800'],
+            ['label' => 'Received', 'value' => $totalReceived, 'color' => 'text-blue-600'],
+            ['label' => 'In Progress', 'value' => $inProgress, 'color' => 'text-orange-500'],
+            ['label' => 'Live Online', 'value' => $liveOnline, 'color' => 'text-emerald-500'],
+            ['label' => 'Completed', 'value' => $completed, 'color' => 'text-purple-500'],
         ];
     }
 
