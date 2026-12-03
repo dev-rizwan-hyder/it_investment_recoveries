@@ -1167,7 +1167,8 @@ class ItemIntakeManager {
 
         const formData = new FormData();
         formData.append("barcode", this.barcode);
-        if (this.selectedPalletId && /^\d+$/.test(String(this.selectedPalletId))) {
+        // Only add selected_pallet_id if not using DD/IT entry source
+        if (this.selectedPalletId && /^\d+$/.test(String(this.selectedPalletId)) && this.activePalletSource !== "dd" && this.activePalletSource !== "it") {
             formData.append("selected_pallet_id", this.selectedPalletId);
         }
         // Data Destruction / IT Asset entry source: available pool is the entry itself
