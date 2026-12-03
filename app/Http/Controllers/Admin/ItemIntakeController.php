@@ -620,6 +620,7 @@ class ItemIntakeController extends Controller
                     if ($pallet) {
                         $selectedPalletNumber = $pallet->barcode_number;
                         $entrySource = $request->input('entry_source');
+                        $entryId = $request->input('entry_id');
 
                         if ($entrySource === 'dd' || $entrySource === 'it') {
                             // Available pool is the selected Data Destruction / IT Asset entry itself
@@ -632,6 +633,27 @@ class ItemIntakeController extends Controller
 
                             if ($enteredWeight > $availableWeight + 0.0001) {
                                 throw new \RuntimeException('Entered weight exceeds available weight for this entry.');
+                            }
+
+                            // Update the source entry (subtract quantity/weight, update status if depleted)
+                            if ($entryId) {
+                                $sourceModel = $entrySource === 'dd' ? DataDestructionItem::class : ItAssetsItem::class;
+                                $sourceEntry = $sourceModel::lockForUpdate()->find($entryId);
+                                
+                                if ($sourceEntry) {
+                                    $newQuantity = max(0, $sourceEntry->quantity - $enteredQuantity);
+                                    $newWeight = max(0.0, $sourceEntry->weight - $enteredWeight);
+                                    
+                                    $sourceEntry->quantity = $newQuantity;
+                                    $sourceEntry->weight = $newWeight;
+                                    
+                                    // If quantity reaches 0, mark as Transferred
+                                    if ($newQuantity <= 0) {
+                                        $sourceEntry->status = 'Transferred Refurb/Ecommerce';
+                                    }
+                                    
+                                    $sourceEntry->save();
+                                }
                             }
                         } else {
                             $availability = $this->palletAvailability($pallet);

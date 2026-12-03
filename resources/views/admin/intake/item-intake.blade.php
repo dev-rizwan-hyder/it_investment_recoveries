@@ -240,6 +240,7 @@
                                     $ddClient = $ddPallet?->client?->company ?: ($ddPallet?->client?->name ?: '');
                                 @endphp
                                 <option value="{{ $entry->pallet_id ?: '' }}"
+                                    data-entry-id="{{ $entry->id }}"
                                     data-barcode="{{ $ddBarcode }}"
                                     data-pallet-id="{{ $entry->pallet_id ?: '' }}"
                                     data-client-name="{{ $ddPallet?->client?->name ?: '' }}"
@@ -276,6 +277,7 @@
                                     $itClient = $itPallet?->client?->company ?: ($itPallet?->client?->name ?: '');
                                 @endphp
                                 <option value="{{ $entry->pallet_id ?: '' }}"
+                                    data-entry-id="{{ $entry->id }}"
                                     data-barcode="{{ $itBarcode }}"
                                     data-pallet-id="{{ $entry->pallet_id ?: '' }}"
                                     data-client-name="{{ $itPallet?->client?->name ?: '' }}"

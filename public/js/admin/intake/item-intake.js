@@ -1178,6 +1178,7 @@ class ItemIntakeManager {
             if (opt) {
                 formData.append("entry_available_quantity", opt.dataset.quantity || "0");
                 formData.append("entry_available_weight", opt.dataset.weight || "0");
+                formData.append("entry_id", opt.dataset.entryId || "");
             }
         }
         formData.append("intake_type", this.intakeType);

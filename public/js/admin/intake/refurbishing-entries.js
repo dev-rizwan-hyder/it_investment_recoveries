@@ -378,6 +378,8 @@ const RefurbishingEntries = {
             ? 'bg-amber-400 text-white'
             : item.status === 'Live Online'
             ? 'bg-emerald-500 text-white'
+            : item.status === 'Transferred Refurb/Ecommerce'
+            ? 'bg-purple-100 text-purple-700 border-purple-200'
             : 'bg-blue-500 text-white';
 
         const photoUrl = item.photos_paths && item.photos_paths.length > 0

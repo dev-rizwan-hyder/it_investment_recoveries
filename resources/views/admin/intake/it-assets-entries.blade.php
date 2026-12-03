@@ -87,6 +87,7 @@
                 <option value="In Progress">In Progress</option>
                 <option value="Ready for Inventory">Ready for Inventory</option>
                 <option value="Completed">Completed</option>
+                <option value="Transferred Refurb/Ecommerce">Transferred Refurb/Ecommerce</option>
             </select>
 
             <select id="category-filter"

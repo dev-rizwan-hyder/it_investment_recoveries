@@ -463,6 +463,7 @@ class UniversalWasteEntries {
             ['Shipped', 'Delivered', 'Live Online'].includes(item.status) ? 'bg-emerald-500 text-white' :
             item.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' :
             item.status === 'In Progress' ? 'bg-amber-400 text-white' :
+            item.status === 'Transferred Refurb/Ecommerce' ? 'bg-purple-100 text-purple-700 border border-purple-200' :
             item.status === 'Draft' ? 'bg-slate-200 text-slate-700 border border-slate-300' :
             ['Scrapped', 'Scrap'].includes(item.status) ? 'bg-red-500 text-white' :
             'bg-blue-500 text-white';
@@ -476,6 +477,8 @@ class UniversalWasteEntries {
             cardStyleClass = 'border-red-300 bg-red-50/40 ring-1 ring-red-100/30';
         } else if (item.status === 'Ready for Inventory') {
             cardStyleClass = 'border-indigo-300 bg-indigo-50/40 ring-1 ring-indigo-100/30';
+        } else if (item.status === 'Transferred Refurb/Ecommerce') {
+            cardStyleClass = 'border-purple-300 bg-purple-50/40 ring-1 ring-purple-100/30';
         } else if (item.status !== 'Draft') {
             cardStyleClass = 'border-blue-300 bg-blue-50/40 ring-1 ring-blue-100/30';
         }
@@ -488,7 +491,8 @@ class UniversalWasteEntries {
                 <option value="In Progress" ${item.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
                 <option value="Live Online" ${item.status === 'Live Online' ? 'selected' : ''}>Live Online</option>
                 <option value="Completed" ${item.status === 'Completed' ? 'selected' : ''}>Completed</option>
-                ${!['Draft', 'Ready for Inventory', 'In Progress', 'Live Online', 'Recieved', 'Completed'].includes(item.status) ? `<option value="${item.status}" selected>${item.status}</option>` : ''}
+                <option value="Transferred Refurb/Ecommerce" ${item.status === 'Transferred Refurb/Ecommerce' ? 'selected' : ''}>Transferred Refurb/Ecommerce</option>
+                ${!['Draft', 'Ready for Inventory', 'In Progress', 'Live Online', 'Recieved', 'Completed', 'Transferred Refurb/Ecommerce'].includes(item.status) ? `<option value="${item.status}" selected>${item.status}</option>` : ''}
             </select>
         `;
 

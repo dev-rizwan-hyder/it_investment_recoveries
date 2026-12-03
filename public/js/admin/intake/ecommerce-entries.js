@@ -181,15 +181,17 @@ const EcommerceEntries = {
     renderTableRow: function (item) {
         const qtyRemaining = this.availableQuantity(item);
         const isInventoryDepleted = qtyRemaining === 0;  // Only disable if no items remain
-        const statusBgColor = ['Shipped', 'Delivered', 'Live Online'].includes(item.status)
+const statusBgColor = ['Shipped', 'Delivered', 'Live Online'].includes(item.status)
             ? 'bg-emerald-500 text-white'
             : item.status === 'Completed'
                 ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
             : item.status === 'In Progress'
                 ? 'bg-amber-400 text-white'
-                : item.status === 'Scrapped' || item.status === 'Scrap'
-                    ? 'bg-red-500 text-white'
-                    : 'bg-blue-500 text-white';
+            : item.status === 'Transferred Refurb/Ecommerce'
+                ? 'bg-purple-100 text-purple-700 border border-purple-200'
+            : item.status === 'Scrapped' || item.status === 'Scrap'
+                ? 'bg-red-500 text-white'
+                : 'bg-blue-500 text-white';
 
         const photoHtml = renderPhotoThumbnail(item.photos_paths, item.barcode);
 

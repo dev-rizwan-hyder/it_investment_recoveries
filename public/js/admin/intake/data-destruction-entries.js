@@ -493,6 +493,7 @@ class DataDestructionEntries {
             item.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' :
             item.status === 'In Progress' ? 'bg-amber-400 text-white' :
             item.status === 'Draft' ? 'bg-slate-200 text-slate-700 border border-slate-300' :
+            item.status === 'Transferred Refurb/Ecommerce' ? 'bg-purple-100 text-purple-700 border border-purple-200' :
             'bg-blue-500 text-white';
 
         let cardStyleClass = 'border-slate-200 bg-white hover:border-slate-300';
@@ -504,6 +505,8 @@ class DataDestructionEntries {
             cardStyleClass = 'border-indigo-300 bg-indigo-50/40 ring-1 ring-indigo-100/30';
         } else if (item.status === 'Draft') {
             cardStyleClass = 'border-slate-200 bg-white hover:border-slate-300';
+        } else if (item.status === 'Transferred Refurb/Ecommerce') {
+            cardStyleClass = 'border-purple-300 bg-purple-50/40 ring-1 ring-purple-100/30';
         } else {
             cardStyleClass = 'border-blue-300 bg-blue-50/40 ring-1 ring-blue-100/30';
         }
