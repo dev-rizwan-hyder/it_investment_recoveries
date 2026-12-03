@@ -218,6 +218,8 @@
                     @php
                         $itemBarcode = !empty($item['barcode']) ? $item['barcode'] : ($idx === 0 ? ($entry->item_barcode ?: 'REP-' . mt_rand(1000000000, 9999999999)) : 'REP-' . mt_rand(1000000000, 9999999999));
                         $itemSerial = !empty($item['serial']) ? $item['serial'] : ($idx === 0 ? $entry->serial_number : 'N/A');
+                        $itemPreviousAssetTag = $item['previous_asset_tag'] ?? 'N/A';
+                        $itemManufactureSerial = $item['manufacture_serial'] ?? 'N/A';
                     @endphp
                     <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 space-y-4">
                         <div class="flex items-center justify-between border-b border-slate-200/60 pb-3">
@@ -229,10 +231,10 @@
                                     {{ $item['name'] ?: 'Repair Item' }}
                                 </span>
                             </div>
-                            <span class="text-[11px] font-bold text-slate-400 uppercase">Item #{{ $idx + 1 }}</span>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase">SEQ #{{ $idx + 1 }}</span>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {{-- Item Name --}}
                             <div class="bg-white p-4 rounded-xl border border-slate-200">
                                 <label class="text-[11px] font-bold uppercase text-slate-400 block">Item Name</label>
@@ -250,13 +252,28 @@
                                 <label class="text-[11px] font-bold uppercase text-slate-400 block">Model</label>
                                 <div class="font-bold text-slate-800 text-base mt-1">{{ $item['model'] ?: 'N/A' }}</div>
                             </div>
+                        </div>
 
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {{-- Previous Asset Tag SN --}}
+                            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                                <label class="text-[11px] font-bold uppercase text-slate-400 block">Previous Asset Tag SN</label>
+                                <div class="font-bold text-slate-800 text-base mt-1">{{ $itemPreviousAssetTag }}</div>
+                            </div>
+
+                            {{-- Manufacture Serial Number --}}
+                            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                                <label class="text-[11px] font-bold uppercase text-slate-400 block">Manufacture Serial Number</label>
+                                <div class="font-bold text-slate-800 text-base mt-1">{{ $itemManufactureSerial }}</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {{-- Serial Number --}}
                             <div class="bg-white p-4 rounded-xl border border-slate-200">
                                 <label class="text-[11px] font-bold uppercase text-slate-400 block">Serial Number</label>
                                 <div class="font-mono font-bold text-slate-800 text-base mt-1">{{ $itemSerial ?: 'N/A' }}</div>
                             </div>
-                        </div>
 
                         {{-- Item Barcode & Print Action --}}
                         <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -272,7 +289,7 @@
 
                             <div class="flex items-center gap-3">
                                 <button type="button"
-                                    onclick="printSpecificRepairItemLabel('{{ addslashes($item['name'] ?? 'Repair Item') }}', '{{ addslashes($item['brand'] ?? '') }}', '{{ addslashes($item['model'] ?? '') }}', '{{ addslashes($itemSerial ?? '') }}', '{{ $itemBarcode }}')"
+                                    onclick="printSpecificRepairItemLabel('{{ addslashes($item['name'] ?? 'Repair Item') }}', '{{ addslashes($item['brand'] ?? '') }}', '{{ addslashes($item['model'] ?? '') }}', '{{ addslashes($itemSerial ?? '') }}', '{{ $itemBarcode }}', '{{ addslashes($itemPreviousAssetTag ?? '') }}', '{{ addslashes($itemManufactureSerial ?? '') }}')"
                                     class="bg-[#2563eb] hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-bold text-xs flex items-center shadow-md">
                                     <i class="fas fa-print mr-2"></i> Print Serial Label
                                 </button>
@@ -573,13 +590,15 @@
         setTimeout(() => printWindow.print(), 300);
     }
 
-    function printSpecificRepairItemLabel(name, brand, model, serial, barcode) {
+    function printSpecificRepairItemLabel(name, brand, model, serial, barcode, previousAssetTag, manufactureSerial) {
         const baseData = @json($repairLabelData);
         const data = Object.assign({}, baseData);
         data.deviceType = name || data.deviceType;
         data.brandModel = (brand ? brand + ' ' : '') + (model || '');
         data.serialNumber = (serial && serial !== 'N/A') ? serial : data.serialNumber;
         data.barcode = barcode || data.barcode;
+        data.previousAssetTag = previousAssetTag || 'N/A';
+        data.manufactureSerial = manufactureSerial || 'N/A';
         data.barcodeImage = `https://bwipjs-api.metafloor.com/?bcid=code128&text=${encodeURIComponent(data.barcode)}&scale=2&height=10&includetext=false`;
 
         const barcodeSrc = data.barcodeImage;
@@ -639,6 +658,8 @@
                         <div class="detail-item wide"><span class="detail-label">Item / Device</span><span class="detail-value">${escapeRepairLabelHtml(data.deviceType)}</span></div>
                         <div class="detail-item"><span class="detail-label">Brand & Model</span><span class="detail-value">${escapeRepairLabelHtml(data.brandModel)}</span></div>
                         <div class="detail-item"><span class="detail-label">Serial #</span><span class="detail-value">${escapeRepairLabelHtml(data.serialNumber)}</span></div>
+                        <div class="detail-item"><span class="detail-label">Prev Asset Tag</span><span class="detail-value">${escapeRepairLabelHtml(data.previousAssetTag)}</span></div>
+                        <div class="detail-item"><span class="detail-label">Mfg Serial</span><span class="detail-value">${escapeRepairLabelHtml(data.manufactureSerial)}</span></div>
                         <div class="detail-item"><span class="detail-label">Pallet #</span><span class="detail-value">${escapeRepairLabelHtml(data.palletInfo)}</span></div>
                         <div class="detail-item"><span class="detail-label">Location</span><span class="detail-value">${escapeRepairLabelHtml(data.location)}</span></div>
                         <div class="detail-item wide"><span class="detail-label">Notes</span><span class="detail-value">${escapeRepairLabelHtml(String(data.notes || '').substring(0, 56))}</span></div>

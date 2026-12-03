@@ -927,8 +927,10 @@ class DataDestructionEntries {
         const brands = item.brand ? item.brand.split(',').map(s => s.trim()) : [];
         const models = item.model ? item.model.split(',').map(s => s.trim()) : [];
         const serials = item.serial_number ? item.serial_number.split(',').map(s => s.trim()) : [];
+        const previousAssetTags = item.previous_asset_tag ? item.previous_asset_tag.split(',').map(s => s.trim()) : [];
+        const manufactureSerials = item.manufacture_serial ? item.manufacture_serial.split(',').map(s => s.trim()) : [];
         
-        const maxLen = Math.max(names.length, brands.length, models.length, serials.length, 1);
+        const maxLen = Math.max(names.length, brands.length, models.length, serials.length, previousAssetTags.length, manufactureSerials.length, 1);
         
         const badge = document.getElementById("destruction-modal-items-count");
         if (badge) badge.textContent = `${maxLen} Item${maxLen > 1 ? "s" : ""}`;
@@ -946,13 +948,15 @@ class DataDestructionEntries {
             const brand = getItemVal(brands, i, 'N/A');
             const model = getItemVal(models, i, 'N/A');
             const serial = serials[i] || 'N/A';
+            const previousAssetTag = getItemVal(previousAssetTags, i, 'N/A');
+            const manufactureSerial = getItemVal(manufactureSerials, i, 'N/A');
 
             html += `
                 <div class="p-5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl relative mb-3">
                     <div class="absolute top-4 right-4 text-slate-400 bg-slate-100 rounded-full w-6 h-6 flex items-center justify-center text-[10px] font-bold">
                         ${i + 1}
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pr-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
                         <div class="space-y-1.5">
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name</label>
                             <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${this.escapeHtml(name)}</div>
@@ -965,10 +969,22 @@ class DataDestructionEntries {
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model</label>
                             <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${this.escapeHtml(model)}</div>
                         </div>
+                    </div>
+                    
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
                         <div class="space-y-1.5">
-                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
-                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 font-mono">${this.escapeHtml(serial)}</div>
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
+                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${this.escapeHtml(previousAssetTag)}</div>
                         </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Manufacture Serial Number</label>
+                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${this.escapeHtml(manufactureSerial)}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 space-y-1.5 pr-6">
+                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
+                        <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 font-mono">${this.escapeHtml(serial)}</div>
                     </div>
                 </div>
             `;
@@ -989,6 +1005,8 @@ class DataDestructionEntries {
         const displayBarcode = serialBarcodeVal || (item.serial_number ? item.serial_number.split(',')[0].trim() : '') || item.barcode || 'N/A';
         const brandModel = [item.brand ? item.brand.split(',')[0] : '', item.model ? item.model.split(',')[0] : ''].filter(Boolean).join(' ') || 'N/A';
         const createdDate = item.created_at ? new Date(item.created_at).toLocaleDateString() : new Date().toLocaleDateString();
+        const prevAssetTag = item.previous_asset_tag ? item.previous_asset_tag.split(',')[0].trim() : 'N/A';
+        const mfgSerial = item.manufacture_serial ? item.manufacture_serial.split(',')[0].trim() : 'N/A';
         const barcodeBlock = barcodeImageSrc
             ? `<img src="${this.escapeHtml(barcodeImageSrc)}" alt="barcode">`
             : `<img src="https://bwipjs-api.metafloor.com/?bcid=code128&text=${encodeURIComponent(displayBarcode)}&scale=2&height=12&includetext=false" alt="barcode">`;
@@ -1007,6 +1025,8 @@ class DataDestructionEntries {
                     ${this.renderLabelRow('Item', item.name ? item.name.split(',')[0] : 'N/A')}
                     ${this.renderLabelRow('Brand/Model', brandModel)}
                     ${this.renderLabelRow('Serial', item.serial_number ? item.serial_number.split(',')[0] : 'N/A')}
+                    ${this.renderLabelRow('Prev Asset Tag', prevAssetTag)}
+                    ${this.renderLabelRow('Mfg Serial', mfgSerial)}
                     ${this.renderLabelRow('Category', item.category || 'N/A')}
                     ${this.renderLabelRow('Condition', item.condition || 'N/A')}
                     ${this.renderLabelRow('Total Quantity', item.quantity || 1)}
@@ -1135,8 +1155,10 @@ class DataDestructionEntries {
         const brands = item.brand ? item.brand.split(',').map(s => s.trim()) : [];
         const models = item.model ? item.model.split(',').map(s => s.trim()) : [];
         const serials = item.serial_number ? item.serial_number.split(',').map(s => s.trim()) : [];
+        const previousAssetTags = item.previous_asset_tag ? item.previous_asset_tag.split(',').map(s => s.trim()) : [];
+        const manufactureSerials = item.manufacture_serial ? item.manufacture_serial.split(',').map(s => s.trim()) : [];
 
-        const maxLen = Math.max(names.length, brands.length, models.length, serials.length, 1);
+        const maxLen = Math.max(names.length, brands.length, models.length, serials.length, previousAssetTags.length, manufactureSerials.length, 1);
 
         const getItemVal = (arr, index, defaultVal = '') => {
             if (!arr || arr.length === 0) return defaultVal;
@@ -1151,7 +1173,9 @@ class DataDestructionEntries {
                 name: getItemVal(names, i, ''),
                 brand: getItemVal(brands, i, ''),
                 model: getItemVal(models, i, ''),
-                serial: serials[i] || ''
+                serial: serials[i] || '',
+                previousAssetTag: previousAssetTags[i] || '',
+                manufactureSerial: manufactureSerials[i] || ''
             });
         }
         this.renderEditDdItems();
@@ -1272,7 +1296,7 @@ class DataDestructionEntries {
             return `
                 <div class="edit-dd-item-row p-5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl relative group animate-in fade-in duration-300" data-index="${idx}">
                     ${removeBtnHtml}
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pr-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
                         <div class="space-y-1.5">
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name</label>
                             <input type="text" class="edit-dd-item-name form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Laptop" value="${this.escapeHtml(item.name || '')}">
@@ -1285,9 +1309,45 @@ class DataDestructionEntries {
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model </label>
                             <input type="text" class="edit-dd-item-model form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Latitude" value="${this.escapeHtml(item.model || '')}">
                         </div>
+                    </div>
+                    
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
                         <div class="space-y-1.5">
-                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
-                            <input type="text" class="edit-dd-item-serial form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. ABC123XYZ" value="${this.escapeHtml(item.serial || '')}">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" class="edit-dd-item-previous-asset-tag form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. AT123456" value="${this.escapeHtml(item.previousAssetTag || '')}">
+                                <button type="button" class="btn-gen-dd-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-field="previousAssetTag" title="Generate (fills N/A)">
+                                    <i class="fas fa-magic text-[11px]"></i> Gen
+                                </button>
+                                <button type="button" class="btn-scan-dd-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-field="previousAssetTag" title="Scan Barcode">
+                                    <i class="fas fa-camera text-[11px]"></i> Scan
+                                </button>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Manufacture Serial Number</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" class="edit-dd-item-manufacture-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. MSN789012" value="${this.escapeHtml(item.manufactureSerial || '')}">
+                                <button type="button" class="btn-gen-dd-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-field="manufactureSerial" title="Generate (fills N/A)">
+                                    <i class="fas fa-magic text-[11px]"></i> Gen
+                                </button>
+                                <button type="button" class="btn-scan-dd-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-field="manufactureSerial" title="Scan Barcode">
+                                    <i class="fas fa-camera text-[11px]"></i> Scan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 space-y-1.5 pr-6">
+                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" class="edit-dd-item-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. ABC123XYZ" value="${this.escapeHtml(item.serial || '')}">
+                            <button type="button" class="btn-gen-dd-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-field="serial" title="Generate Serial Number">
+                                <i class="fas fa-magic text-[11px]"></i> Gen
+                            </button>
+                            <button type="button" class="btn-scan-dd-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-field="serial" title="Scan Barcode">
+                                <i class="fas fa-camera text-[11px]"></i> Scan
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1308,6 +1368,42 @@ class DataDestructionEntries {
             row.querySelector(".edit-dd-item-serial").addEventListener("input", (e) => {
                 this.editDdItems[idx].serial = e.target.value;
             });
+            row.querySelector(".edit-dd-item-previous-asset-tag").addEventListener("input", (e) => {
+                this.editDdItems[idx].previousAssetTag = e.target.value;
+            });
+            row.querySelector(".edit-dd-item-manufacture-serial").addEventListener("input", (e) => {
+                this.editDdItems[idx].manufactureSerial = e.target.value;
+            });
+        });
+
+        // Gen button handlers
+        container.querySelectorAll(".btn-gen-dd-serial").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                e.preventDefault();
+                const row = btn.closest(".edit-dd-item-row");
+                if (!row) return;
+                const idx = parseInt(row.dataset.index, 10);
+                const field = btn.dataset.field;
+                if (field === 'previousAssetTag' || field === 'manufactureSerial') {
+                    const input = row.querySelector(`.edit-dd-item-${field === 'previousAssetTag' ? 'previous-asset-tag' : 'manufacture-serial'}`);
+                    if (input) input.value = 'N/A';
+                } else if (field === 'serial') {
+                    const input = row.querySelector(".edit-dd-item-serial");
+                    if (input) input.value = 'SN' + Math.floor(1000000000 + Math.random() * 9000000000);
+                }
+            });
+        });
+
+        // Scan button handlers
+        container.querySelectorAll(".btn-scan-dd-serial").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                e.preventDefault();
+                const row = btn.closest(".edit-dd-item-row");
+                if (!row) return;
+                const idx = parseInt(row.dataset.index, 10);
+                const field = btn.dataset.field;
+                this.openSerialScanner(idx, field);
+            });
         });
 
         // Trigger net-calculation update without overwriting or locking the quantity field
@@ -1320,7 +1416,7 @@ class DataDestructionEntries {
     }
 
     addEditDdItem() {
-        this.editDdItems.push({ name: "", brand: "", model: "", serial: "" });
+        this.editDdItems.push({ name: "", brand: "", model: "", serial: "", previousAssetTag: "", manufactureSerial: "" });
         this.renderEditDdItems();
     }
 
@@ -1505,11 +1601,15 @@ class DataDestructionEntries {
         const combinedBrands = this.editDdItems.map(i => (i.brand || '').trim()).join(', ');
         const combinedModels = this.editDdItems.map(i => (i.model || '').trim()).join(', ');
         const combinedSerials = this.editDdItems.map(i => (i.serial || '').trim()).join(', ');
+        const combinedPreviousAssetTags = this.editDdItems.map(i => (i.previousAssetTag || '').trim()).join(', ');
+        const combinedManufactureSerials = this.editDdItems.map(i => (i.manufactureSerial || '').trim()).join(', ');
 
         formData.append('name', combinedNames);
         formData.append('brand', combinedBrands);
         formData.append('model', combinedModels);
         formData.append('serial_number', combinedSerials);
+        formData.append('previous_asset_tag', combinedPreviousAssetTags);
+        formData.append('manufacture_serial', combinedManufactureSerials);
         formData.append('category', $('#destruction-edit-category').val());
         formData.append('sub_category', $('#destruction-edit-sub-category').val());
         formData.append('sub_sub_category', $('#destruction-edit-sub-sub-category').val());
@@ -1856,6 +1956,81 @@ class DataDestructionEntries {
         });
 
         window.location.href = `${baseUrl}/export-csv?${params.toString()}`;
+    }
+
+    openSerialScanner(itemIndex, field) {
+        if (typeof Quagga === "undefined") {
+            alert("Barcode scanner library not loaded. Please refresh the page.");
+            return;
+        }
+
+        const overlay = document.createElement("div");
+        overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;";
+        overlay.innerHTML = `
+            <div style="background:#fff;padding:20px;border-radius:12px;max-width:90vw;max-height:90vh;position:relative;">
+                <h3 style="font-size:18px;font-weight:700;margin-bottom:12px;">Scan Barcode</h3>
+                <div id="scanner-viewport" style="width:100%;max-width:400px;height:200px;background:#000;border-radius:8px;overflow:hidden;"></div>
+                <div id="scanner-status" style="margin-top:12px;font-size:14px;color:#374151;text-align:center;">Initializing camera...</div>
+                <button id="scanner-close" style="margin-top:16px;padding:8px 16px;background:#ef4444;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Close</button>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const closeBtn = overlay.querySelector("#scanner-close");
+        const viewport = overlay.querySelector("#scanner-viewport");
+        const statusEl = overlay.querySelector("#scanner-status");
+
+        const closeScanner = () => {
+            try { Quagga.stop(); } catch (_) {}
+            overlay.remove();
+        };
+        closeBtn.addEventListener("click", closeScanner);
+        overlay.addEventListener("click", (e) => { if (e.target === overlay) closeScanner(); });
+
+        Quagga.init({
+            inputStream: {
+                name: "Live",
+                type: "LiveStream",
+                target: viewport,
+                constraints: { facingMode: "environment", width: { min: 640 }, height: { min: 480 } }
+            },
+            locator: { patchSize: "medium", halfSample: true },
+            numOfWorkers: navigator.hardwareConcurrency || 4,
+            frequency: 10,
+            decoder: { readers: ["code_128_reader", "ean_reader", "ean_8_reader", "upc_reader", "upc_e_reader", "code_39_reader", "codabar_reader"] },
+            locate: true
+        }, (err) => {
+            if (err) {
+                console.error("Quagga init error:", err);
+                statusEl.textContent = "Camera error: " + err.message;
+                setTimeout(closeScanner, 2000);
+                return;
+            }
+            Quagga.start();
+            statusEl.textContent = "Scanner ready - point at barcode";
+        });
+
+        Quagga.onDetected((data) => {
+            const code = data.codeResult.code;
+            if (!code) return;
+            statusEl.textContent = "Scanned: " + code;
+            const row = document.querySelector(`#destruction-edit-items-list [data-index="${itemIndex}"]`);
+            if (row) {
+                let input;
+                if (field === 'previousAssetTag') {
+                    input = row.querySelector(".edit-dd-item-previous-asset-tag");
+                } else if (field === 'manufactureSerial') {
+                    input = row.querySelector(".edit-dd-item-manufacture-serial");
+                } else if (field === 'serial') {
+                    input = row.querySelector(".edit-dd-item-serial");
+                }
+                if (input) {
+                    input.value = code;
+                    input.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+            }
+            setTimeout(closeScanner, 500);
+        });
     }
 }
 

@@ -216,7 +216,7 @@
                                 </button>
                             @endif
 
-                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pr-6">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
                                 <div class="space-y-1.5">
                                     <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name <span class="text-red-500">*</span></label>
                                     <input type="text" name="repair_items[{{ $idx }}][name]" value="{{ $item['name'] ?: 'Repair Item' }}" placeholder="e.g. Laptop" class="repair-item-name form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
@@ -229,20 +229,51 @@
                                     <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model</label>
                                     <input type="text" name="repair_items[{{ $idx }}][model]" value="{{ $item['model'] ?: '' }}" placeholder="e.g. Latitude" class="repair-item-model form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
                                 </div>
+                            </div>
+
+                            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
                                 <div class="space-y-1.5">
-                                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
+                                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
                                     <div class="flex gap-1.5">
-                                        <input type="text" name="repair_items[{{ $idx }}][serial]" value="{{ $iSerial }}" placeholder="e.g. ABC123XYZ" class="repair-item-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
-                                        <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate Random Serial Number">
+                                        <input type="text" name="repair_items[{{ $idx }}][previous_asset_tag]" value="{{ $item['previous_asset_tag'] ?? '' }}" placeholder="e.g. AT123456" class="repair-item-previous-asset-tag form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
+                                        <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate (fills N/A)">
                                             <i class="fas fa-magic text-[11px]"></i> Gen
                                         </button>
+                                        <button type="button" class="btn-scan-item-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Scan Barcode">
+                                            <i class="fas fa-camera text-[11px]"></i> Scan
+                                        </button>
                                     </div>
-                                    <input type="hidden" name="repair_items[{{ $idx }}][barcode]" value="{{ $iBarcode }}">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Manufacture Serial Number</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" name="repair_items[{{ $idx }}][manufacture_serial]" value="{{ $item['manufacture_serial'] ?? '' }}" placeholder="e.g. MSN789012" class="repair-item-manufacture-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
+                                        <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate (fills N/A)">
+                                            <i class="fas fa-magic text-[11px]"></i> Gen
+                                        </button>
+                                        <button type="button" class="btn-scan-item-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Scan Barcode">
+                                            <i class="fas fa-camera text-[11px]"></i> Scan
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
+                            <div class="mt-4 space-y-1.5 pr-6">
+                                <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" name="repair_items[{{ $idx }}][serial]" value="{{ $iSerial }}" placeholder="e.g. ABC123XYZ" class="repair-item-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
+                                    <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate Random Serial Number">
+                                        <i class="fas fa-magic text-[11px]"></i> Gen
+                                    </button>
+                                    <button type="button" class="btn-scan-item-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Scan Barcode">
+                                        <i class="fas fa-camera text-[11px]"></i> Scan
+                                    </button>
+                                </div>
+                                <input type="hidden" name="repair_items[{{ $idx }}][barcode]" value="{{ $iBarcode }}">
+                            </div>
+
                             <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between">
-                                <span class="text-[11px] font-bold text-slate-400">Item #{{ $idx + 1 }}</span>
+                                <span class="text-[11px] font-bold text-slate-400">SEQ #{{ $idx + 1 }}</span>
                                 <span class="font-mono text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
                                     {{ $iBarcode }}
                                 </span>
@@ -572,18 +603,22 @@
             rows.forEach((row, idx) => {
                 row.dataset.index = idx;
                 const headerNum = row.querySelector('.text-slate-400');
-                if (headerNum && headerNum.textContent.startsWith('Item #')) {
-                    headerNum.textContent = `Item #${idx + 1}`;
+                if (headerNum && headerNum.textContent.startsWith('SEQ #')) {
+                    headerNum.textContent = `SEQ #${idx + 1}`;
                 }
                 const nameInput = row.querySelector('.repair-item-name');
                 const brandInput = row.querySelector('.repair-item-brand');
                 const modelInput = row.querySelector('.repair-item-model');
                 const serialInput = row.querySelector('.repair-item-serial');
+                const previousAssetTagInput = row.querySelector('.repair-item-previous-asset-tag');
+                const manufactureSerialInput = row.querySelector('.repair-item-manufacture-serial');
                 const barcodeHidden = row.querySelector('input[type="hidden"]');
                 if (nameInput) nameInput.name = `repair_items[${idx}][name]`;
                 if (brandInput) brandInput.name = `repair_items[${idx}][brand]`;
                 if (modelInput) modelInput.name = `repair_items[${idx}][model]`;
                 if (serialInput) serialInput.name = `repair_items[${idx}][serial]`;
+                if (previousAssetTagInput) previousAssetTagInput.name = `repair_items[${idx}][previous_asset_tag]`;
+                if (manufactureSerialInput) manufactureSerialInput.name = `repair_items[${idx}][manufacture_serial]`;
                 if (barcodeHidden) barcodeHidden.name = `repair_items[${idx}][barcode]`;
             });
         }
@@ -602,7 +637,7 @@
                         <i class="fas fa-trash-alt text-sm"></i>
                     </button>
 
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pr-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
                         <div class="space-y-1.5">
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name <span class="text-red-500">*</span></label>
                             <input type="text" name="repair_items[${newIdx}][name]" placeholder="e.g. Laptop" class="repair-item-name form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
@@ -615,20 +650,51 @@
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model</label>
                             <input type="text" name="repair_items[${newIdx}][model]" placeholder="e.g. Latitude" class="repair-item-model form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
                         </div>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
                         <div class="space-y-1.5">
-                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
                             <div class="flex gap-1.5">
-                                <input type="text" name="repair_items[${newIdx}][serial]" placeholder="e.g. ABC123XYZ" class="repair-item-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
-                                <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate Random Serial Number">
+                                <input type="text" name="repair_items[${newIdx}][previous_asset_tag]" placeholder="e.g. AT123456" class="repair-item-previous-asset-tag form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
+                                <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate (fills N/A)">
                                     <i class="fas fa-magic text-[11px]"></i> Gen
                                 </button>
+                                <button type="button" class="btn-scan-item-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Scan Barcode">
+                                    <i class="fas fa-camera text-[11px]"></i> Scan
+                                </button>
                             </div>
-                            <input type="hidden" name="repair_items[${newIdx}][barcode]" value="${randomBarcode}">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Manufacture Serial Number</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" name="repair_items[${newIdx}][manufacture_serial]" placeholder="e.g. MSN789012" class="repair-item-manufacture-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
+                                <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate (fills N/A)">
+                                    <i class="fas fa-magic text-[11px]"></i> Gen
+                                </button>
+                                <button type="button" class="btn-scan-item-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Scan Barcode">
+                                    <i class="fas fa-camera text-[11px]"></i> Scan
+                                </button>
+                            </div>
                         </div>
                     </div>
 
+                    <div class="mt-4 space-y-1.5 pr-6">
+                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" name="repair_items[${newIdx}][serial]" placeholder="e.g. ABC123XYZ" class="repair-item-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
+                            <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate Random Serial Number">
+                                <i class="fas fa-magic text-[11px]"></i> Gen
+                            </button>
+                            <button type="button" class="btn-scan-item-serial bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Scan Barcode">
+                                <i class="fas fa-camera text-[11px]"></i> Scan
+                            </button>
+                        </div>
+                        <input type="hidden" name="repair_items[${newIdx}][barcode]" value="${randomBarcode}">
+                    </div>
+
                     <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-slate-400">Item #${newIdx + 1}</span>
+                        <span class="text-[11px] font-bold text-slate-400">SEQ #${newIdx + 1}</span>
                         <span class="font-mono text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
                             ${randomBarcode}
                         </span>
@@ -655,9 +721,17 @@
                 if (genBtn) {
                     const row = genBtn.closest('.edit-repair-item-row');
                     if (row) {
-                        const serialInput = row.querySelector('.repair-item-serial');
-                        if (serialInput) {
-                            serialInput.value = 'REP' + Math.floor(1000000000 + Math.random() * 9000000000);
+                        const field = genBtn.closest('.space-y-1.5').querySelector('label')?.textContent?.trim();
+                        if (field?.includes('Previous Asset Tag') || field?.includes('Manufacture Serial')) {
+                            const input = row.querySelector('.repair-item-previous-asset-tag, .repair-item-manufacture-serial');
+                            if (input) {
+                                input.value = 'N/A';
+                            }
+                        } else {
+                            const serialInput = row.querySelector('.repair-item-serial');
+                            if (serialInput) {
+                                serialInput.value = 'REP' + Math.floor(1000000000 + Math.random() * 9000000000);
+                            }
                         }
                     }
                 }
