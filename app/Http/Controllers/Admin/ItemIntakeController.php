@@ -518,6 +518,10 @@ class ItemIntakeController extends Controller
             'photos.*' => 'nullable|file|max:20480',
             'is_draft' => 'nullable',
             'status' => 'nullable|string|max:100',
+            'entry_source' => 'nullable|in:dd,it',
+            'entry_id' => 'nullable|integer',
+            'entry_available_quantity' => 'nullable|integer|min:0',
+            'entry_available_weight' => 'nullable|numeric|min:0',
         ];
 
         $validationRules['item_name'] = 'nullable|string';
