@@ -135,16 +135,18 @@
 
                         <label class="block text-[13px] font-bold text-slate-700 mb-2">Select Client/Vendor *</label>
                         <div class="flex flex-col md:flex-row gap-3">
-                            <select id="selectedVendorFullModeStep1" name="selectedVendorStep1"
-                                class="flex-1 border-slate-200 rounded-lg p-3 border bg-white text-sm focus:ring-4 focus:ring-blue-500/5 outline-none">
-                                <option value="">-- Select Client --</option>
-                                @foreach ($clients as $client)
-                                    <option value="{{ $client->id }}" data-name="{{ $client->name }}"
-                                        data-email="{{ $client->email }}" data-phone="{{ $client->phone }}"
-                                        data-company="{{ $client->company }}" data-address="{{ $client->address }}">
-                                        {{ $client->name }}</option>
-                                @endforeach
-                            </select>
+                            <div class="flex-1 min-w-0 recycling-client-select-wrap">
+                                <select id="selectedVendorFullModeStep1" name="selectedVendorStep1"
+                                    class="w-full border-slate-200 rounded-lg p-3 border bg-white text-sm focus:ring-4 focus:ring-blue-500/5 outline-none">
+                                    <option value="">-- Select Client --</option>
+                                    @foreach ($clients as $client)
+                                        <option value="{{ $client->id }}" data-name="{{ $client->name }}"
+                                            data-email="{{ $client->email }}" data-phone="{{ $client->phone }}"
+                                            data-company="{{ $client->company }}" data-address="{{ $client->address }}">
+                                            {{ $client->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
                             <button type="button" id="toggleNewClientFormBtnStep1"
                                 class="w-full md:w-auto bg-slate-100 border border-slate-200 px-4 py-3 rounded-lg font-bold text-xs whitespace-nowrap hover:bg-slate-200 transition-all">
                                 + New Client
@@ -348,16 +350,18 @@
                         <div>
                             <label class="block text-[13px] font-bold text-slate-700 mb-2">Select Client/Vendor *</label>
                             <div class="flex gap-3">
-                                <select id="selectedVendor" name="selectedVendor"
-                                    class="flex-1 border-slate-200 rounded-xl p-4 border bg-white text-sm focus:ring-4 focus:ring-blue-500/5 outline-none font-medium">
-                                    <option value="">-- Select Client --</option>
-                                    @foreach ($clients as $client)
-                                        <option value="{{ $client->id }}" data-name="{{ $client->name }}"
-                                            data-email="{{ $client->email }}" data-phone="{{ $client->phone }}"
-                                            data-company="{{ $client->company }}" data-address="{{ $client->address }}">
-                                            {{ $client->name }}</option>
-                                    @endforeach
-                                </select>
+                                <div class="flex-1 min-w-0 recycling-client-select-wrap">
+                                    <select id="selectedVendor" name="selectedVendor"
+                                        class="w-full border-slate-200 rounded-xl p-4 border bg-white text-sm focus:ring-4 focus:ring-blue-500/5 outline-none font-medium">
+                                        <option value="">-- Select Client --</option>
+                                        @foreach ($clients as $client)
+                                            <option value="{{ $client->id }}" data-name="{{ $client->name }}"
+                                                data-email="{{ $client->email }}" data-phone="{{ $client->phone }}"
+                                                data-company="{{ $client->company }}" data-address="{{ $client->address }}">
+                                                {{ $client->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 <button type="button" id="newClientBtn"
                                     class="bg-slate-100 border-slate-200 border px-6 rounded-xl text-xs font-bold hover:bg-slate-200 transition-colors">+
                                     New Client</button>
@@ -1009,7 +1013,69 @@
 @endsection
 
 @push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="{{ asset('css/admin/intake/recyclingintake.css') }}">
+    <style>
+        .recycling-client-select-wrap .select2-container {
+            width: 100% !important;
+        }
+        .recycling-client-select-wrap .select2-container--default .select2-selection--single {
+            height: 46px !important;
+            background-color: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 0.5rem !important;
+            display: flex !important;
+            align-items: center !important;
+            padding: 0 34px 0 12px !important;
+            font-size: 0.875rem !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+            transition: all 0.15s ease !important;
+        }
+        .recycling-client-select-wrap .select2-container--default.select2-container--open .select2-selection--single,
+        .recycling-client-select-wrap .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #60a5fa !important;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.08) !important;
+        }
+        .recycling-client-select-wrap .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #1e293b !important;
+            line-height: 44px !important;
+            padding-left: 0 !important;
+        }
+        .recycling-client-select-wrap .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 44px !important;
+            right: 8px !important;
+        }
+        .recycling-client-select-wrap .select2-container--default .select2-selection--single .select2-selection__clear {
+            margin-right: 10px !important;
+            font-size: 16px !important;
+            color: #94a3b8 !important;
+        }
+        .select2-dropdown {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 0.5rem !important;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12) !important;
+            overflow: hidden !important;
+            z-index: 60 !important;
+        }
+        .select2-search--dropdown .select2-search__field {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 0.375rem !important;
+            padding: 6px 10px !important;
+            font-size: 0.875rem !important;
+            outline: none !important;
+        }
+        .select2-results__option {
+            font-size: 0.875rem !important;
+            font-weight: 500 !important;
+            padding: 8px 12px !important;
+            color: #334155 !important;
+        }
+        .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+            background-color: #2563eb !important;
+            color: #ffffff !important;
+        }
+    </style>
     <style>
         .hidden-on-screen {
             display: none;
@@ -1048,6 +1114,7 @@
 @endpush
 
 @push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
     <script>
         const API_ROUTES = {

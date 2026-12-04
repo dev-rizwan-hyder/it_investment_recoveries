@@ -292,36 +292,8 @@ const app = {
             .getElementById("tareWeightFull")
             ?.addEventListener("change", () => this.calculateNetFull());
 
-        // Full Mode Step 1 & Step 2: Client Selection
-        document
-            .getElementById("selectedVendorFullModeStep1")
-            ?.addEventListener("change", (e) => {
-                const step2Select = document.getElementById("selectedVendorFullMode");
-                const quickSelect = document.getElementById("selectedVendor");
-                if (step2Select) step2Select.value = e.target.value;
-                if (quickSelect) quickSelect.value = e.target.value;
-                this.updateClientDisplay();
-            });
-
-        document
-            .getElementById("selectedVendorFullMode")
-            ?.addEventListener("change", (e) => {
-                const step1Select = document.getElementById("selectedVendorFullModeStep1");
-                const quickSelect = document.getElementById("selectedVendor");
-                if (step1Select) step1Select.value = e.target.value;
-                if (quickSelect) quickSelect.value = e.target.value;
-                this.updateClientDisplay();
-            });
-
-        document
-            .getElementById("selectedVendor")
-            ?.addEventListener("change", (e) => {
-                const step1Select = document.getElementById("selectedVendorFullModeStep1");
-                const step2Select = document.getElementById("selectedVendorFullMode");
-                if (step1Select) step1Select.value = e.target.value;
-                if (step2Select) step2Select.value = e.target.value;
-                this.updateClientDisplay();
-            });
+        // Full Mode Step 1, Step 2 & Quick Mode: Client Selection (with Select2)
+        this.initClientSelect2();
 
         // Edit Client Modal Triggers
         document.querySelectorAll(".openEditClientModalBtn").forEach((btn) => {
@@ -2649,6 +2621,45 @@ const app = {
         if (displayDivStep1) displayDivStep1.style.display = "none";
     },
 
+    initClientSelect2() {
+        const ids = ["selectedVendorFullModeStep1", "selectedVendorFullMode", "selectedVendor"];
+        const hasSelect2 = window.jQuery && typeof jQuery.fn.select2 === "function";
+
+        ids.forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+
+            const syncOthers = (val) => {
+                ids.forEach((otherId) => {
+                    if (otherId === id) return;
+                    const otherEl = document.getElementById(otherId);
+                    if (!otherEl) return;
+                    otherEl.value = val;
+                    if (hasSelect2) {
+                        jQuery(otherEl).trigger("change.select2");
+                    }
+                });
+                this.updateClientDisplay();
+            };
+
+            if (hasSelect2) {
+                jQuery(el)
+                    .select2({
+                        width: "100%",
+                        placeholder: "-- Select Client --",
+                        allowClear: true,
+                    })
+                    .on("change", function () {
+                        syncOthers(this.value || "");
+                    });
+            } else {
+                el.addEventListener("change", (e) => {
+                    syncOthers(e.target.value || "");
+                });
+            }
+        });
+    },
+
     openEditClientModal() {
         const vendorSelectStep1 = document.getElementById("selectedVendorFullModeStep1");
         const vendorSelectQuick = document.getElementById("selectedVendor");
@@ -2751,6 +2762,9 @@ const app = {
                         opt.dataset.phone = phone;
                         opt.dataset.company = company;
                         opt.dataset.address = address;
+                        if (window.jQuery && jQuery.fn.select2) {
+                            jQuery(select).trigger("change.select2");
+                        }
                     }
                 });
 
@@ -2829,6 +2843,9 @@ const app = {
                         option.selected = true;
                         select.appendChild(option);
                         select.value = data.client.id;
+                        if (window.jQuery && jQuery.fn.select2) {
+                            jQuery(select).trigger("change.select2");
+                        }
                     }
                 });
 
