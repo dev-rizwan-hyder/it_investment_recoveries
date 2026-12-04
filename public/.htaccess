@@ -23,3 +23,16 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Disable LiteSpeed page cache on admin routes
+<IfModule LiteSpeed>
+    RewriteEngine On
+    RewriteRule ^admin - [E=Cache-Control:no-cache]
+</IfModule>
+
+# Ensure JS and CSS assets always revalidate on updates
+<IfModule mod_headers.c>
+    <FilesMatch "\.(js|css)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>
