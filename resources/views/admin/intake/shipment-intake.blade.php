@@ -1,6 +1,71 @@
 @extends('layouts.admin')
 
 @section('content')
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+    .shipment-client-select-wrap .select2-container {
+        width: 100% !important;
+    }
+    .shipment-client-select-wrap .select2-container--default .select2-selection--single {
+        height: 46px !important;
+        background-color: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.75rem !important;
+        display: flex !important;
+        align-items: center !important;
+        padding: 0 36px 0 14px !important;
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        color: #334155 !important;
+        transition: all 0.15s ease !important;
+    }
+    .shipment-client-select-wrap .select2-container--default.select2-container--open .select2-selection--single,
+    .shipment-client-select-wrap .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #60a5fa !important;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.08) !important;
+    }
+    .shipment-client-select-wrap .select2-container--default .select2-selection--single .select2-selection__rendered {
+        color: #334155 !important;
+        line-height: 44px !important;
+        padding-left: 0 !important;
+    }
+    .shipment-client-select-wrap .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 44px !important;
+        right: 10px !important;
+    }
+    .shipment-client-select-wrap .select2-container--default .select2-selection--single .select2-selection__clear {
+        margin-right: 10px !important;
+        font-size: 16px !important;
+        color: #94a3b8 !important;
+    }
+    .select2-dropdown {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 0.75rem !important;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12) !important;
+        overflow: hidden !important;
+        z-index: 60 !important;
+    }
+    .select2-search--dropdown .select2-search__field {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 0.5rem !important;
+        padding: 7px 10px !important;
+        font-size: 0.875rem !important;
+        outline: none !important;
+    }
+    .select2-search--dropdown .select2-search__field:focus {
+        border-color: #3b82f6 !important;
+    }
+    .select2-results__option {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        padding: 8px 14px !important;
+        color: #334155 !important;
+    }
+    .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+        background-color: #2563eb !important;
+        color: #ffffff !important;
+    }
+</style>
 <div class="w-full p-4 md:p-6 bg-slate-50 min-h-screen">
 
     {{-- ═══════════════════════════════════════════════════════════
@@ -92,7 +157,7 @@
                         Select Client/Vendor *
                     </label>
                     <div class="flex gap-3">
-                        <div class="relative flex-1">
+                        <div class="relative flex-1 shipment-client-select-wrap">
                             <select id="clientSelect" name="client_id"
                                 class="w-full px-4 py-3 pr-10 border border-slate-200 rounded-xl bg-white text-sm font-semibold text-slate-700 focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400 outline-none appearance-none transition-all">
                                 <option value="">-- Select Client --</option>
@@ -107,7 +172,6 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <i class="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                         </div>
                         <button type="button" id="toggleNewClientBtn"
                             class="shrink-0 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 px-4 py-3 rounded-xl font-bold text-sm whitespace-nowrap transition-all">
@@ -499,6 +563,7 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 const shipmentRoutes = {
     barcode:      "{{ route('admin.shipment-intake.barcode') }}",
@@ -784,6 +849,9 @@ const shipApp = (() => {
     // ── Reset ────────────────────────────────────────────────────────
     function resetForm() {
         $('shipmentIntakeForm').reset();
+        if (window.jQuery && jQuery.fn.select2) {
+            jQuery('#clientSelect').val('').trigger('change.select2');
+        }
         selectedClientId = '';
         itemSeq = 0;
         $('itemsList').innerHTML = '';
@@ -798,7 +866,18 @@ const shipApp = (() => {
 
         $('addItemBtn').addEventListener('click', addItem);
 
-        $('clientSelect').addEventListener('change', e => updateClientCard(e.target.options[e.target.selectedIndex]));
+        if (window.jQuery && jQuery.fn.select2) {
+            jQuery('#clientSelect').select2({
+                width: '100%',
+                placeholder: '-- Select Client --',
+                allowClear: true,
+            }).on('change', function () {
+                const selectEl = $('clientSelect');
+                updateClientCard(selectEl.options[selectEl.selectedIndex]);
+            });
+        } else {
+            $('clientSelect').addEventListener('change', e => updateClientCard(e.target.options[e.target.selectedIndex]));
+        }
 
         $('toggleNewClientBtn').addEventListener('click', () =>
             $('newClientFormSection').classList.toggle('hidden'));
@@ -826,6 +905,9 @@ const shipApp = (() => {
                 opt.dataset.company = data.client.company;
                 $('clientSelect').appendChild(opt);
                 $('clientSelect').value = data.client.id;
+                if (window.jQuery && jQuery.fn.select2) {
+                    jQuery('#clientSelect').trigger('change.select2');
+                }
                 updateClientCard(opt);
                 $('newClientFormSection').classList.add('hidden');
                 showAlert('Client created & selected!', 'success');
