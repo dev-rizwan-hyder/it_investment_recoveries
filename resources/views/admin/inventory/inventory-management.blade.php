@@ -1,6 +1,83 @@
 @extends('layouts.admin')
 
 @section('content')
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <style>
+        /* Select2 Tailwind Styling for Inventory Filters */
+        .inventory-filter-bar .select2-container {
+            width: 100% !important;
+        }
+        .inventory-filter-bar .select2-container--default .select2-selection--single {
+            height: 40px !important;
+            background-color: rgba(248, 250, 252, 0.7) !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 0.5rem !important;
+            display: flex !important;
+            align-items: center !important;
+            padding: 0 28px 0 10px !important;
+            font-size: 0.75rem !important;
+            font-weight: 600 !important;
+            color: #334155 !important;
+            transition: all 0.15s ease !important;
+        }
+        .inventory-filter-bar .select2-container--default .select2-selection--single:hover {
+            background-color: #ffffff !important;
+        }
+        .inventory-filter-bar .select2-container--default.select2-container--open .select2-selection--single,
+        .inventory-filter-bar .select2-container--default.select2-container--focus .select2-selection--single {
+            background-color: #ffffff !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 2px #dbeafe !important;
+        }
+        .inventory-filter-bar .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #334155 !important;
+            line-height: 38px !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+        }
+        .inventory-filter-bar .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 38px !important;
+            right: 6px !important;
+        }
+        .inventory-filter-bar .select2-container--default.select2-container--disabled .select2-selection--single {
+            background-color: rgba(241, 245, 249, 0.7) !important;
+            color: #94a3b8 !important;
+            cursor: not-allowed !important;
+        }
+        .inventory-filter-bar .select2-container--default.select2-container--disabled .select2-selection--single .select2-selection__rendered {
+            color: #94a3b8 !important;
+        }
+        .select2-dropdown {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 0.5rem !important;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12) !important;
+            overflow: hidden !important;
+            z-index: 60 !important;
+        }
+        .select2-search--dropdown .select2-search__field {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 0.375rem !important;
+            padding: 6px 10px !important;
+            font-size: 0.75rem !important;
+            outline: none !important;
+        }
+        .select2-search--dropdown .select2-search__field:focus {
+            border-color: #3b82f6 !important;
+        }
+        .select2-results__option {
+            font-size: 0.75rem !important;
+            font-weight: 600 !important;
+            padding: 7px 12px !important;
+            color: #334155 !important;
+        }
+        .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+            background-color: #2563eb !important;
+            color: #ffffff !important;
+        }
+    </style>
     <style>
         #table-scroll-container.cursor-grab * {
             cursor: grab;
@@ -108,7 +185,7 @@
         </div>
 
         {{-- 3. Filters Section (Professionally Aligned) --}}
-        <div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm mb-6">
+        <div class="inventory-filter-bar bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm mb-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-12 gap-3 items-end min-w-0">
                 {{-- 1. Search field --}}
                 <div class="xl:col-span-2 sm:col-span-2 min-w-0">
@@ -1209,6 +1286,7 @@ alert('Error matching eBay quantities: ' + (err.message || 'Network error'));
                 }
             }
         </script>
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
         <script
             src="{{ asset('js/admin/inventory/inventory-management.js') }}?v={{ @md5_file(public_path('js/admin/inventory/inventory-management.js')) }}">
         </script>

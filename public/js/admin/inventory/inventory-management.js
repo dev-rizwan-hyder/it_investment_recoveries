@@ -36,11 +36,35 @@ class InventoryManager {
     init() {
         console.log("InventoryManager initialized");
         this.cacheElements();
+        this.initSelect2Filters();
         this.attachEventListeners();
         this.syncSelectionUI();
         this.loadCategoryFilters();
         this.loadStats();
         this.loadData();
+    }
+
+    initSelect2Filters() {
+        if (!$.fn || typeof $.fn.select2 !== "function") return;
+
+        const filterSelects = [
+            { el: this.categoryFilter, placeholder: "All Categories", minSearch: 0 },
+            { el: this.subCategoryFilter, placeholder: "All Sub Categories", minSearch: 0 },
+            { el: this.subSubCategoryFilter, placeholder: "All Sub Sub Categories", minSearch: 0 },
+            { el: this.clientFilter, placeholder: "All Clients", minSearch: 0 },
+            { el: this.intakeFilter, placeholder: "Both", minSearch: 0 },
+            { el: this.statusFilter, placeholder: "All Statuses", minSearch: 0 },
+        ];
+
+        filterSelects.forEach(({ el, placeholder, minSearch }) => {
+            if (el && el.length) {
+                el.select2({
+                    width: "100%",
+                    placeholder: placeholder,
+                    minimumResultsForSearch: minSearch,
+                });
+            }
+        });
     }
 
     cacheElements() {
@@ -136,12 +160,12 @@ class InventoryManager {
         this.refreshBtn.on("click", (e) => {
             this.resetSelection();
             this.searchInput.val("");
-            this.statusFilter.val("");
-            this.intakeFilter.val("");
-            this.categoryFilter.val("");
-            this.subCategoryFilter.html('<option value="">All Sub Categories</option>').val("").prop("disabled", true);
-            this.subSubCategoryFilter.html('<option value="">All Sub Sub Categories</option>').val("").prop("disabled", true);
-            if (this.clientFilter) this.clientFilter.val("");
+            this.statusFilter.val("").trigger("change.select2");
+            this.intakeFilter.val("").trigger("change.select2");
+            this.categoryFilter.val("").trigger("change.select2");
+            this.subCategoryFilter.html('<option value="">All Sub Categories</option>').val("").prop("disabled", true).trigger("change.select2");
+            this.subSubCategoryFilter.html('<option value="">All Sub Sub Categories</option>').val("").prop("disabled", true).trigger("change.select2");
+            if (this.clientFilter) this.clientFilter.val("").trigger("change.select2");
             this.palletFilter.val("");
             if (this.dateFilter) this.dateFilter.val("");
             this.filters = {
@@ -612,6 +636,7 @@ class InventoryManager {
         rootCats.forEach(c => {
             this.categoryFilter.append(`<option value="${c.name}" data-id="${c.id}">${c.name}</option>`);
         });
+        this.categoryFilter.trigger("change.select2");
     }
 
     updateSubCategoryOptions() {
@@ -630,6 +655,8 @@ class InventoryManager {
             this.subCategoryFilter.prop("disabled", true);
         }
         this.subSubCategoryFilter.prop("disabled", true);
+        this.subCategoryFilter.trigger("change.select2");
+        this.subSubCategoryFilter.trigger("change.select2");
     }
 
     updateSubSubCategoryOptions() {
@@ -644,6 +671,7 @@ class InventoryManager {
         } else {
             this.subSubCategoryFilter.prop("disabled", true);
         }
+        this.subSubCategoryFilter.trigger("change.select2");
     }
 
     resetSelection() {
