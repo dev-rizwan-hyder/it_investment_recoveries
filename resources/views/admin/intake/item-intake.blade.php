@@ -456,11 +456,11 @@
                         <label class="text-[12px] md:text-[13px] font-bold text-[#475569]">Grade *</label>
                         <select name="grade" class="form-select w-full p-3 border border-[#e2e8f0] rounded-xl text-[14px] bg-slate-50 outline-none focus:border-[#2563eb] focus:bg-white transition-all">
                             <option value="">Select grade</option>
-                            <option value="A">A</option>
-                            <option value="B">B</option>
-                            <option value="C">C</option>
-                            <option value="D">D</option>
-                            <option value="Parts">Parts</option>
+                            <option value="A">A (Grade)</option>
+                            <option value="B">B (Minor Scratches/ Paint Off)</option>
+                            <option value="C">C (Deep Scratches / Paint off)</option>
+                            <option value="D">D (Minor Body damage)</option>
+                            <option value="Parts">Parts Only</option>
                         </select>
                     </div>
 

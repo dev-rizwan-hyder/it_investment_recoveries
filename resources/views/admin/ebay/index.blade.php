@@ -299,11 +299,11 @@
                         <select id="add_grade" name="grade" required
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
                             <option value="">Select grade</option>
-                            <option value="A">A</option>
-                            <option value="B">B</option>
-                            <option value="C">C</option>
-                            <option value="D">D</option>
-                            <option value="Parts">Parts</option>
+                            <option value="A">A (Grade)</option>
+                            <option value="B">B (Minor Scratches/ Paint Off)</option>
+                            <option value="C">C (Deep Scratches / Paint off)</option>
+                            <option value="D">D (Minor Body damage)</option>
+                            <option value="Parts">Parts Only</option>
                         </select>
                     </div>
 
@@ -607,11 +607,11 @@
                         <select id="edit_grade" name="grade" required
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
                             <option value="">Select grade</option>
-                            <option value="A">A</option>
-                            <option value="B">B</option>
-                            <option value="C">C</option>
-                            <option value="D">D</option>
-                            <option value="Parts">Parts</option>
+                            <option value="A">A (Grade)</option>
+                            <option value="B">B (Minor Scratches/ Paint Off)</option>
+                            <option value="C">C (Deep Scratches / Paint off)</option>
+                            <option value="D">D (Minor Body damage)</option>
+                            <option value="Parts">Parts Only</option>
                         </select>
                     </div>
 

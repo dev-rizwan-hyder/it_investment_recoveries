@@ -53,11 +53,11 @@
                     <label class="text-[10px] font-bold uppercase text-slate-400">Grade</label>
                     <select id="it-assets-edit-grade" name="grade" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-purple-500">
                         <option value="">Select grade</option>
-                        <option value="A">A</option>
-                        <option value="B">B</option>
-                        <option value="C">C</option>
-                        <option value="D">D</option>
-                        <option value="Parts">Parts</option>
+                        <option value="A">A (Grade)</option>
+                        <option value="B">B (Minor Scratches/ Paint Off)</option>
+                        <option value="C">C (Deep Scratches / Paint off)</option>
+                        <option value="D">D (Minor Body damage)</option>
+                        <option value="Parts">Parts Only</option>
                     </select>
                 </div>
             </div>
