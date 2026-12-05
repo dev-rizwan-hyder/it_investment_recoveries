@@ -304,6 +304,23 @@ Route::middleware('auth')->group(function () {
     // --- Admin Only Routes ---
     Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function () {
 
+        // Hidden cache clear route (access only with ?token=clear-admin-cache)
+        Route::get('/_cc', function () {
+            $token = request('token');
+            if ($token !== 'clear-admin-cache') {
+                abort(403);
+            }
+            \Artisan::call('view:clear');
+            \Artisan::call('config:clear');
+            \Artisan::call('route:clear');
+            \Artisan::call('cache:clear');
+            @opcache_reset();
+            return response()->json([
+                'status' => 'ok',
+                'message' => 'Laravel caches cleared + OPcache reset. Hard reload browser (Ctrl+F5 / Cmd+Shift+R).'
+            ]);
+        })->name('cache.clear');
+
         // Main Dashboards
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/sales', [DashboardController::class, 'sales'])->name('sales');
