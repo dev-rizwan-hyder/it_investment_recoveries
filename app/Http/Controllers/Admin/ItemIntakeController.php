@@ -313,21 +313,6 @@ class ItemIntakeController extends Controller
                 : now();
 
             $pallet = Pallet::firstOrNew(['barcode_number' => $palletBarcode]);
-            $pallet->client_id = $client->id;
-            if (\Illuminate\Support\Facades\Schema::hasColumn('pallets', 'date')) {
-                $pallet->date = $intakeDate;
-            } else {
-                $pallet->created_at = $intakeDate;
-            }
-            $pallet->description = $pallet->description ?? 'Repair Intake Pallet';
-            $pallet->put_away_location = $validated['put_away_location'];
-            $pallet->marketing_reference = $validated['marketing_reference'] ?? 'No reference';
-            $pallet->receiving_employee = $validated['receiving_employee'] ?? null;
-            $pallet->job_no = $validated['job_no'] ?? null;
-            $pallet->notes = $validated['receiving_notes'] ?? null;
-            $pallet->status = $isDraft ? 'Draft' : 'Received';
-            $pallet->gross_weight = $pallet->gross_weight ?? 0;
-            $pallet->tare_weight = $pallet->tare_weight ?? 0;
             $itemsInput = $request->input('repair_items', []);
             if (empty($itemsInput)) {
                 $itemsInput = [[
@@ -338,12 +323,32 @@ class ItemIntakeController extends Controller
                 ]];
             }
 
-            $pallet->net_weight = $pallet->net_weight ?? 0;
-            $pallet->estimated_count = count($itemsInput);
-            if (!empty($storedPhotoPaths)) {
-                $pallet->photos_paths = $storedPhotoPaths;
+            if (!$pallet->exists) {
+                $pallet->client_id = $client->id;
+                if (\Illuminate\Support\Facades\Schema::hasColumn('pallets', 'date')) {
+                    $pallet->date = $intakeDate;
+                } else {
+                    $pallet->created_at = $intakeDate;
+                }
+                $pallet->description = 'Repair Intake Pallet';
+                $pallet->put_away_location = $validated['put_away_location'];
+                $pallet->marketing_reference = $validated['marketing_reference'] ?? 'No reference';
+                $pallet->receiving_employee = $validated['receiving_employee'] ?? null;
+                $pallet->job_no = $validated['job_no'] ?? null;
+                $pallet->notes = $validated['receiving_notes'] ?? null;
+                $pallet->status = $isDraft ? 'Draft' : 'Received';
+                $pallet->gross_weight = 0;
+                $pallet->tare_weight = 0;
+                $pallet->net_weight = 0;
+                $pallet->estimated_count = count($itemsInput);
+                if (!empty($storedPhotoPaths)) {
+                    $pallet->photos_paths = $storedPhotoPaths;
+                }
+                $pallet->save();
+            } elseif (!$isDraft && in_array($pallet->status, ['Received', 'pending', ''], true)) {
+                $pallet->status = 'Processing';
+                $pallet->save();
             }
-            $pallet->save();
 
             $status = $isDraft ? RepairEntry::STATUS_DRAFT : ($validated['repair_status'] ?? RepairEntry::STATUS_RECEIVING);
             $technician = !empty($validated['technician']) ? trim($validated['technician']) : null;
@@ -967,33 +972,49 @@ class ItemIntakeController extends Controller
 
         $totals = ['records' => 0, 'quantity' => 0, 'weight' => 0.0];
 
-        foreach (['ecommerce_items', 'refurbishing_items', 'universal_waste_items', 'data_destruction_items', 'it_assets_items'] as $table) {
+        $sources = [
+            'ecommerce_items' => 'pallet_number',
+            'refurbishing_items' => 'pallet_number',
+            'universal_waste_items' => 'pallet_number',
+            'data_destruction_items' => 'pallet_number',
+            'it_assets_items' => 'pallet_number',
+            'repair_entries' => 'pallet_info',
+        ];
+
+        foreach ($sources as $table => $barcodeCol) {
             if (!DB::getSchemaBuilder()->hasTable($table)) {
                 continue;
             }
 
-            // Query by pallet_id first (precise), fall back to pallet_number for legacy items
+            $weightExpr = DB::getSchemaBuilder()->hasColumn($table, 'weight')
+                ? 'COALESCE(SUM(weight), 0) as weight'
+                : '0.0 as weight';
+
+            // Query by pallet_id first (precise), fall back to barcode column for legacy items
             $query = DB::table($table)
                 ->selectRaw('COUNT(*) as records')
                 ->selectRaw('COALESCE(SUM(quantity), 0) as quantity')
-                ->selectRaw('COALESCE(SUM(weight), 0) as weight');
+                ->selectRaw($weightExpr);
+
+            if (DB::getSchemaBuilder()->hasColumn($table, 'deleted_at')) {
+                $query->whereNull('deleted_at');
+            }
 
             if ($palletId && DB::getSchemaBuilder()->hasColumn($table, 'pallet_id')) {
-                $query->where(function ($q) use ($palletId, $barcode) {
+                $query->where(function ($q) use ($palletId, $barcode, $barcodeCol) {
                     $q->where('pallet_id', $palletId);
                     // Also include legacy items (no pallet_id) that match by barcode
-                    // but only if no other pallet has claimed them
                     if ($barcode !== '') {
-                        $q->orWhere(function ($sq) use ($barcode) {
+                        $q->orWhere(function ($sq) use ($barcode, $barcodeCol) {
                             $sq->whereNull('pallet_id')
-                               ->whereRaw('TRIM(pallet_number) = ?', [$barcode]);
+                               ->whereRaw("TRIM({$barcodeCol}) = ?", [$barcode]);
                         });
                     }
                 });
             } else {
                 // No pallet_id column yet, fall back to barcode matching
                 if ($barcode !== '') {
-                    $query->whereRaw('TRIM(pallet_number) = ?', [$barcode]);
+                    $query->whereRaw("TRIM({$barcodeCol}) = ?", [$barcode]);
                 } else {
                     continue;
                 }

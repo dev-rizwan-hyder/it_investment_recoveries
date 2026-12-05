@@ -2,27 +2,57 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    private function indexExists(string $table, string $indexName): bool
+    {
+        if (DB::getDriverName() !== 'mysql') {
+            return false;
+        }
+
+        return !empty(DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]));
+    }
+
     /**
      * Run the migrations.
      */
     public function up(): void
     {
-        Schema::table('refurbishing_items', function (Blueprint $table) {
-            $table->index('status', 'idx_ref_items_status');
-            $table->index('pallet_number', 'idx_ref_items_pallet_number');
-            $table->index('category', 'idx_ref_items_category');
-            $table->index('barcode', 'idx_ref_items_barcode');
-            $table->index('name', 'idx_ref_items_name');
-            $table->index('brand', 'idx_ref_items_brand');
-            $table->index('model', 'idx_ref_items_model');
-            $table->index('created_at', 'idx_ref_items_created_at');
-            $table->index('pallet_id', 'idx_ref_items_pallet_id');
-            $table->index(['status', 'created_at'], 'idx_ref_items_status_created_at');
-        });
+        $tableName = 'refurbishing_items';
+        $singleIndexes = [
+            'status' => ['name' => 'idx_ref_items_status', 'prefix' => 191],
+            'pallet_number' => ['name' => 'idx_ref_items_pallet_number', 'prefix' => 191],
+            'category' => ['name' => 'idx_ref_items_category', 'prefix' => 191],
+            'barcode' => ['name' => 'idx_ref_items_barcode', 'prefix' => 191],
+            'name' => ['name' => 'idx_ref_items_name', 'prefix' => 191],
+            'brand' => ['name' => 'idx_ref_items_brand', 'prefix' => 191],
+            'model' => ['name' => 'idx_ref_items_model', 'prefix' => 191],
+            'created_at' => ['name' => 'idx_ref_items_created_at', 'prefix' => null],
+            'pallet_id' => ['name' => 'idx_ref_items_pallet_id', 'prefix' => null],
+        ];
+
+        foreach ($singleIndexes as $column => $meta) {
+            $indexName = $meta['name'];
+            $prefix = $meta['prefix'];
+            if (!$this->indexExists($tableName, $indexName)) {
+                if ($prefix !== null && DB::getDriverName() === 'mysql') {
+                    DB::statement("ALTER TABLE `{$tableName}` ADD INDEX `{$indexName}` (`{$column}`({$prefix}))");
+                } else {
+                    Schema::table($tableName, function (Blueprint $table) use ($column, $indexName) {
+                        $table->index($column, $indexName);
+                    });
+                }
+            }
+        }
+
+        if (!$this->indexExists($tableName, 'idx_ref_items_status_created_at')) {
+            Schema::table($tableName, function (Blueprint $table) {
+                $table->index(['status', 'created_at'], 'idx_ref_items_status_created_at');
+            });
+        }
     }
 
     /**

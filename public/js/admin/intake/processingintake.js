@@ -678,19 +678,23 @@ function viewPallet(id) {
                 const netWeight = Math.max(0, grossWeight - tareWeight);
 
                 $("#weightDetails").html(`
-                    <div class="grid grid-cols-2 md:grid-cols-5 bg-slate-50/50 border-b border-slate-100">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 bg-slate-50/50 border-b border-slate-100">
                         ${renderMetricCell("Total Items", pallet.estimated_count || 0)}
                         ${renderMetricCell("Remain Items", breakdown.remaining_quantity)}
-                        ${renderMetricCell("Nist / Destruction Items", breakdown.transferred_quantity)}
-                        ${renderMetricCell("IT Assets Items", breakdown.reuse_quantity)}
-                        ${renderMetricCell("E-waste Recycling Items", breakdown.scrap_quantity)}
+                        ${renderMetricCell("Refurb/E-commerce Items", breakdown.refurb_quantity)}
+                        ${renderMetricCell("Nist / Destruction Items", breakdown.nist_quantity)}
+                        ${renderMetricCell("IT Assets Items", breakdown.it_assets_quantity)}
+                        ${renderMetricCell("Repair Items", breakdown.repair_quantity)}
+                        ${renderMetricCell("E-waste Recycling Items", breakdown.ewaste_quantity)}
                     </div>
-                    <div class="grid grid-cols-2 md:grid-cols-5 bg-white border-b border-slate-100">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 bg-white border-b border-slate-100">
                         ${renderMetricCell("Total Weight", numberFormat(breakdown.total_weight, 2) + " lbs")}
                         ${renderMetricCell("Remain Weight", numberFormat(breakdown.remaining_weight, 2) + " lbs")}
-                        ${renderMetricCell("Nist / Destruction Weight", numberFormat(breakdown.transferred_weight, 2) + " lbs")}
-                        ${renderMetricCell("IT Assets Weight", numberFormat(breakdown.reuse_weight, 2) + " lbs")}
-                        ${renderMetricCell("E-waste Recycling Weight", numberFormat(breakdown.scrap_weight, 2) + " lbs")}
+                        ${renderMetricCell("Refurb/E-commerce Weight", numberFormat(breakdown.refurb_weight, 2) + " lbs")}
+                        ${renderMetricCell("Nist / Destruction Weight", numberFormat(breakdown.nist_weight, 2) + " lbs")}
+                        ${renderMetricCell("IT Assets Weight", numberFormat(breakdown.it_assets_weight, 2) + " lbs")}
+                        ${renderMetricCell("Repair Weight", numberFormat(breakdown.repair_weight, 2) + " lbs")}
+                        ${renderMetricCell("E-waste Recycling Weight", numberFormat(breakdown.ewaste_weight, 2) + " lbs")}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 bg-slate-50/30 p-2">
                         <div class="p-3 text-center">
@@ -1261,9 +1265,9 @@ function generateLabelTemplate(pallet) {
                 ${renderLabelRow("Company", client.company)}
                 ${renderLabelRow("Phone", client.phone)}
                 ${renderLabelRow("Total / Remain Qty", `${numberFormat(totals.total_quantity)} / ${numberFormat(totals.remaining_quantity)}`)}
-                ${renderLabelRow("Tr / Re / Sc Qty", `${numberFormat(totals.transferred_quantity)} / ${numberFormat(totals.reuse_quantity)} / ${numberFormat(totals.scrap_quantity)}`)}
+                ${renderLabelRow("Ref / Nist / IT / Rep / Ew Qty", `${numberFormat(totals.refurb_quantity)} / ${numberFormat(totals.nist_quantity)} / ${numberFormat(totals.it_assets_quantity)} / ${numberFormat(totals.repair_quantity)} / ${numberFormat(totals.ewaste_quantity)}`)}
                 ${renderLabelRow("Total / Remain Wt", `${numberFormat(totals.total_weight, 1)} / ${numberFormat(totals.remaining_weight, 1)} lbs`)}
-                ${renderLabelRow("Tr / Re / Sc Wt", `${numberFormat(totals.transferred_weight, 1)} / ${numberFormat(totals.reuse_weight, 1)} / ${numberFormat(totals.scrap_weight, 1)} lbs`)}
+                ${renderLabelRow("Ref / Nist / IT / Rep / Ew Wt", `${numberFormat(totals.refurb_weight, 1)} / ${numberFormat(totals.nist_weight, 1)} / ${numberFormat(totals.it_assets_weight, 1)} / ${numberFormat(totals.repair_weight, 1)} / ${numberFormat(totals.ewaste_weight, 1)} lbs`)}
                 ${notes ? renderLabelRow("Notes", notes) : ""}
             </div>
             <div class="label-checks">
@@ -1338,18 +1342,18 @@ function generateReceiptTemplate(pallet) {
                             <td colspan="2">Totals</td>
                             <td>${numberFormat(totals.total_quantity)}</td>
                             <td>${numberFormat(totals.remaining_quantity)}</td>
-                            <td>0</td>
-                            <td>${numberFormat(totals.transferred_quantity)}</td>
-                            <td>${numberFormat(totals.reuse_quantity)}</td>
-                            <td>0</td>
-                            <td>${numberFormat(totals.scrap_quantity)}</td>
+                            <td>${numberFormat(totals.refurb_quantity)}</td>
+                            <td>${numberFormat(totals.nist_quantity)}</td>
+                            <td>${numberFormat(totals.it_assets_quantity)}</td>
+                            <td>${numberFormat(totals.repair_quantity)}</td>
+                            <td>${numberFormat(totals.ewaste_quantity)}</td>
                             <td>${numberFormat(totals.total_weight, 2)} lbs</td>
                             <td>${numberFormat(totals.remaining_weight, 2)} lbs</td>
-                            <td>0 lbs</td>
-                            <td>${numberFormat(totals.transferred_weight, 2)} lbs</td>
-                            <td>${numberFormat(totals.reuse_weight, 2)} lbs</td>
-                            <td>0 lbs</td>
-                            <td>${numberFormat(totals.scrap_weight, 2)} lbs</td>
+                            <td>${numberFormat(totals.refurb_weight, 2)} lbs</td>
+                            <td>${numberFormat(totals.nist_weight, 2)} lbs</td>
+                            <td>${numberFormat(totals.it_assets_weight, 2)} lbs</td>
+                            <td>${numberFormat(totals.repair_weight, 2)} lbs</td>
+                            <td>${numberFormat(totals.ewaste_weight, 2)} lbs</td>
                             <td>${numberFormat(totals.remaining_quantity)} items</td>
                         </tr>
                     </tfoot>
@@ -1835,40 +1839,56 @@ function getProcessingBreakdown(row) {
     const incoming = row?.intake_breakdown || {};
     const totalQuantity = toNumber(incoming.total_quantity ?? row?.estimated_count);
     const hasIncomingBreakdown = row?.intake_breakdown && Object.keys(row.intake_breakdown).length > 0;
+    const refurbQuantity = Math.max(0, toNumber(incoming.refurb_quantity ?? 0));
+    const nistQuantity = Math.max(0, toNumber(incoming.nist_quantity ?? 0));
+    const itAssetsQuantity = Math.max(0, toNumber(incoming.it_assets_quantity ?? 0));
+    const repairQuantity = Math.max(0, toNumber(incoming.repair_quantity ?? 0));
     const reuseQuantity = toNumber(incoming.reuse_quantity ?? 0);
     const processingScrapQuantity = hasIncomingBreakdown ? 0 : toNumber(row?.reuse_quantity);
-    const scrapQuantity = toNumber(incoming.scrap_quantity ?? 0);
+    const scrapQuantity = toNumber(incoming.scrap_quantity ?? processingScrapQuantity);
+    const ewasteQuantity = Math.max(0, toNumber(incoming.ewaste_quantity ?? scrapQuantity));
     const totalWeight = toNumber(incoming.total_weight ?? getPalletTotalWeight(row));
+    const refurbWeight = Math.max(0, toNumber(incoming.refurb_weight ?? 0));
+    const nistWeight = Math.max(0, toNumber(incoming.nist_weight ?? 0));
+    const itAssetsWeight = Math.max(0, toNumber(incoming.it_assets_weight ?? 0));
+    const repairWeight = Math.max(0, toNumber(incoming.repair_weight ?? 0));
     const reuseWeight = toNumber(incoming.reuse_weight ?? 0);
     const processingScrapWeight = hasIncomingBreakdown ? 0 : toNumber(row?.reuse_weight);
-    const scrapWeight = toNumber(incoming.scrap_weight ?? 0);
+    const scrapWeight = toNumber(incoming.scrap_weight ?? processingScrapWeight);
+    const ewasteWeight = Math.max(0, toNumber(incoming.ewaste_weight ?? scrapWeight));
+    const assignedQtySum = refurbQuantity + nistQuantity + itAssetsQuantity + repairQuantity + ewasteQuantity;
+    const assignedWeightSum = refurbWeight + nistWeight + itAssetsWeight + repairWeight + ewasteWeight;
     const remainingQuantity = Math.max(
         0,
-        toNumber(incoming.remaining_quantity ?? row?.remaining_quantity ?? (totalQuantity - processingScrapQuantity - reuseQuantity - scrapQuantity)),
+        toNumber(incoming.remaining_quantity ?? row?.remaining_quantity ?? (totalQuantity - assignedQtySum)),
     );
     const remainingWeight = Math.max(
         0,
-        toNumber(incoming.remaining_weight ?? row?.remaining_weight ?? (totalWeight - processingScrapWeight - reuseWeight - scrapWeight)),
+        toNumber(incoming.remaining_weight ?? row?.remaining_weight ?? (totalWeight - assignedWeightSum)),
     );
-    const transferredQuantity = Math.max(
-        0,
-        toNumber(incoming.transferred_quantity ?? row?.transferred_quantity ?? (totalQuantity - remainingQuantity - reuseQuantity - scrapQuantity)),
-    );
-    const transferredWeight = Math.max(
-        0,
-        toNumber(incoming.transferred_weight ?? row?.transferred_weight ?? (totalWeight - remainingWeight - reuseWeight - scrapWeight)),
-    );
+    const transferredQuantity = Math.max(0, toNumber(incoming.transferred_quantity ?? nistQuantity));
+    const transferredWeight = Math.max(0, toNumber(incoming.transferred_weight ?? nistWeight));
 
     return {
         records: toNumber(incoming.records ?? 0),
         intake_records: toNumber(incoming.intake_records ?? incoming.records ?? 0),
         total_quantity: Math.max(0, totalQuantity),
         remaining_quantity: remainingQuantity,
+        refurb_quantity: refurbQuantity,
+        nist_quantity: nistQuantity,
+        it_assets_quantity: itAssetsQuantity,
+        repair_quantity: repairQuantity,
+        ewaste_quantity: ewasteQuantity,
         transferred_quantity: transferredQuantity,
         reuse_quantity: Math.max(0, reuseQuantity),
         scrap_quantity: Math.max(0, scrapQuantity),
         total_weight: Math.max(0, totalWeight),
         remaining_weight: remainingWeight,
+        refurb_weight: refurbWeight,
+        nist_weight: nistWeight,
+        it_assets_weight: itAssetsWeight,
+        repair_weight: repairWeight,
+        ewaste_weight: ewasteWeight,
         transferred_weight: transferredWeight,
         reuse_weight: Math.max(0, reuseWeight),
         scrap_weight: Math.max(0, scrapWeight),
@@ -1929,6 +1949,11 @@ function calculatePalletTotals(pallets) {
         intake_records: 0,
         total_quantity: 0,
         remaining_quantity: 0,
+        refurb_quantity: 0,
+        nist_quantity: 0,
+        it_assets_quantity: 0,
+        repair_quantity: 0,
+        ewaste_quantity: 0,
         transferred_quantity: 0,
         reuse_quantity: 0,
         scrap_quantity: 0,
@@ -1938,6 +1963,11 @@ function calculatePalletTotals(pallets) {
         gross_weight: 0,
         tare_weight: 0,
         remaining_weight: 0,
+        refurb_weight: 0,
+        nist_weight: 0,
+        it_assets_weight: 0,
+        repair_weight: 0,
+        ewaste_weight: 0,
         transferred_weight: 0,
         reuse_weight: 0,
         scrap_weight: 0,
@@ -1950,6 +1980,11 @@ function calculatePalletTotals(pallets) {
         totals.intake_records += breakdown.intake_records;
         totals.total_quantity += breakdown.total_quantity;
         totals.remaining_quantity += breakdown.remaining_quantity;
+        totals.refurb_quantity += breakdown.refurb_quantity;
+        totals.nist_quantity += breakdown.nist_quantity;
+        totals.it_assets_quantity += breakdown.it_assets_quantity;
+        totals.repair_quantity += breakdown.repair_quantity;
+        totals.ewaste_quantity += breakdown.ewaste_quantity;
         totals.transferred_quantity += breakdown.transferred_quantity;
         totals.reuse_quantity += breakdown.reuse_quantity;
         totals.scrap_quantity += breakdown.scrap_quantity;
@@ -1957,6 +1992,11 @@ function calculatePalletTotals(pallets) {
         totals.gross_weight += breakdown.total_weight;
         totals.tare_weight += toNumber(row.tare_weight);
         totals.remaining_weight += breakdown.remaining_weight;
+        totals.refurb_weight += breakdown.refurb_weight;
+        totals.nist_weight += breakdown.nist_weight;
+        totals.it_assets_weight += breakdown.it_assets_weight;
+        totals.repair_weight += breakdown.repair_weight;
+        totals.ewaste_weight += breakdown.ewaste_weight;
         totals.transferred_weight += breakdown.transferred_weight;
         totals.reuse_weight += breakdown.reuse_weight;
         totals.scrap_weight += breakdown.scrap_weight;
@@ -1976,12 +2016,22 @@ function getPalletTotals(pallet, relatedPallets = []) {
         totals.intake_records = toNumber(totals.intake_records ?? totals.records);
         totals.total_quantity = toNumber(totals.total_quantity ?? totals.estimated_count);
         totals.remaining_quantity = toNumber(totals.remaining_quantity ?? totals.net_items);
-        totals.transferred_quantity = toNumber(totals.transferred_quantity);
+        totals.refurb_quantity = toNumber(totals.refurb_quantity);
+        totals.nist_quantity = toNumber(totals.nist_quantity);
+        totals.it_assets_quantity = toNumber(totals.it_assets_quantity);
+        totals.repair_quantity = toNumber(totals.repair_quantity);
+        totals.ewaste_quantity = toNumber(totals.ewaste_quantity ?? totals.scrap_quantity);
+        totals.transferred_quantity = toNumber(totals.transferred_quantity ?? totals.nist_quantity);
         totals.reuse_quantity = toNumber(totals.reuse_quantity);
         totals.scrap_quantity = toNumber(totals.scrap_quantity);
         totals.total_weight = toNumber(totals.total_weight ?? totals.gross_weight);
         totals.remaining_weight = toNumber(totals.remaining_weight ?? totals.net_weight);
-        totals.transferred_weight = toNumber(totals.transferred_weight);
+        totals.refurb_weight = toNumber(totals.refurb_weight);
+        totals.nist_weight = toNumber(totals.nist_weight);
+        totals.it_assets_weight = toNumber(totals.it_assets_weight);
+        totals.repair_weight = toNumber(totals.repair_weight);
+        totals.ewaste_weight = toNumber(totals.ewaste_weight ?? totals.scrap_weight);
+        totals.transferred_weight = toNumber(totals.transferred_weight ?? totals.nist_weight);
         totals.reuse_weight = toNumber(totals.reuse_weight);
         totals.scrap_weight = toNumber(totals.scrap_weight);
         totals.estimated_count = totals.total_quantity;
@@ -2038,11 +2088,11 @@ function renderQuantityBreakdown(breakdown) {
         <div class="mx-auto w-full min-w-[140px] max-w-[185px] rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">
             ${renderBreakdownLine("Total Qty", numberFormat(breakdown.total_quantity), "text-slate-900")}
             ${renderBreakdownLine("Remain Qty", numberFormat(breakdown.remaining_quantity), "text-emerald-700")}
-            ${renderBreakdownLine("Refurb/E-commerce Qty", "0", "text-purple-600")}
-            ${renderBreakdownLine("Nist / Destruction Qty", numberFormat(breakdown.transferred_quantity), "text-blue-600")}
-            ${renderBreakdownLine("IT Assets Qty", numberFormat(breakdown.reuse_quantity), "text-orange-600")}
-            ${renderBreakdownLine("Repair Qty", "0", "text-rose-600")}
-            ${renderBreakdownLine("E-waste Recycling Qty", numberFormat(breakdown.scrap_quantity), "text-amber-700")}
+            ${renderBreakdownLine("Refurb/E-commerce Qty", numberFormat(breakdown.refurb_quantity), "text-purple-600")}
+            ${renderBreakdownLine("Nist / Destruction Qty", numberFormat(breakdown.nist_quantity), "text-blue-600")}
+            ${renderBreakdownLine("IT Assets Qty", numberFormat(breakdown.it_assets_quantity), "text-orange-600")}
+            ${renderBreakdownLine("Repair Qty", numberFormat(breakdown.repair_quantity), "text-rose-600")}
+            ${renderBreakdownLine("E-waste Recycling Qty", numberFormat(breakdown.ewaste_quantity), "text-amber-700")}
         </div>
     `;
 }
@@ -2052,11 +2102,11 @@ function renderWeightBreakdown(breakdown) {
         <div class="mx-auto w-full min-w-[150px] max-w-[195px] rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">
             ${renderBreakdownLine("Total Wt", `${numberFormat(breakdown.total_weight, 1)} lbs`, "text-slate-900")}
             ${renderBreakdownLine("Remain Wt", `${numberFormat(breakdown.remaining_weight, 1)} lbs`, "text-emerald-700")}
-            ${renderBreakdownLine("Refurb/E-commerce Wt", "0 lbs", "text-purple-600")}
-            ${renderBreakdownLine("Nist / Destruction Wt", `${numberFormat(breakdown.transferred_weight, 1)} lbs`, "text-blue-600")}
-            ${renderBreakdownLine("IT Assets Wt", `${numberFormat(breakdown.reuse_weight, 1)} lbs`, "text-orange-600")}
-            ${renderBreakdownLine("Repair Wt", "0 lbs", "text-rose-600")}
-            ${renderBreakdownLine("E-waste Recycling Wt", `${numberFormat(breakdown.scrap_weight, 1)} lbs`, "text-amber-700")}
+            ${renderBreakdownLine("Refurb/E-commerce Wt", `${numberFormat(breakdown.refurb_weight, 1)} lbs`, "text-purple-600")}
+            ${renderBreakdownLine("Nist / Destruction Wt", `${numberFormat(breakdown.nist_weight, 1)} lbs`, "text-blue-600")}
+            ${renderBreakdownLine("IT Assets Wt", `${numberFormat(breakdown.it_assets_weight, 1)} lbs`, "text-orange-600")}
+            ${renderBreakdownLine("Repair Wt", `${numberFormat(breakdown.repair_weight, 1)} lbs`, "text-rose-600")}
+            ${renderBreakdownLine("E-waste Recycling Wt", `${numberFormat(breakdown.ewaste_weight, 1)} lbs`, "text-amber-700")}
         </div>
     `;
 }
@@ -2221,18 +2271,18 @@ function renderReceiptItemRow(item, index) {
             </td>
             <td>${numberFormat(breakdown.total_quantity)}</td>
             <td>${numberFormat(breakdown.remaining_quantity)}</td>
-            <td>0</td>
-            <td>${numberFormat(breakdown.transferred_quantity)}</td>
-            <td>${numberFormat(breakdown.reuse_quantity)}</td>
-            <td>0</td>
-            <td>${numberFormat(breakdown.scrap_quantity)}</td>
+            <td>${numberFormat(breakdown.refurb_quantity)}</td>
+            <td>${numberFormat(breakdown.nist_quantity)}</td>
+            <td>${numberFormat(breakdown.it_assets_quantity)}</td>
+            <td>${numberFormat(breakdown.repair_quantity)}</td>
+            <td>${numberFormat(breakdown.ewaste_quantity)}</td>
             <td>${numberFormat(breakdown.total_weight, 2)} lbs</td>
             <td>${numberFormat(breakdown.remaining_weight, 2)} lbs</td>
-            <td>0 lbs</td>
-            <td>${numberFormat(breakdown.transferred_weight, 2)} lbs</td>
-            <td>${numberFormat(breakdown.reuse_weight, 2)} lbs</td>
-            <td>0 lbs</td>
-            <td>${numberFormat(breakdown.scrap_weight, 2)} lbs</td>
+            <td>${numberFormat(breakdown.refurb_weight, 2)} lbs</td>
+            <td>${numberFormat(breakdown.nist_weight, 2)} lbs</td>
+            <td>${numberFormat(breakdown.it_assets_weight, 2)} lbs</td>
+            <td>${numberFormat(breakdown.repair_weight, 2)} lbs</td>
+            <td>${numberFormat(breakdown.ewaste_weight, 2)} lbs</td>
             <td>${escapeHtml(item.put_away_location || "N/A")}</td>
         </tr>
     `;

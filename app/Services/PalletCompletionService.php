@@ -11,11 +11,12 @@ use Illuminate\Support\Facades\Mail;
 class PalletCompletionService
 {
     private static array $knownTables = [
-        'ecommerce_items' => true,
-        'refurbishing_items' => true,
-        'universal_waste_items' => true,
-        'data_destruction_items' => true,
-        'it_assets_items' => true,
+        'ecommerce_items' => 'pallet_number',
+        'refurbishing_items' => 'pallet_number',
+        'universal_waste_items' => 'pallet_number',
+        'data_destruction_items' => 'pallet_number',
+        'it_assets_items' => 'pallet_number',
+        'repair_entries' => 'pallet_info',
     ];
 
     public function syncForPallet(?string $palletNumber): bool
@@ -91,7 +92,7 @@ class PalletCompletionService
         $intakeScrapQuantity = 0;
         $intakeScrapWeight = 0.0;
 
-        foreach (array_keys(self::$knownTables) as $table) {
+        foreach (self::$knownTables as $table => $barcodeCol) {
             if (!DB::getSchemaBuilder()->hasTable($table)) {
                 continue;
             }
@@ -106,34 +107,42 @@ class PalletCompletionService
                 });
             }
 
-            $query->where(function ($q) use ($pallet, $barcode) {
+            $hasPalletId = DB::getSchemaBuilder()->hasColumn($table, 'pallet_id');
+
+            $query->where(function ($q) use ($pallet, $barcode, $barcodeCol, $hasPalletId) {
                     $hasCondition = false;
-                    if ($pallet->exists && $pallet->id) {
+                    if ($hasPalletId && $pallet->exists && $pallet->id) {
                         $q->where('pallet_id', $pallet->id);
                         $hasCondition = true;
                     }
                     if ($barcode !== '') {
                         if ($hasCondition) {
-                            $q->orWhere(function ($sub) use ($barcode) {
+                            $q->orWhere(function ($sub) use ($barcode, $barcodeCol) {
                                 $sub->whereNull('pallet_id')
-                                    ->whereNotNull('pallet_number')
-                                    ->whereRaw('TRIM(pallet_number) = ?', [$barcode]);
+                                    ->whereNotNull($barcodeCol)
+                                    ->whereRaw("TRIM({$barcodeCol}) = ?", [$barcode]);
                             });
                         } else {
-                            $q->whereNotNull('pallet_number')
-                              ->whereRaw('TRIM(pallet_number) = ?', [$barcode]);
+                            $q->whereNotNull($barcodeCol)
+                              ->whereRaw("TRIM({$barcodeCol}) = ?", [$barcode]);
                         }
                     }
                 });
 
-            $row = $query->selectRaw('
+            $weightExpr = DB::getSchemaBuilder()->hasColumn($table, 'weight') ? 'COALESCE(SUM(weight), 0)' : '0.0';
+            $reuseQtyExpr = DB::getSchemaBuilder()->hasColumn($table, 'reuse_quantity') ? 'COALESCE(SUM(reuse_quantity), 0)' : '0';
+            $scrapQtyExpr = DB::getSchemaBuilder()->hasColumn($table, 'scrap_quantity') ? 'COALESCE(SUM(scrap_quantity), 0)' : '0';
+            $reuseWeightExpr = DB::getSchemaBuilder()->hasColumn($table, 'reuse_weight') ? 'COALESCE(SUM(reuse_weight), 0)' : '0.0';
+            $scrapWeightExpr = DB::getSchemaBuilder()->hasColumn($table, 'scrap_weight') ? 'COALESCE(SUM(scrap_weight), 0)' : '0.0';
+
+            $row = $query->selectRaw("
                 COALESCE(SUM(quantity), 0) as total_quantity,
-                COALESCE(SUM(reuse_quantity), 0) as reuse_quantity,
-                COALESCE(SUM(scrap_quantity), 0) as scrap_quantity,
-                COALESCE(SUM(weight), 0) as total_weight,
-                COALESCE(SUM(reuse_weight), 0) as reuse_weight,
-                COALESCE(SUM(scrap_weight), 0) as scrap_weight
-            ')->first();
+                {$reuseQtyExpr} as reuse_quantity,
+                {$scrapQtyExpr} as scrap_quantity,
+                {$weightExpr} as total_weight,
+                {$reuseWeightExpr} as reuse_weight,
+                {$scrapWeightExpr} as scrap_weight
+            ")->first();
 
             if ($row) {
                 $assignedQuantity += (int) $row->total_quantity;
@@ -150,18 +159,12 @@ class PalletCompletionService
         $totalReuseWeight = $intakeReuseWeight;
         $totalScrapWeight = $intakeScrapWeight + $processingScrapWeight;
 
-        $isQtyComplete = ($totalQuantity > 0) && (($totalReuseQuantity + $totalScrapQuantity) >= $totalQuantity);
-        $isWeightComplete = ($totalWeight > 0) && (round($totalReuseWeight + $totalScrapWeight, 2) >= round($totalWeight, 2));
+        $availableQuantity = max(0, $totalQuantity - $processingScrapQuantity - $assignedQuantity);
+        $availableWeight = max(0.0, $totalWeight - $processingScrapWeight - $assignedWeight);
 
-        if ($totalQuantity > 0 && $totalWeight > 0) {
-            $shouldBeCompleted = $isQtyComplete && $isWeightComplete;
-        } elseif ($totalQuantity > 0) {
-            $shouldBeCompleted = $isQtyComplete;
-        } elseif ($totalWeight > 0) {
-            $shouldBeCompleted = $isWeightComplete;
-        } else {
-            $shouldBeCompleted = false;
-        }
+        $shouldBeCompleted = ($totalQuantity > 0)
+            ? ($availableQuantity <= 0)
+            : ($totalWeight > 0 && round($availableWeight, 2) <= 0);
 
         $oldStatus = $pallet->status;
         $targetStatus = $oldStatus ?: 'Received';

@@ -45,20 +45,22 @@ class ProcessingIntakeController extends Controller
         $assignedQty = 0;
         $assignedWeight = 0;
         $sources = [
-            'ecommerce_items',
-            'refurbishing_items',
-            'universal_waste_items',
-            'data_destruction_items',
-            'it_assets_items',
+            'ecommerce_items' => 'pallet_number',
+            'refurbishing_items' => 'pallet_number',
+            'universal_waste_items' => 'pallet_number',
+            'data_destruction_items' => 'pallet_number',
+            'it_assets_items' => 'pallet_number',
+            'repair_entries' => 'pallet_info',
         ];
 
-        foreach ($sources as $table) {
+        foreach ($sources as $table => $barcodeCol) {
             if ($this->hasTable($table)) {
+                $weightExpr = $this->hasColumn($table, 'weight') ? 'COALESCE(SUM(weight), 0)' : '0';
                 $res = DB::table($table)
                     ->whereNull('deleted_at')
-                    ->whereNotNull('pallet_number')
-                    ->where('pallet_number', '!=', '')
-                    ->selectRaw('COALESCE(SUM(quantity), 0) as qty, COALESCE(SUM(weight), 0) as wght')
+                    ->whereNotNull($barcodeCol)
+                    ->where($barcodeCol, '!=', '')
+                    ->selectRaw("COALESCE(SUM(quantity), 0) as qty, {$weightExpr} as wght")
                     ->first();
                 $assignedQty += (int) ($res->qty ?? 0);
                 $assignedWeight += (float) ($res->wght ?? 0);
@@ -542,6 +544,97 @@ class ProcessingIntakeController extends Controller
         return max(0.0, (float) ($pallet->reuse_weight ?? 0));
     }
 
+    private function intakeSources(): array
+    {
+        return [
+            ['table' => 'ecommerce_items', 'label' => 'Refurb/E-commerce', 'metric' => 'refurb', 'barcode_col' => 'pallet_number'],
+            ['table' => 'refurbishing_items', 'label' => 'Refurb/E-commerce', 'metric' => 'refurb', 'barcode_col' => 'pallet_number'],
+            ['table' => 'data_destruction_items', 'label' => 'Nist / Destruction', 'metric' => 'nist', 'barcode_col' => 'pallet_number'],
+            ['table' => 'it_assets_items', 'label' => 'IT Assets', 'metric' => 'it_assets', 'barcode_col' => 'pallet_number'],
+            ['table' => 'repair_entries', 'label' => 'Repair', 'metric' => 'repair', 'barcode_col' => 'pallet_info'],
+            ['table' => 'universal_waste_items', 'label' => 'E-waste Recycling', 'metric' => 'ewaste', 'barcode_col' => 'pallet_number'],
+        ];
+    }
+
+    private function applyIntakeAggregateSelects($query, string $table)
+    {
+        $weightExpr = $this->hasColumn($table, 'weight') ? 'COALESCE(SUM(weight), 0)' : '0.0';
+        $reuseQtyExpr = $this->hasColumn($table, 'reuse_quantity') ? 'COALESCE(SUM(reuse_quantity), 0)' : '0';
+        $scrapQtyExpr = $this->hasColumn($table, 'scrap_quantity') ? 'COALESCE(SUM(scrap_quantity), 0)' : '0';
+        $reuseWeightExpr = $this->hasColumn($table, 'reuse_weight') ? 'COALESCE(SUM(reuse_weight), 0)' : '0.0';
+        $scrapWeightExpr = $this->hasColumn($table, 'scrap_weight') ? 'COALESCE(SUM(scrap_weight), 0)' : '0.0';
+
+        return $query
+            ->selectRaw('COUNT(*) as records')
+            ->selectRaw('COALESCE(SUM(quantity), 0) as total_quantity')
+            ->selectRaw("{$reuseQtyExpr} as reuse_quantity")
+            ->selectRaw("{$scrapQtyExpr} as scrap_quantity")
+            ->selectRaw("{$weightExpr} as total_weight")
+            ->selectRaw("{$reuseWeightExpr} as reuse_weight")
+            ->selectRaw("{$scrapWeightExpr} as scrap_weight");
+    }
+
+    private function buildSourceBreakdown(object $row, array $source, string $labelSuffix = ''): array
+    {
+        $qty = max(0, (int) ($row->total_quantity ?? 0));
+        $weight = max(0.0, (float) ($row->total_weight ?? 0));
+        $metric = $source['metric'];
+
+        return $this->normalizeProcessingBreakdown([
+            'records' => (int) ($row->records ?? 0),
+            'total_quantity' => $qty,
+            'refurb_quantity' => $metric === 'refurb' ? $qty : 0,
+            'nist_quantity' => $metric === 'nist' ? $qty : 0,
+            'it_assets_quantity' => $metric === 'it_assets' ? $qty : 0,
+            'repair_quantity' => $metric === 'repair' ? $qty : 0,
+            'ewaste_quantity' => $metric === 'ewaste' ? $qty : 0,
+            'transferred_quantity' => $metric === 'nist' ? $qty : 0,
+            'reuse_quantity' => (int) ($row->reuse_quantity ?? 0),
+            'scrap_quantity' => (int) ($row->scrap_quantity ?? 0),
+            'total_weight' => $weight,
+            'refurb_weight' => $metric === 'refurb' ? $weight : 0.0,
+            'nist_weight' => $metric === 'nist' ? $weight : 0.0,
+            'it_assets_weight' => $metric === 'it_assets' ? $weight : 0.0,
+            'repair_weight' => $metric === 'repair' ? $weight : 0.0,
+            'ewaste_weight' => $metric === 'ewaste' ? $weight : 0.0,
+            'transferred_weight' => $metric === 'nist' ? $weight : 0.0,
+            'reuse_weight' => (float) ($row->reuse_weight ?? 0),
+            'scrap_weight' => (float) ($row->scrap_weight ?? 0),
+            'source_label' => $source['label'] . $labelSuffix,
+        ], true);
+    }
+
+    private function mergeAggregateBreakdown(array &$target, array $sourceBreakdown): void
+    {
+        $keys = [
+            'records',
+            'total_quantity',
+            'refurb_quantity',
+            'nist_quantity',
+            'it_assets_quantity',
+            'repair_quantity',
+            'ewaste_quantity',
+            'transferred_quantity',
+            'reuse_quantity',
+            'scrap_quantity',
+            'total_weight',
+            'refurb_weight',
+            'nist_weight',
+            'it_assets_weight',
+            'repair_weight',
+            'ewaste_weight',
+            'transferred_weight',
+            'reuse_weight',
+            'scrap_weight',
+        ];
+
+        foreach ($keys as $key) {
+            $target[$key] += $sourceBreakdown[$key] ?? 0;
+        }
+
+        $target['sources'][] = $sourceBreakdown;
+    }
+
     private function intakeAggregatesForBarcodes(array $barcodes): array
     {
         $barcodes = collect($barcodes)
@@ -556,61 +649,31 @@ class ProcessingIntakeController extends Controller
         }
 
         $aggregates = [];
-        $sources = [
-            ['table' => 'ecommerce_items', 'label' => 'E-commerce'],
-            ['table' => 'refurbishing_items', 'label' => 'Refurbishing'],
-            ['table' => 'universal_waste_items', 'label' => 'Universal Waste'],
-            ['table' => 'data_destruction_items', 'label' => 'Data Destruction'],
-            ['table' => 'it_assets_items', 'label' => 'IT Assets'],
-        ];
 
-        foreach ($sources as $source) {
+        foreach ($this->intakeSources() as $source) {
             $table = $source['table'];
+            $barcodeCol = $source['barcode_col'];
             if (!$this->hasTable($table)) {
                 continue;
             }
 
-            $rows = DB::table($table)
+            $query = DB::table($table)
                 ->whereNull('deleted_at')
-                ->selectRaw('pallet_number as pallet_number')
-                ->selectRaw('COUNT(*) as records')
-                ->selectRaw('COALESCE(SUM(quantity), 0) as total_quantity')
-                ->selectRaw('COALESCE(SUM(reuse_quantity), 0) as reuse_quantity')
-                ->selectRaw('COALESCE(SUM(scrap_quantity), 0) as scrap_quantity')
-                ->selectRaw('COALESCE(SUM(GREATEST(0, quantity - reuse_quantity - scrap_quantity)), 0) as transferred_quantity')
-                ->selectRaw('COALESCE(SUM(weight), 0) as total_weight')
-                ->selectRaw('COALESCE(SUM(reuse_weight), 0) as reuse_weight')
-                ->selectRaw('COALESCE(SUM(scrap_weight), 0) as scrap_weight')
-                ->selectRaw('COALESCE(SUM(GREATEST(0.0, weight - reuse_weight - scrap_weight)), 0) as transferred_weight')
-                ->whereNotNull('pallet_number')
-                ->whereIn('pallet_number', $barcodes)
-                ->groupBy('pallet_number')
-                ->get();
+                ->selectRaw("{$barcodeCol} as pallet_number")
+                ->whereNotNull($barcodeCol)
+                ->whereIn($barcodeCol, $barcodes)
+                ->groupBy($barcodeCol);
+
+            $rows = $this->applyIntakeAggregateSelects($query, $table)->get();
 
             foreach ($rows as $row) {
-                $barcode = (string) $row->pallet_number;
+                $barcode = trim((string) $row->pallet_number);
                 if (!isset($aggregates[$barcode])) {
                     $aggregates[$barcode] = $this->emptyProcessingBreakdown(true);
                 }
 
-                $sourceBreakdown = $this->normalizeProcessingBreakdown([
-                    'records' => (int) $row->records,
-                    'total_quantity' => (int) $row->total_quantity,
-                    'transferred_quantity' => (int) $row->transferred_quantity,
-                    'reuse_quantity' => (int) $row->reuse_quantity,
-                    'scrap_quantity' => (int) $row->scrap_quantity,
-                    'total_weight' => (float) $row->total_weight,
-                    'transferred_weight' => (float) $row->transferred_weight,
-                    'reuse_weight' => (float) $row->reuse_weight,
-                    'scrap_weight' => (float) $row->scrap_weight,
-                    'source_label' => $source['label'],
-                ], true);
-
-                foreach (['records', 'total_quantity', 'transferred_quantity', 'reuse_quantity', 'scrap_quantity', 'total_weight', 'transferred_weight', 'reuse_weight', 'scrap_weight'] as $key) {
-                    $aggregates[$barcode][$key] += $sourceBreakdown[$key];
-                }
-
-                $aggregates[$barcode]['sources'][] = $sourceBreakdown;
+                $sourceBreakdown = $this->buildSourceBreakdown($row, $source);
+                $this->mergeAggregateBreakdown($aggregates[$barcode], $sourceBreakdown);
             }
         }
 
@@ -634,42 +697,27 @@ class ProcessingIntakeController extends Controller
         }
 
         $aggregates = ['by_id' => []];
-        $sources = [
-            ['table' => 'ecommerce_items', 'label' => 'E-commerce'],
-            ['table' => 'refurbishing_items', 'label' => 'Refurbishing'],
-            ['table' => 'universal_waste_items', 'label' => 'Universal Waste'],
-            ['table' => 'data_destruction_items', 'label' => 'Data Destruction'],
-            ['table' => 'it_assets_items', 'label' => 'IT Assets'],
-        ];
-
-        // First, collect barcodes for these pallet IDs (for legacy fallback)
         $pallets = Pallet::whereIn('id', $palletIds)->get(['id', 'barcode_number']);
         $palletBarcodeMap = $pallets->pluck('barcode_number', 'id')->all();
+        $barcodes = array_filter(array_unique(array_map(fn ($bc) => trim((string) $bc), array_values($palletBarcodeMap))));
 
-        foreach ($sources as $source) {
+        foreach ($this->intakeSources() as $source) {
             $table = $source['table'];
+            $barcodeCol = $source['barcode_col'];
             if (!$this->hasTable($table)) {
                 continue;
             }
+
             $hasPalletIdCol = $this->hasColumn($table, 'pallet_id');
             if ($hasPalletIdCol) {
-                // Query items that have pallet_id set (new items)
-                $rows = DB::table($table)
+                $query = DB::table($table)
                     ->whereNull('deleted_at')
                     ->selectRaw('pallet_id')
-                    ->selectRaw('COUNT(*) as records')
-                    ->selectRaw('COALESCE(SUM(quantity), 0) as total_quantity')
-                    ->selectRaw('COALESCE(SUM(reuse_quantity), 0) as reuse_quantity')
-                    ->selectRaw('COALESCE(SUM(scrap_quantity), 0) as scrap_quantity')
-                    ->selectRaw('COALESCE(SUM(GREATEST(0, quantity - reuse_quantity - scrap_quantity)), 0) as transferred_quantity')
-                    ->selectRaw('COALESCE(SUM(weight), 0) as total_weight')
-                    ->selectRaw('COALESCE(SUM(reuse_weight), 0) as reuse_weight')
-                    ->selectRaw('COALESCE(SUM(scrap_weight), 0) as scrap_weight')
-                    ->selectRaw('COALESCE(SUM(GREATEST(0.0, weight - reuse_weight - scrap_weight)), 0) as transferred_weight')
                     ->whereNotNull('pallet_id')
                     ->whereIn('pallet_id', $palletIds)
-                    ->groupBy('pallet_id')
-                    ->get();
+                    ->groupBy('pallet_id');
+
+                $rows = $this->applyIntakeAggregateSelects($query, $table)->get();
 
                 foreach ($rows as $row) {
                     $pid = (int) $row->pallet_id;
@@ -677,110 +725,27 @@ class ProcessingIntakeController extends Controller
                         $aggregates['by_id'][$pid] = $this->emptyProcessingBreakdown(true);
                     }
 
-                    $sourceBreakdown = $this->normalizeProcessingBreakdown([
-                        'records' => (int) $row->records,
-                        'total_quantity' => (int) $row->total_quantity,
-                        'transferred_quantity' => (int) $row->transferred_quantity,
-                        'reuse_quantity' => (int) $row->reuse_quantity,
-                        'scrap_quantity' => (int) $row->scrap_quantity,
-                        'total_weight' => (float) $row->total_weight,
-                        'transferred_weight' => (float) $row->transferred_weight,
-                        'reuse_weight' => (float) $row->reuse_weight,
-                        'scrap_weight' => (float) $row->scrap_weight,
-                        'source_label' => $source['label'],
-                    ], true);
-
-                    foreach (['records', 'total_quantity', 'transferred_quantity', 'reuse_quantity', 'scrap_quantity', 'total_weight', 'transferred_weight', 'reuse_weight', 'scrap_weight'] as $key) {
-                        $aggregates['by_id'][$pid][$key] += $sourceBreakdown[$key];
-                    }
-                    $aggregates['by_id'][$pid]['sources'][] = $sourceBreakdown;
+                    $sourceBreakdown = $this->buildSourceBreakdown($row, $source);
+                    $this->mergeAggregateBreakdown($aggregates['by_id'][$pid], $sourceBreakdown);
                 }
+            }
 
-                // Also pick up legacy items (pallet_id IS NULL) that match barcodes
-                $barcodes = array_filter(array_unique(array_values($palletBarcodeMap)));
-                if (!empty($barcodes)) {
-                    $legacyRows = DB::table($table)
-                        ->whereNull('deleted_at')
-                        ->selectRaw('pallet_number')
-                        ->selectRaw('COUNT(*) as records')
-                        ->selectRaw('COALESCE(SUM(quantity), 0) as total_quantity')
-                        ->selectRaw('COALESCE(SUM(reuse_quantity), 0) as reuse_quantity')
-                        ->selectRaw('COALESCE(SUM(scrap_quantity), 0) as scrap_quantity')
-                        ->selectRaw('COALESCE(SUM(GREATEST(0, quantity - reuse_quantity - scrap_quantity)), 0) as transferred_quantity')
-                        ->selectRaw('COALESCE(SUM(weight), 0) as total_weight')
-                        ->selectRaw('COALESCE(SUM(reuse_weight), 0) as reuse_weight')
-                        ->selectRaw('COALESCE(SUM(scrap_weight), 0) as scrap_weight')
-                        ->selectRaw('COALESCE(SUM(GREATEST(0.0, weight - reuse_weight - scrap_weight)), 0) as transferred_weight')
-                        ->whereNull('pallet_id')
-                        ->whereNotNull('pallet_number')
-                        ->whereIn('pallet_number', $barcodes)
-                        ->groupBy('pallet_number')
-                        ->get();
-
-                    // Assign legacy items to the first pallet with that barcode
-                    foreach ($legacyRows as $row) {
-                        $legacyBarcode = trim((string) $row->pallet_number);
-                        // Find the first pallet ID matching this barcode
-                        $targetPid = null;
-                        foreach ($palletBarcodeMap as $pid => $bc) {
-                            if (trim((string) $bc) === $legacyBarcode) {
-                                $targetPid = $pid;
-                                break;
-                            }
-                        }
-                        if (!$targetPid) {
-                            continue;
-                        }
-
-                        if (!isset($aggregates['by_id'][$targetPid])) {
-                            $aggregates['by_id'][$targetPid] = $this->emptyProcessingBreakdown(true);
-                        }
-
-                        $sourceBreakdown = $this->normalizeProcessingBreakdown([
-                            'records' => (int) $row->records,
-                            'total_quantity' => (int) $row->total_quantity,
-                            'transferred_quantity' => (int) $row->transferred_quantity,
-                            'reuse_quantity' => (int) $row->reuse_quantity,
-                            'scrap_quantity' => (int) $row->scrap_quantity,
-                            'total_weight' => (float) $row->total_weight,
-                            'transferred_weight' => (float) $row->transferred_weight,
-                            'reuse_weight' => (float) $row->reuse_weight,
-                            'scrap_weight' => (float) $row->scrap_weight,
-                            'source_label' => $source['label'] . ' (legacy)',
-                        ], true);
-
-                        foreach (['records', 'total_quantity', 'transferred_quantity', 'reuse_quantity', 'scrap_quantity', 'total_weight', 'transferred_weight', 'reuse_weight', 'scrap_weight'] as $key) {
-                            $aggregates['by_id'][$targetPid][$key] += $sourceBreakdown[$key];
-                        }
-                        $aggregates['by_id'][$targetPid]['sources'][] = $sourceBreakdown;
-                    }
-                }
-            } else {
-                // No pallet_id column — fall back to barcode-based grouping (same as old logic)
-                // Assign all items with matching barcode to the first pallet ID
-                $barcodes = array_filter(array_unique(array_values($palletBarcodeMap)));
-                if (empty($barcodes)) {
-                    continue;
-                }
-
-                $rows = DB::table($table)
+            if (!empty($barcodes)) {
+                $legacyQuery = DB::table($table)
                     ->whereNull('deleted_at')
-                    ->selectRaw('pallet_number')
-                    ->selectRaw('COUNT(*) as records')
-                    ->selectRaw('COALESCE(SUM(quantity), 0) as total_quantity')
-                    ->selectRaw('COALESCE(SUM(reuse_quantity), 0) as reuse_quantity')
-                    ->selectRaw('COALESCE(SUM(scrap_quantity), 0) as scrap_quantity')
-                    ->selectRaw('COALESCE(SUM(GREATEST(0, quantity - reuse_quantity - scrap_quantity)), 0) as transferred_quantity')
-                    ->selectRaw('COALESCE(SUM(weight), 0) as total_weight')
-                    ->selectRaw('COALESCE(SUM(reuse_weight), 0) as reuse_weight')
-                    ->selectRaw('COALESCE(SUM(scrap_weight), 0) as scrap_weight')
-                    ->selectRaw('COALESCE(SUM(GREATEST(0.0, weight - reuse_weight - scrap_weight)), 0) as transferred_weight')
-                    ->whereNotNull('pallet_number')
-                    ->whereIn('pallet_number', $barcodes)
-                    ->groupBy('pallet_number')
-                    ->get();
+                    ->selectRaw("{$barcodeCol} as pallet_number")
+                    ->whereNotNull($barcodeCol)
+                    ->whereIn($barcodeCol, $barcodes)
+                    ->groupBy($barcodeCol);
 
-                foreach ($rows as $row) {
+                if ($hasPalletIdCol) {
+                    $legacyQuery->whereNull('pallet_id');
+                }
+
+                $legacyRows = $this->applyIntakeAggregateSelects($legacyQuery, $table)->get();
+                $labelSuffix = $hasPalletIdCol ? ' (legacy)' : '';
+
+                foreach ($legacyRows as $row) {
                     $legacyBarcode = trim((string) $row->pallet_number);
                     $targetPid = null;
                     foreach ($palletBarcodeMap as $pid => $bc) {
@@ -797,28 +762,12 @@ class ProcessingIntakeController extends Controller
                         $aggregates['by_id'][$targetPid] = $this->emptyProcessingBreakdown(true);
                     }
 
-                    $sourceBreakdown = $this->normalizeProcessingBreakdown([
-                        'records' => (int) $row->records,
-                        'total_quantity' => (int) $row->total_quantity,
-                        'transferred_quantity' => (int) $row->transferred_quantity,
-                        'reuse_quantity' => (int) $row->reuse_quantity,
-                        'scrap_quantity' => (int) $row->scrap_quantity,
-                        'total_weight' => (float) $row->total_weight,
-                        'transferred_weight' => (float) $row->transferred_weight,
-                        'reuse_weight' => (float) $row->reuse_weight,
-                        'scrap_weight' => (float) $row->scrap_weight,
-                        'source_label' => $source['label'],
-                    ], true);
-
-                    foreach (['records', 'total_quantity', 'transferred_quantity', 'reuse_quantity', 'scrap_quantity', 'total_weight', 'transferred_weight', 'reuse_weight', 'scrap_weight'] as $key) {
-                        $aggregates['by_id'][$targetPid][$key] += $sourceBreakdown[$key];
-                    }
-                    $aggregates['by_id'][$targetPid]['sources'][] = $sourceBreakdown;
+                    $sourceBreakdown = $this->buildSourceBreakdown($row, $source, $labelSuffix);
+                    $this->mergeAggregateBreakdown($aggregates['by_id'][$targetPid], $sourceBreakdown);
                 }
             }
         }
 
-        // Normalize all per-pallet aggregates
         foreach ($aggregates['by_id'] as $pid => $aggregate) {
             $aggregates['by_id'][$pid] = $this->normalizeProcessingBreakdown($aggregate, true);
         }
@@ -838,7 +787,27 @@ class ProcessingIntakeController extends Controller
             $agg = $this->intakeAggregateForPallet($aggregates, $pallet);
             if ($agg && ($agg['records'] ?? 0) > 0) {
                 $hasSources = true;
-                foreach (['records', 'total_quantity', 'transferred_quantity', 'reuse_quantity', 'scrap_quantity', 'total_weight', 'transferred_weight', 'reuse_weight', 'scrap_weight'] as $key) {
+                foreach ([
+                    'records',
+                    'total_quantity',
+                    'refurb_quantity',
+                    'nist_quantity',
+                    'it_assets_quantity',
+                    'repair_quantity',
+                    'ewaste_quantity',
+                    'transferred_quantity',
+                    'reuse_quantity',
+                    'scrap_quantity',
+                    'total_weight',
+                    'refurb_weight',
+                    'nist_weight',
+                    'it_assets_weight',
+                    'repair_weight',
+                    'ewaste_weight',
+                    'transferred_weight',
+                    'reuse_weight',
+                    'scrap_weight',
+                ] as $key) {
                     $combined[$key] += $agg[$key] ?? 0;
                 }
                 if (!empty($agg['sources'])) {
@@ -887,8 +856,22 @@ class ProcessingIntakeController extends Controller
             $intakeScrapQuantity = max(0, (int) ($intakeAggregate['scrap_quantity'] ?? 0));
             $intakeScrapWeight = max(0.0, (float) ($intakeAggregate['scrap_weight'] ?? 0));
 
-            $transferredQuantity = max(0, (int) ($intakeAggregate['transferred_quantity'] ?? max(0, $assignedQuantity - $intakeReuseQuantity - $intakeScrapQuantity)));
-            $transferredWeight = max(0.0, (float) ($intakeAggregate['transferred_weight'] ?? max(0.0, $assignedWeight - $intakeReuseWeight - $intakeScrapWeight)));
+            $refurbQuantity = max(0, (int) ($intakeAggregate['refurb_quantity'] ?? 0));
+            $refurbWeight = max(0.0, (float) ($intakeAggregate['refurb_weight'] ?? 0));
+            $nistQuantity = max(0, (int) ($intakeAggregate['nist_quantity'] ?? 0));
+            $nistWeight = max(0.0, (float) ($intakeAggregate['nist_weight'] ?? 0));
+            $itAssetsQuantity = max(0, (int) ($intakeAggregate['it_assets_quantity'] ?? 0));
+            $itAssetsWeight = max(0.0, (float) ($intakeAggregate['it_assets_weight'] ?? 0));
+            $repairQuantity = max(0, (int) ($intakeAggregate['repair_quantity'] ?? 0));
+            $repairWeight = max(0.0, (float) ($intakeAggregate['repair_weight'] ?? 0));
+            $intakeEwasteQuantity = max(0, (int) ($intakeAggregate['ewaste_quantity'] ?? 0));
+            $intakeEwasteWeight = max(0.0, (float) ($intakeAggregate['ewaste_weight'] ?? 0));
+
+            $ewasteQuantity = $intakeEwasteQuantity + $processingScrapQuantity;
+            $ewasteWeight = $intakeEwasteWeight + $processingScrapWeight;
+
+            $transferredQuantity = $nistQuantity;
+            $transferredWeight = $nistWeight;
 
             $totalScrapQuantity = $intakeScrapQuantity + $processingScrapQuantity;
             $totalScrapWeight = $intakeScrapWeight + $processingScrapWeight;
@@ -898,18 +881,9 @@ class ProcessingIntakeController extends Controller
             $totalReuseQuantity = $intakeReuseQuantity;
             $totalReuseWeight = $intakeReuseWeight;
 
-            $isQtyComplete = ($totalQuantity > 0) && (($totalReuseQuantity + $totalScrapQuantity) >= $totalQuantity);
-            $isWeightComplete = ($totalWeight > 0) && (round($totalReuseWeight + $totalScrapWeight, 2) >= round($totalWeight, 2));
-
-            if ($totalQuantity > 0 && $totalWeight > 0) {
-                $shouldBeCompleted = $isQtyComplete && $isWeightComplete;
-            } elseif ($totalQuantity > 0) {
-                $shouldBeCompleted = $isQtyComplete;
-            } elseif ($totalWeight > 0) {
-                $shouldBeCompleted = $isWeightComplete;
-            } else {
-                $shouldBeCompleted = false;
-            }
+            $shouldBeCompleted = ($totalQuantity > 0)
+                ? ($availableQuantity <= 0)
+                : ($totalWeight > 0 && round($availableWeight, 2) <= 0);
 
             if ($shouldBeCompleted) {
                 if ($pallet->status !== 'Completed') {
@@ -942,14 +916,24 @@ class ProcessingIntakeController extends Controller
                 'records' => (int) ($intakeAggregate['records'] ?? 0),
                 'intake_records' => (int) ($intakeAggregate['records'] ?? 0),
                 'total_quantity' => $base['total_quantity'],
+                'refurb_quantity' => $refurbQuantity,
+                'nist_quantity' => $nistQuantity,
+                'it_assets_quantity' => $itAssetsQuantity,
+                'repair_quantity' => $repairQuantity,
+                'ewaste_quantity' => $ewasteQuantity,
                 'transferred_quantity' => $transferredQuantity,
                 'reuse_quantity' => $intakeReuseQuantity,
-                'scrap_quantity' => $totalScrapQuantity,
+                'scrap_quantity' => $ewasteQuantity,
                 'remaining_quantity' => $availableQuantity,
                 'total_weight' => $base['total_weight'],
+                'refurb_weight' => $refurbWeight,
+                'nist_weight' => $nistWeight,
+                'it_assets_weight' => $itAssetsWeight,
+                'repair_weight' => $repairWeight,
+                'ewaste_weight' => $ewasteWeight,
                 'transferred_weight' => $transferredWeight,
                 'reuse_weight' => $intakeReuseWeight,
-                'scrap_weight' => $totalScrapWeight,
+                'scrap_weight' => $ewasteWeight,
                 'remaining_weight' => $availableWeight,
                 'assigned_quantity' => $assignedQuantity,
                 'assigned_weight' => $assignedWeight,
@@ -981,24 +965,45 @@ class ProcessingIntakeController extends Controller
             $intakeScrapQuantity = max(0, (int) ($intakeAggregate['scrap_quantity'] ?? 0));
             $intakeScrapWeight = max(0.0, (float) ($intakeAggregate['scrap_weight'] ?? 0));
 
-            $transferredQuantity = max(0, (int) ($intakeAggregate['transferred_quantity'] ?? max(0, $assignedQuantity - $intakeReuseQuantity - $intakeScrapQuantity)));
-            $transferredWeight = max(0.0, (float) ($intakeAggregate['transferred_weight'] ?? max(0.0, $assignedWeight - $intakeReuseWeight - $intakeScrapWeight)));
+            $refurbQuantity = max(0, (int) ($intakeAggregate['refurb_quantity'] ?? 0));
+            $refurbWeight = max(0.0, (float) ($intakeAggregate['refurb_weight'] ?? 0));
+            $nistQuantity = max(0, (int) ($intakeAggregate['nist_quantity'] ?? 0));
+            $nistWeight = max(0.0, (float) ($intakeAggregate['nist_weight'] ?? 0));
+            $itAssetsQuantity = max(0, (int) ($intakeAggregate['it_assets_quantity'] ?? 0));
+            $itAssetsWeight = max(0.0, (float) ($intakeAggregate['it_assets_weight'] ?? 0));
+            $repairQuantity = max(0, (int) ($intakeAggregate['repair_quantity'] ?? 0));
+            $repairWeight = max(0.0, (float) ($intakeAggregate['repair_weight'] ?? 0));
+            $intakeEwasteQuantity = max(0, (int) ($intakeAggregate['ewaste_quantity'] ?? 0));
+            $intakeEwasteWeight = max(0.0, (float) ($intakeAggregate['ewaste_weight'] ?? 0));
 
-            $totalScrapQuantity = $intakeScrapQuantity + $processingScrap['quantity'];
-            $totalScrapWeight = $intakeScrapWeight + $processingScrap['weight'];
+            $ewasteQuantity = $intakeEwasteQuantity + $processingScrap['quantity'];
+            $ewasteWeight = $intakeEwasteWeight + $processingScrap['weight'];
+
+            $transferredQuantity = $nistQuantity;
+            $transferredWeight = $nistWeight;
 
             $totals = $this->normalizeProcessingBreakdown([
                 'records' => $relatedPallets->count(),
                 'intake_records' => (int) ($intakeAggregate['records'] ?? 0),
                 'total_quantity' => $base['total_quantity'],
+                'refurb_quantity' => $refurbQuantity,
+                'nist_quantity' => $nistQuantity,
+                'it_assets_quantity' => $itAssetsQuantity,
+                'repair_quantity' => $repairQuantity,
+                'ewaste_quantity' => $ewasteQuantity,
                 'transferred_quantity' => $transferredQuantity,
                 'reuse_quantity' => $intakeReuseQuantity,
-                'scrap_quantity' => $totalScrapQuantity,
+                'scrap_quantity' => $ewasteQuantity,
                 'remaining_quantity' => $availableQuantity,
                 'total_weight' => $base['total_weight'],
+                'refurb_weight' => $refurbWeight,
+                'nist_weight' => $nistWeight,
+                'it_assets_weight' => $itAssetsWeight,
+                'repair_weight' => $repairWeight,
+                'ewaste_weight' => $ewasteWeight,
                 'transferred_weight' => $transferredWeight,
                 'reuse_weight' => $intakeReuseWeight,
-                'scrap_weight' => $totalScrapWeight,
+                'scrap_weight' => $ewasteWeight,
                 'remaining_weight' => $availableWeight,
                 'assigned_quantity' => $assignedQuantity,
                 'assigned_weight' => $assignedWeight,
@@ -1021,7 +1026,28 @@ class ProcessingIntakeController extends Controller
 
         foreach ($relatedPallets as $relatedPallet) {
             $breakdown = $this->palletFallbackBreakdown($relatedPallet);
-            foreach (['total_quantity', 'transferred_quantity', 'reuse_quantity', 'scrap_quantity', 'remaining_quantity', 'total_weight', 'transferred_weight', 'reuse_weight', 'scrap_weight', 'remaining_weight'] as $key) {
+            foreach ([
+                'total_quantity',
+                'refurb_quantity',
+                'nist_quantity',
+                'it_assets_quantity',
+                'repair_quantity',
+                'ewaste_quantity',
+                'transferred_quantity',
+                'reuse_quantity',
+                'scrap_quantity',
+                'remaining_quantity',
+                'total_weight',
+                'refurb_weight',
+                'nist_weight',
+                'it_assets_weight',
+                'repair_weight',
+                'ewaste_weight',
+                'transferred_weight',
+                'reuse_weight',
+                'scrap_weight',
+                'remaining_weight',
+            ] as $key) {
                 $totals[$key] += $breakdown[$key];
             }
         }
@@ -1125,11 +1151,21 @@ class ProcessingIntakeController extends Controller
         return $this->normalizeProcessingBreakdown([
             'records' => 0,
             'total_quantity' => $base['total_quantity'],
+            'refurb_quantity' => 0,
+            'nist_quantity' => 0,
+            'it_assets_quantity' => 0,
+            'repair_quantity' => 0,
+            'ewaste_quantity' => $processingScrapQuantity,
             'transferred_quantity' => 0,
             'reuse_quantity' => 0,
             'scrap_quantity' => $processingScrapQuantity,
             'remaining_quantity' => $remainingQuantity,
             'total_weight' => $base['total_weight'],
+            'refurb_weight' => 0.0,
+            'nist_weight' => 0.0,
+            'it_assets_weight' => 0.0,
+            'repair_weight' => 0.0,
+            'ewaste_weight' => $processingScrapWeight,
             'transferred_weight' => 0.0,
             'reuse_weight' => 0.0,
             'scrap_weight' => $processingScrapWeight,
@@ -1148,11 +1184,21 @@ class ProcessingIntakeController extends Controller
             'records' => 0,
             'intake_records' => 0,
             'total_quantity' => 0,
+            'refurb_quantity' => 0,
+            'nist_quantity' => 0,
+            'it_assets_quantity' => 0,
+            'repair_quantity' => 0,
+            'ewaste_quantity' => 0,
             'transferred_quantity' => 0,
             'reuse_quantity' => 0,
             'scrap_quantity' => 0,
             'remaining_quantity' => 0,
             'total_weight' => 0.0,
+            'refurb_weight' => 0.0,
+            'nist_weight' => 0.0,
+            'it_assets_weight' => 0.0,
+            'repair_weight' => 0.0,
+            'ewaste_weight' => 0.0,
             'transferred_weight' => 0.0,
             'reuse_weight' => 0.0,
             'scrap_weight' => 0.0,
@@ -1179,19 +1225,39 @@ class ProcessingIntakeController extends Controller
         $breakdown['records'] = (int) $breakdown['records'];
         $breakdown['intake_records'] = (int) ($breakdown['intake_records'] ?: $breakdown['records']);
         $breakdown['total_quantity'] = max(0, (int) $breakdown['total_quantity']);
+        $breakdown['refurb_quantity'] = max(0, (int) ($breakdown['refurb_quantity'] ?? 0));
+        $breakdown['nist_quantity'] = max(0, (int) ($breakdown['nist_quantity'] ?? 0));
+        $breakdown['it_assets_quantity'] = max(0, (int) ($breakdown['it_assets_quantity'] ?? 0));
+        $breakdown['repair_quantity'] = max(0, (int) ($breakdown['repair_quantity'] ?? 0));
+        $breakdown['ewaste_quantity'] = max(0, (int) ($breakdown['ewaste_quantity'] ?? 0));
         $breakdown['transferred_quantity'] = max(0, (int) ($breakdown['transferred_quantity'] ?? 0));
         $breakdown['reuse_quantity'] = max(0, (int) $breakdown['reuse_quantity']);
         $breakdown['scrap_quantity'] = max(0, (int) $breakdown['scrap_quantity']);
         $breakdown['total_weight'] = max(0.0, (float) $breakdown['total_weight']);
+        $breakdown['refurb_weight'] = max(0.0, (float) ($breakdown['refurb_weight'] ?? 0));
+        $breakdown['nist_weight'] = max(0.0, (float) ($breakdown['nist_weight'] ?? 0));
+        $breakdown['it_assets_weight'] = max(0.0, (float) ($breakdown['it_assets_weight'] ?? 0));
+        $breakdown['repair_weight'] = max(0.0, (float) ($breakdown['repair_weight'] ?? 0));
+        $breakdown['ewaste_weight'] = max(0.0, (float) ($breakdown['ewaste_weight'] ?? 0));
         $breakdown['transferred_weight'] = max(0.0, (float) ($breakdown['transferred_weight'] ?? 0));
         $breakdown['reuse_weight'] = max(0.0, (float) $breakdown['reuse_weight']);
         $breakdown['scrap_weight'] = max(0.0, (float) $breakdown['scrap_weight']);
+        $assignedQtySum = $breakdown['refurb_quantity']
+            + $breakdown['nist_quantity']
+            + $breakdown['it_assets_quantity']
+            + $breakdown['repair_quantity']
+            + $breakdown['ewaste_quantity'];
+        $assignedWeightSum = $breakdown['refurb_weight']
+            + $breakdown['nist_weight']
+            + $breakdown['it_assets_weight']
+            + $breakdown['repair_weight']
+            + $breakdown['ewaste_weight'];
         $breakdown['remaining_quantity'] = $hasExplicitRemainingQuantity
             ? max(0, (int) $breakdown['remaining_quantity'])
-            : max(0, $breakdown['total_quantity'] - $breakdown['transferred_quantity'] - $breakdown['reuse_quantity'] - $breakdown['scrap_quantity']);
+            : max(0, $breakdown['total_quantity'] - $assignedQtySum);
         $breakdown['remaining_weight'] = $hasExplicitRemainingWeight
             ? max(0.0, (float) $breakdown['remaining_weight'])
-            : max(0.0, $breakdown['total_weight'] - $breakdown['transferred_weight'] - $breakdown['reuse_weight'] - $breakdown['scrap_weight']);
+            : max(0.0, $breakdown['total_weight'] - $assignedWeightSum);
         $breakdown['assigned_quantity'] = max(0, (int) ($breakdown['assigned_quantity'] ?? 0));
         $breakdown['assigned_weight'] = max(0.0, (float) ($breakdown['assigned_weight'] ?? 0));
         $breakdown['pallet_total_quantity'] = max(0, (int) ($breakdown['pallet_total_quantity'] ?? $breakdown['total_quantity']));
@@ -1557,12 +1623,12 @@ class ProcessingIntakeController extends Controller
 
         $columns = [
             'Barcode #', 'Job No', 'Client', 'Company', 'Status',
-            'Total Items', 'Remaining Items', 'Transferred Items', 'Reuse Items', 'Scrap Items',
-            'Total Weight (lbs)', 'Remaining Weight (lbs)', 'Transferred Weight (lbs)', 'Reuse Weight (lbs)', 'Scrap Weight (lbs)',
+            'Total Items', 'Remaining Items', 'Refurb/E-commerce Qty', 'Nist / Destruction Qty', 'IT Assets Qty', 'Repair Qty', 'E-waste Recycling Qty',
+            'Total Weight (lbs)', 'Remaining Weight (lbs)', 'Refurb/E-commerce Wt (lbs)', 'Nist / Destruction Wt (lbs)', 'IT Assets Wt (lbs)', 'Repair Wt (lbs)', 'E-waste Recycling Wt (lbs)',
             'Put Away Location', 'Marketing Reference', 'Receiving Employee', 'Processing Employee', 'Notes', 'Created At'
         ];
 
-        $aggregates = $this->intakeAggregatesForBarcodes($pallets->pluck('barcode_number')->all());
+        $aggregates = $this->intakeAggregatesForPalletIds($pallets->pluck('id')->all());
 
         $callback = function () use ($pallets, $columns, $aggregates) {
             $file = fopen('php://output', 'w');
@@ -1578,14 +1644,18 @@ class ProcessingIntakeController extends Controller
                     $pallet->status,
                     $breakdown['total_quantity'],
                     $breakdown['remaining_quantity'],
-                    $breakdown['transferred_quantity'],
-                    $breakdown['reuse_quantity'],
-                    $breakdown['scrap_quantity'],
+                    $breakdown['refurb_quantity'],
+                    $breakdown['nist_quantity'],
+                    $breakdown['it_assets_quantity'],
+                    $breakdown['repair_quantity'],
+                    $breakdown['ewaste_quantity'],
                     number_format($breakdown['total_weight'], 2),
                     number_format($breakdown['remaining_weight'], 2),
-                    number_format($breakdown['transferred_weight'], 2),
-                    number_format($breakdown['reuse_weight'], 2),
-                    number_format($breakdown['scrap_weight'], 2),
+                    number_format($breakdown['refurb_weight'], 2),
+                    number_format($breakdown['nist_weight'], 2),
+                    number_format($breakdown['it_assets_weight'], 2),
+                    number_format($breakdown['repair_weight'], 2),
+                    number_format($breakdown['ewaste_weight'], 2),
                     $pallet->put_away_location ?: 'N/A',
                     $pallet->marketing_reference ?: 'N/A',
                     $pallet->receiving_employee ?: 'N/A',
@@ -1606,6 +1676,7 @@ class ProcessingIntakeController extends Controller
         'universal_waste_items' => true,
         'data_destruction_items' => true,
         'it_assets_items' => true,
+        'repair_entries' => true,
         'pallets' => true,
     ];
 
