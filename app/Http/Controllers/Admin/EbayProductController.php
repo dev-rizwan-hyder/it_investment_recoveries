@@ -566,6 +566,7 @@ class EbayProductController extends Controller
         $data = $request->validate([
             'folder_name' => ['required', 'string', 'max:255'],
             'condition' => ['required', 'string', 'in:New,Used,Refurbished,Open Box'],
+            'grade' => ['required', 'string', 'in:A,B,C,D,Parts'],
             'folder_type' => ['required', 'string', 'in:Ebay,Denver,Both'],
             'location' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999999'],
@@ -649,6 +650,7 @@ class EbayProductController extends Controller
             'folder' => $folder,
             'folder_name' => $folderName,
             'condition' => $data['condition'],
+            'grade' => $data['grade'],
             'folder_type' => $data['folder_type'],
             'location' => trim($data['location'] ?? ''),
             'quantity' => (int) $data['quantity'],
@@ -705,6 +707,7 @@ class EbayProductController extends Controller
         $data = $request->validate([
             'folder_name' => ['required', 'string', 'max:255'],
             'condition' => ['required', 'string', 'in:New,Used,Refurbished,Open Box'],
+            'grade' => ['required', 'string', 'in:A,B,C,D,Parts'],
             'folder_type' => ['required', 'string', 'in:Ebay,Denver,Both'],
             'location' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999999'],
@@ -744,6 +747,7 @@ class EbayProductController extends Controller
 
         $metadata['folder_name'] = trim($data['folder_name']);
         $metadata['condition'] = $data['condition'];
+        $metadata['grade'] = $data['grade'];
         $metadata['folder_type'] = $data['folder_type'];
         $metadata['location'] = trim($data['location'] ?? '');
         $metadata['quantity'] = (int) $data['quantity'];
@@ -1719,6 +1723,7 @@ class EbayProductController extends Controller
             'product_name' => $displayName,
             'folder_name' => $metadata['folder_name'] ?? $displayName,
             'condition' => $metadata['condition'] ?? 'New',
+            'grade' => $metadata['grade'] ?? '',
             'folder_type' => $metadata['folder_type'] ?? 'Ebay',
             'location' => $metadata['location'] ?? '',
             'quantity' => (int) ($metadata['quantity'] ?? 1),

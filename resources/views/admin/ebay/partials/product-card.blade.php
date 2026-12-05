@@ -22,6 +22,7 @@
         'folder' => $product['folder'],
         'folder_name' => $product['folder_name'],
         'condition' => $product['condition'],
+        'grade' => $product['grade'] ?? '',
         'location' => $product['location'],
         'quantity' => $product['quantity'],
         'notes' => $product['notes'],
@@ -219,6 +220,10 @@
         <div>
             <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Condition</span>
             <span class="mt-1 block font-bold text-slate-700">{{ $product['condition'] }}</span>
+        </div>
+        <div>
+            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Grade</span>
+            <span class="mt-1 block font-bold text-slate-700">{{ $product['grade'] ?? '-' }}</span>
         </div>
         <div>
             <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Location</span>

@@ -26,6 +26,7 @@ class ItAssetsItem extends Model
         'sub_category_id',
         'sub_sub_category_id',
         'condition',
+        'grade',
         'estimated_value',
         'weight',
         'reuse_weight',

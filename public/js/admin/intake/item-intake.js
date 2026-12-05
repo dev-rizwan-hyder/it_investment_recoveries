@@ -665,6 +665,12 @@ class ItemIntakeManager {
             if (itemNameLabel) itemNameLabel.textContent = "Item Name *";
             if (cameraBtnWrapper) cameraBtnWrapper.classList.add("hidden");
         }
+
+        // Grade field: show only for Refurb/E-commerce Intake and IT Assets Intake
+        const gradeWrapper = document.getElementById("grade-wrapper");
+        const isGradeType = isRefurb || this.intakeType === "IT Assets Intake" || this.intakeType === "IT Assets";
+        if (gradeWrapper) gradeWrapper.classList.toggle("hidden", !isGradeType);
+
         const saveDraftBtn = document.getElementById("save-draft-item-btn");
         if (saveDraftBtn) {
             saveDraftBtn.classList.remove("hidden");
@@ -1195,6 +1201,7 @@ class ItemIntakeManager {
             sub_category: getSelectedText(subCategorySelect),
             sub_sub_category: getSelectedText(subSubCategorySelect),
             condition: document.querySelector('select[name="condition"]').value,
+            grade: document.querySelector('select[name="grade"]')?.value || '',
             estimated_value: document.querySelector('input[name="estimated_value"]').value,
             weight: document.querySelector('input[name="weight"]').value,
             quantity: document.querySelector('input[name="quantity"]').value,
@@ -1275,6 +1282,9 @@ class ItemIntakeManager {
         formData.append("sub_category", formInputs.sub_category);
         formData.append("sub_sub_category", formInputs.sub_sub_category);
         formData.append("condition", formInputs.condition);
+        if (formInputs.grade !== "" && formInputs.grade !== null) {
+            formData.append("grade", formInputs.grade);
+        }
         
         if (formInputs.estimated_value !== "" && formInputs.estimated_value !== null && !isNaN(formInputs.estimated_value)) {
             formData.append("estimated_value", formInputs.estimated_value);
@@ -1304,6 +1314,16 @@ class ItemIntakeManager {
         formData.append("ebay_link", ebayLinkVal);
         formData.append("website_link", websiteLinkVal);
         formData.append("social_media_1", socialMedia1Val);
+
+        const parcelLengthVal = document.querySelector('input[name="parcel_length"]')?.value || '';
+        const parcelWidthVal = document.querySelector('input[name="parcel_width"]')?.value || '';
+        const parcelHeightVal = document.querySelector('input[name="parcel_height"]')?.value || '';
+        const parcelWeightVal = document.querySelector('input[name="parcel_weight"]')?.value || '';
+
+        formData.append("parcel_length", parcelLengthVal);
+        formData.append("parcel_width", parcelWidthVal);
+        formData.append("parcel_height", parcelHeightVal);
+        formData.append("parcel_weight", parcelWeightVal);
 
         if (this.intakeType === "E-commerce Intake") {
             formData.append("ecommerce_employee", formInputs.intake_employee);
@@ -1569,6 +1589,7 @@ class ItemIntakeManager {
         const mainCategoryOption = document.querySelector('#main-category-select option:checked');
         const mainCategoryName = mainCategoryOption ? mainCategoryOption.textContent : "N/A";
         const condition = document.querySelector('select[name="condition"]').value || "N/A";
+        const grade = document.querySelector('select[name="grade"]')?.value || "N/A";
         const weight = document.querySelector('input[name="weight"]').value || "0";
         const estimatedValue = document.querySelector('input[name="estimated_value"]').value || "0";
         const barcodeImageSrc = barcodeBase64 ? `data:image/png;base64,${barcodeBase64}` : "";
@@ -1586,6 +1607,7 @@ class ItemIntakeManager {
                     serial_number: item.serial || "N/A",
                     category: mainCategoryName,
                     condition,
+                    grade,
                     quantity: 1,
                     weight: parseFloat(weight) / this.ddItems.length,
                     estimated_value: parseFloat(estimatedValue) / this.ddItems.length,
@@ -1608,6 +1630,7 @@ class ItemIntakeManager {
                 serial_number: serialNumber,
                 category: mainCategoryName,
                 condition,
+                grade,
                 quantity,
                 weight,
                 estimated_value: estimatedValue,
@@ -1693,6 +1716,7 @@ class ItemIntakeManager {
                     ${this.renderLabelRow("Serial", item.serial_number || "N/A")}
                     ${this.renderLabelRow("Category", item.category || "N/A")}
                     ${this.renderLabelRow("Condition", item.condition || "N/A")}
+                    ${this.renderLabelRow("Grade", item.grade || "N/A")}
                     ${this.renderLabelRow("Item Count", item.quantity || "0")}
                     ${this.renderLabelRow("Weight", `${this.numberFormat(item.weight, 2)} lbs`)}
                     ${this.renderLabelRow("Value", `$${this.numberFormat(item.estimated_value, 2)}`)}

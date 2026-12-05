@@ -653,6 +653,7 @@ class ItAssetsEntries {
         $('#it-assets-modal-scrap-quantity').text(item.scrap_quantity || 0);
         $('#it-assets-modal-remaining-qty').text(netQuantity + ' PCS');
         $('#it-assets-modal-condition').text(item.condition || 'N/A');
+        $('#it-assets-modal-grade').text(item.grade || 'N/A');
         $('#it-assets-modal-status').text(item.status);
         if (item.status === 'Draft') {
             $('#it-assets-modal-status').removeClass().addClass('px-3 py-1 text-[10px] font-black uppercase rounded-lg text-slate-700 bg-slate-200 border border-slate-300');
@@ -837,6 +838,7 @@ class ItAssetsEntries {
         $('#it-assets-edit-category').val(item.category || '');
         $('#it-assets-edit-sub-category').val(item.sub_category || '');
         $('#it-assets-edit-condition').val(item.condition || 'New');
+        $('#it-assets-edit-grade').val(item.grade || '');
         $('#it-assets-edit-estimated-value').val(item.estimated_value || 0);
         $('#it-assets-edit-quantity').val(item.quantity || 0);
         $('#it-assets-edit-weight').val(item.weight || 0);
@@ -1053,6 +1055,7 @@ class ItAssetsEntries {
         formData.append('category', $('#it-assets-edit-category').val());
         formData.append('sub_category', $('#it-assets-edit-sub-category').val());
         formData.append('condition', $('#it-assets-edit-condition').val());
+        formData.append('grade', $('#it-assets-edit-grade').val());
         formData.append('estimated_value', $('#it-assets-edit-estimated-value').val());
         formData.append('quantity', $('#it-assets-edit-quantity').val());
         formData.append('weight', $('#it-assets-edit-weight').val());
@@ -1326,6 +1329,7 @@ class ItAssetsEntries {
                     ${this.renderLabelRow('Mfg Serial', mfgSerial)}
                     ${this.renderLabelRow('Category', item.category || 'N/A')}
                     ${this.renderLabelRow('Condition', item.condition || 'N/A')}
+                    ${this.renderLabelRow('Grade', item.grade || 'N/A')}
                     ${this.renderLabelRow('Total Quantity', item.quantity || 1)}
                     ${this.renderLabelRow('IT Asset quantities', item.reuse_quantity || 0)}
                     ${this.renderLabelRow('Scrap Quantity', item.scrap_quantity || 0)}

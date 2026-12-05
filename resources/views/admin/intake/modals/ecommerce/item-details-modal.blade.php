@@ -49,6 +49,10 @@
                         <label class="text-[10px] font-bold uppercase text-slate-400">Condition</label>
                         <div id="modal-condition-field" class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
                     </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Grade</label>
+                        <div id="modal-grade-field" class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                    </div>
                 </div>
 
                 {{-- Column 2: Value & Quantities --}}

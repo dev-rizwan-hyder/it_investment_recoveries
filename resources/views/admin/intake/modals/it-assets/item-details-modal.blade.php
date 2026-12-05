@@ -48,6 +48,10 @@
                         <label class="text-[10px] font-bold uppercase text-slate-400">Condition</label>
                         <div id="it-assets-modal-condition" class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
                     </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Grade</label>
+                        <div id="it-assets-modal-grade" class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                    </div>
                 </div>
 
                 {{-- Column 3 --}}

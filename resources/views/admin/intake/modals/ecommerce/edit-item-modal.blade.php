@@ -79,6 +79,16 @@
                             <option value="For Parts">For Parts</option>
                         </select>
                     </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Grade</label>
+                        <select id="edit-grade" class="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm">
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="Parts">Parts</option>
+                        </select>
+                    </div>
                 </div>
 
                 {{-- Column 3 --}}

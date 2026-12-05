@@ -291,6 +291,22 @@
                         </select>
                     </div>
 
+                    <!-- Grade -->
+                    <div>
+                        <label for="add_grade"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Grade <span
+                                class="text-red-500">*</span></label>
+                        <select id="add_grade" name="grade" required
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
+                            <option value="">Select grade</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="Parts">Parts</option>
+                        </select>
+                    </div>
+
                     <!-- Folder Type -->
                     <div>
                         <label for="add_folder_type"
@@ -580,6 +596,22 @@
                             <option value="Used">Used</option>
                             <option value="Refurbished">Refurbished</option>
                             <option value="Open Box">Open Box</option>
+                        </select>
+                    </div>
+
+                    <!-- Grade -->
+                    <div>
+                        <label for="edit_grade"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Grade <span
+                                class="text-red-500">*</span></label>
+                        <select id="edit_grade" name="grade" required
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
+                            <option value="">Select grade</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="Parts">Parts</option>
                         </select>
                     </div>
 
@@ -886,12 +918,16 @@
                                 <label class="text-[10px] font-bold uppercase text-slate-400">Folder Name</label>
                                 <div id="view_folder_name" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
                             </div>
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Condition</label>
-                                <div id="view_condition" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Folder Type</label>
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold uppercase text-slate-400">Condition</label>
+                                    <div id="view_condition" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold uppercase text-slate-400">Grade</label>
+                                    <div id="view_grade" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold uppercase text-slate-400">Folder Type</label>
                                 <div id="view_folder_type" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
                             </div>
                         </div>
@@ -1875,6 +1911,7 @@ Issue Details:
                 document.getElementById('edit_folder').value = product.folder;
                 document.getElementById('edit_folder_name').value = product.folder_name;
                 document.getElementById('edit_condition').value = product.condition;
+                document.getElementById('edit_grade').value = product.grade || '';
                 document.getElementById('edit_folder_type').value = product.folder_type;
 
                 const catVal = product.category || '';
@@ -1988,6 +2025,7 @@ Issue Details:
 
                 viewSetText('view_folder_name', product.folder_name);
                 viewSetText('view_condition', product.condition);
+                viewSetText('view_grade', product.grade || '');
                 viewSetText('view_folder_type', product.folder_type);
                 viewSetText('view_category', product.category);
                 viewSetText('view_sub_category', product.sub_category);

@@ -599,6 +599,7 @@ const statusBgColor = ['Shipped', 'Delivered', 'Live Online'].includes(item.stat
                 $('#modal-sub-category').text(item.sub_category || 'N/A');
                 $('#modal-sub-sub-category').text(item.sub_sub_category || 'N/A');
                 $('#modal-condition-field').text(item.condition || 'N/A');
+                $('#modal-grade-field').text(item.grade || 'N/A');
 
                 // Value & quantities
                 const netQty = this.availableQuantity(item);
@@ -739,6 +740,7 @@ const statusBgColor = ['Shipped', 'Delivered', 'Live Online'].includes(item.stat
                 $('#edit-serial-number').val(item.serial_number);
                 $('#edit-category').val(item.category);
                 $('#edit-condition').val(item.condition);
+                $('#edit-grade').val(item.grade || '');
                 $('#edit-value').val(item.estimated_value);
                 $('#edit-quantity').val(item.quantity);
                 $('#edit-reuse-quantity').val(item.reuse_quantity || 0);
@@ -936,6 +938,7 @@ const statusBgColor = ['Shipped', 'Delivered', 'Live Online'].includes(item.stat
         formData.append('sub_category_id', $('#edit-sub-category-id').val());
         formData.append('sub_sub_category_id', $('#edit-sub-sub-category-id').val());
         formData.append('condition', $('#edit-condition').val());
+        formData.append('grade', $('#edit-grade').val());
         formData.append('estimated_value', $('#edit-value').val());
         formData.append('weight', $('#edit-weight').val());
         formData.append('reuse_weight', $('#edit-reuse-weight').val());
@@ -1301,6 +1304,7 @@ const statusBgColor = ['Shipped', 'Delivered', 'Live Online'].includes(item.stat
                     ${this.renderLabelRow('Serial', item.serial_number || 'N/A')}
                     ${this.renderLabelRow('Category', item.category || 'N/A')}
                     ${this.renderLabelRow('Condition', item.condition || 'Used')}
+                    ${this.renderLabelRow('Grade', item.grade || 'N/A')}
                     ${this.renderLabelRow('Item Count', quantity)}
                     ${this.renderLabelRow('Weight', `${this.numberFormat(this.availableWeight(item), 2)} lbs`)}
                     ${this.renderLabelRow('Value', `$${this.numberFormat(item.estimated_value, 2)}`)}

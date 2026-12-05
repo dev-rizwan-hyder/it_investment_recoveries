@@ -451,7 +451,20 @@
                         </select>
                     </div>
 
-                    {{-- 7. Value ($) --}}
+                    {{-- 7. Grade * --}}
+                    <div id="grade-wrapper" class="space-y-1 md:space-y-2 col-span-1">
+                        <label class="text-[12px] md:text-[13px] font-bold text-[#475569]">Grade *</label>
+                        <select name="grade" class="form-select w-full p-3 border border-[#e2e8f0] rounded-xl text-[14px] bg-slate-50 outline-none focus:border-[#2563eb] focus:bg-white transition-all">
+                            <option value="">Select grade</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="Parts">Parts</option>
+                        </select>
+                    </div>
+
+                    {{-- 8. Value ($) --}}
                     <div class="space-y-1 md:space-y-2 col-span-1">
                         <label class="text-[12px] md:text-[13px] font-bold text-[#475569]">Value ($)</label>
                         <input type="number" name="estimated_value" step="0.01" placeholder="0.00" class="form-input w-full p-3 border border-[#e2e8f0] rounded-xl text-[14px] outline-none focus:border-[#2563eb] focus:bg-white bg-slate-50 transition-all">
