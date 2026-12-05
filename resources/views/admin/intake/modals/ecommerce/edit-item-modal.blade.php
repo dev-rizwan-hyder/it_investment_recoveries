@@ -85,7 +85,7 @@
                             <option value="A">A (Grade)</option>
                             <option value="B">B (Minor Scratches/ Paint Off)</option>
                             <option value="C">C (Deep Scratches / Paint off)</option>
-                            <option value="D">D (Minor Body damage)</option>
+                            <option value="D">D (Minor Body Damage)</option>
                             <option value="Parts">Parts Only</option>
                         </select>
                     </div>
