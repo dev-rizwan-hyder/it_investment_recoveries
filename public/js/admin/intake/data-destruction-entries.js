@@ -986,7 +986,7 @@ class DataDestructionEntries {
                     </div>
                     
                     <div class="mt-4 space-y-1.5 pr-6">
-                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
+                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">ITIR Asset Serial Number</label>
                         <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 font-mono">${this.escapeHtml(serial)}</div>
                     </div>
                 </div>
@@ -1342,7 +1342,7 @@ class DataDestructionEntries {
                     </div>
                     
                     <div class="mt-4 space-y-1.5 pr-6">
-                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
+                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">ITIR Asset Serial Number</label>
                         <div class="flex gap-1.5">
                             <input type="text" class="edit-dd-item-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. ABC123XYZ" value="${this.escapeHtml(item.serial || '')}">
                             <button type="button" class="btn-gen-dd-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-field="serial" title="Generate Serial Number">

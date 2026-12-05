@@ -269,9 +269,9 @@
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {{-- Serial Number --}}
+                            {{-- ITIR Asset Serial Number --}}
                             <div class="bg-white p-4 rounded-xl border border-slate-200">
-                                <label class="text-[11px] font-bold uppercase text-slate-400 block">Serial Number</label>
+                                <label class="text-[11px] font-bold uppercase text-slate-400 block">ITIR Asset Serial Number</label>
                                 <div class="font-mono font-bold text-slate-800 text-base mt-1">{{ $itemSerial ?: 'N/A' }}</div>
                             </div>
 
