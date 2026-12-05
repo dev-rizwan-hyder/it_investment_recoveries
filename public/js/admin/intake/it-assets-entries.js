@@ -738,10 +738,11 @@ class ItAssetsEntries {
         const names = item.name ? item.name.split(',').map(s => s.trim()) : [];
         const brands = item.brand ? item.brand.split(',').map(s => s.trim()) : [];
         const models = item.model ? item.model.split(',').map(s => s.trim()) : [];
+        const descriptions = item.description ? item.description.split(',').map(s => s.trim()) : [];
         const serials = item.serial_number ? item.serial_number.split(',').map(s => s.trim()) : [];
         const previousAssetTags = item.previous_asset_tag ? item.previous_asset_tag.split(',').map(s => s.trim()) : [];
         const manufactureSerials = item.manufacture_serial ? item.manufacture_serial.split(',').map(s => s.trim()) : [];
-        const maxLen = Math.max(names.length, brands.length, models.length, serials.length, previousAssetTags.length, manufactureSerials.length, 1);
+        const maxLen = Math.max(names.length, brands.length, models.length, descriptions.length, serials.length, previousAssetTags.length, manufactureSerials.length, 1);
 
         const getItemVal = (arr, index, defaultVal = 'N/A') => {
             if (!arr || arr.length === 0) return defaultVal;
@@ -755,16 +756,18 @@ class ItAssetsEntries {
             const name = getItemVal(names, i, 'N/A');
             const brand = getItemVal(brands, i, 'N/A');
             const model = getItemVal(models, i, 'N/A');
+            const description = getItemVal(descriptions, i, 'N/A');
             const serial = serials[i] || 'N/A';
             const previousAssetTag = getItemVal(previousAssetTags, i, 'N/A');
             const manufactureSerial = getItemVal(manufactureSerials, i, 'N/A');
 
             html += `
                 <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl relative mb-2">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pr-4">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 pr-4">
                         <div><label class="text-[10px] font-bold text-slate-400 uppercase">Item Name</label><div class="p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold">${this.escapeHtml(name)}</div></div>
                         <div><label class="text-[10px] font-bold text-slate-400 uppercase">Brand</label><div class="p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold">${this.escapeHtml(brand)}</div></div>
                         <div><label class="text-[10px] font-bold text-slate-400 uppercase">Model</label><div class="p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold">${this.escapeHtml(model)}</div></div>
+                        <div><label class="text-[10px] font-bold text-slate-400 uppercase">Description</label><div class="p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold">${this.escapeHtml(description)}</div></div>
                     </div>
                     
                     <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 pr-4">
@@ -810,6 +813,7 @@ class ItAssetsEntries {
         const names = item.name ? item.name.split(',').map(s => s.trim()) : [];
         const brands = item.brand ? item.brand.split(',').map(s => s.trim()) : [];
         const models = item.model ? item.model.split(',').map(s => s.trim()) : [];
+        const descriptions = item.description ? item.description.split(',').map(s => s.trim()) : [];
         const serials = item.serial_number ? item.serial_number.split(',').map(s => s.trim()) : [];
         const previousAssetTags = item.previous_asset_tag ? item.previous_asset_tag.split(',').map(s => s.trim()) : [];
         const manufactureSerials = item.manufacture_serial ? item.manufacture_serial.split(',').map(s => s.trim()) : [];
@@ -828,6 +832,7 @@ class ItAssetsEntries {
                 name: getItemVal(names, i, ''),
                 brand: getItemVal(brands, i, ''),
                 model: getItemVal(models, i, ''),
+                description: getItemVal(descriptions, i, ''),
                 serial: serials[i] || '',
                 previousAssetTag: previousAssetTags[i] || '',
                 manufactureSerial: manufactureSerials[i] || ''
@@ -943,10 +948,11 @@ class ItAssetsEntries {
         container.innerHTML = this.editDdItems.map((item, idx) => `
             <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl relative mb-2" data-index="${idx}">
                 ${this.editDdItems.length > 1 ? `<button type="button" class="remove-it-assets-edit-item-btn absolute top-3 right-3 text-red-500" data-index="${idx}"><i class="fas fa-trash-alt"></i></button>` : ''}
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pr-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 pr-6">
                     <div><label class="text-[10px] font-bold text-slate-400 uppercase">Item Name</label><input type="text" class="edit-item-name form-input w-full p-2 border border-slate-200 rounded-lg text-xs bg-white" value="${this.escapeHtml(item.name)}"></div>
                     <div><label class="text-[10px] font-bold text-slate-400 uppercase">Brand</label><input type="text" class="edit-item-brand form-input w-full p-2 border border-slate-200 rounded-lg text-xs bg-white" value="${this.escapeHtml(item.brand)}"></div>
                     <div><label class="text-[10px] font-bold text-slate-400 uppercase">Model</label><input type="text" class="edit-item-model form-input w-full p-2 border border-slate-200 rounded-lg text-xs bg-white" value="${this.escapeHtml(item.model)}"></div>
+                    <div><label class="text-[10px] font-bold text-slate-400 uppercase">Description</label><input type="text" class="edit-item-description form-input w-full p-2 border border-slate-200 rounded-lg text-xs bg-white" value="${this.escapeHtml(item.description)}"></div>
                 </div>
                 <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 pr-6">
                     <div class="space-y-1.5">
@@ -994,6 +1000,7 @@ class ItAssetsEntries {
             row.querySelector(".edit-item-name")?.addEventListener("input", (e) => this.editDdItems[idx].name = e.target.value);
             row.querySelector(".edit-item-brand")?.addEventListener("input", (e) => this.editDdItems[idx].brand = e.target.value);
             row.querySelector(".edit-item-model")?.addEventListener("input", (e) => this.editDdItems[idx].model = e.target.value);
+            row.querySelector(".edit-item-description")?.addEventListener("input", (e) => this.editDdItems[idx].description = e.target.value);
             row.querySelector(".edit-item-previous-asset-tag")?.addEventListener("input", (e) => this.editDdItems[idx].previousAssetTag = e.target.value);
             row.querySelector(".edit-item-manufacture-serial")?.addEventListener("input", (e) => this.editDdItems[idx].manufactureSerial = e.target.value);
             row.querySelector(".edit-item-serial")?.addEventListener("input", (e) => this.editDdItems[idx].serial = e.target.value);
@@ -1031,7 +1038,7 @@ class ItAssetsEntries {
     }
 
     addEditDdItem() {
-        this.editDdItems.push({ name: "", brand: "", model: "", serial: "", previousAssetTag: "", manufactureSerial: "" });
+        this.editDdItems.push({ name: "", brand: "", model: "", description: "", serial: "", previousAssetTag: "", manufactureSerial: "" });
         this.renderEditDdItems();
     }
 
@@ -1049,6 +1056,7 @@ class ItAssetsEntries {
         formData.append('name', this.editDdItems.map(i => (i.name || '').trim()).join(', '));
         formData.append('brand', this.editDdItems.map(i => (i.brand || '').trim()).join(', '));
         formData.append('model', this.editDdItems.map(i => (i.model || '').trim()).join(', '));
+        formData.append('description', this.editDdItems.map(i => (i.description || '').trim()).join(', '));
         formData.append('serial_number', this.editDdItems.map(i => (i.serial || '').trim()).join(', '));
         formData.append('previous_asset_tag', this.editDdItems.map(i => (i.previousAssetTag || '').trim()).join(', '));
         formData.append('manufacture_serial', this.editDdItems.map(i => (i.manufactureSerial || '').trim()).join(', '));

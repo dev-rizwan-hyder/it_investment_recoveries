@@ -726,6 +726,7 @@ class ItemIntakeController extends Controller
                     'name' => $nameVal,
                     'brand' => $request->brand,
                     'model' => $request->model,
+                    'description' => $request->description,
                     'serial_number' => $request->serial_number ?? null,
                     'category' => $request->category,
                     'sub_category' => $request->sub_category ?? null,

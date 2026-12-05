@@ -18,6 +18,7 @@ class ItAssetsItem extends Model
         'name',
         'brand',
         'model',
+        'description',
         'serial_number',
         'category',
         'sub_category',

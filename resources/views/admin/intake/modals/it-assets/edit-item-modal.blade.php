@@ -1,7 +1,7 @@
 <!-- IT Assets Edit Item Modal -->
 <div id="itAssetsEditModal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-4">
     <div class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm" onclick="closeItAssetsEditModal()"></div>
-    <div class="relative bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-4xl max-h-[95vh] overflow-hidden flex flex-col transform transition-all animate-in zoom-in-95">
+        <div class="relative bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-7xl max-h-[95vh] overflow-hidden flex flex-col transform transition-all animate-in zoom-in-95">
         <div class="px-6 py-4 border-b flex justify-between items-center sticky top-0 bg-white z-10">
             <h2 class="text-base md:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
                 <i class="fas fa-edit text-purple-600"></i>
@@ -31,7 +31,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6">
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-slate-400">Category *</label>
                     <input type="text" id="it-assets-edit-category" name="category" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-purple-500">
@@ -62,53 +62,54 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-slate-400">Estimated Value ($) *</label>
                     <input type="number" step="0.01" id="it-assets-edit-estimated-value" name="estimated_value" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-purple-500">
                 </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] font-bold uppercase text-slate-400">Total Quantity *</label>
-                    <input type="number" id="it-assets-edit-quantity" name="quantity" required min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-purple-500">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] font-bold uppercase text-slate-400">Total Weight (Lbs)</label>
-                    <input type="number" step="0.01" id="it-assets-edit-weight" name="weight" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-purple-500">
-                </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+            {{-- All Quantity in single row --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <div class="space-y-1">
-                    <label class="text-[10px] font-bold uppercase text-purple-600">Reuse Quantity</label>
+                    <label class="text-[10px] font-bold uppercase text-slate-400">Total Quantity *</label>
+                    <input type="number" id="it-assets-edit-quantity" name="quantity" required min="0" class="w-full bg-white border border-purple-200 rounded-xl px-4 py-3 text-sm font-bold text-purple-700 outline-none focus:border-purple-500">
+                    <div class="flex items-center gap-1 mt-1">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Net Available Qty:</span>
+                        <span id="it-assets-edit-remaining-qty" class="text-sm font-black text-emerald-600">0 PCS</span>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold uppercase text-slate-400"> IT Asset Quantity</label>
                     <input type="number" id="it-assets-edit-reuse-quantity" name="reuse_quantity" min="0" class="w-full bg-white border border-purple-200 rounded-xl px-4 py-3 text-sm font-bold text-purple-700 outline-none focus:border-purple-500">
                 </div>
                 <div class="space-y-1">
-                    <label class="text-[10px] font-bold uppercase text-amber-600">Scrap Quantity</label>
+                    <label class="text-[10px] font-bold uppercase text-slate-400">E-waste Quantity</label>
                     <input type="number" id="it-assets-edit-scrap-quantity" name="scrap_quantity" min="0" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3 text-sm font-bold text-amber-700 outline-none focus:border-amber-500">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] font-bold uppercase text-orange-600">IT Asset Weight (Lbs)</label>
-                    <input type="number" step="0.01" id="it-assets-edit-reuse-weight" name="reuse_weight" min="0" class="w-full bg-white border border-orange-200 rounded-xl px-4 py-3 text-sm font-bold text-orange-700 outline-none focus:border-orange-500">
-                </div>
-                <div class="space-y-1">
-                    <label class="text-[10px] font-bold uppercase text-amber-600">Scrap Weight (Lbs)</label>
-                    <input type="number" step="0.01" id="it-assets-edit-scrap-weight" name="scrap_weight" min="0" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3 text-sm font-bold text-amber-700 outline-none focus:border-amber-500">
-                </div>
-                <div class="flex justify-between items-center pt-3 mt-2 border-t border-slate-200/60 col-span-1 md:col-span-2">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Net Available Qty:</span>
-                            <span id="it-assets-edit-remaining-qty" class="text-sm font-black text-emerald-600">0 PCS</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Net Available Weight:</span>
-                            <span id="it-assets-edit-net-weight" class="text-sm font-black text-purple-600">0.00 Lbs</span>
-                        </div>
-                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {{-- All Weight in single row --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold uppercase text-slate-400">Total Weight (Lbs)</label>
+                    <input type="number" step="0.01" id="it-assets-edit-weight" name="weight" min="0" class="w-full bg-white border border-orange-200 rounded-xl px-4 py-3 text-sm font-bold text-orange-700 outline-none focus:border-orange-500">
+                    <div class="flex items-center gap-1 mt-1">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Net Available Weight:</span>
+                        <span id="it-assets-edit-net-weight" class="text-sm font-black text-purple-600">0.00 Lbs</span>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold uppercase text-slate-400">IT Asset Weight (Lbs)</label>
+                    <input type="number" step="0.01" id="it-assets-edit-reuse-weight" name="reuse_weight" min="0" class="w-full bg-white border border-orange-200 rounded-xl px-4 py-3 text-sm font-bold text-orange-700 outline-none focus:border-orange-500">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold uppercase text-amber-600">E-waste Weight (Lbs)</label>
+                    <input type="number" step="0.01" id="it-assets-edit-scrap-weight" name="scrap_weight" min="0" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3 text-sm font-bold text-amber-700 outline-none focus:border-amber-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-slate-400">Item Placement</label>
                     <input type="text" id="it-assets-edit-item-placement" name="item_placement" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-purple-500">

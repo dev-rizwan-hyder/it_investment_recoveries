@@ -26,7 +26,7 @@
         if (headerIcon) headerIcon.className = "fas fa-list text-red-500";
         if (badge) badge.className = "bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-black";
 
-        this.ddItems = [{ name: "", brand: "", model: "", serial: "", previousAssetTag: "", manufactureSerial: "" }];
+        this.ddItems = [{ name: "", brand: "", model: "", description: "", serial: "", previousAssetTag: "", manufactureSerial: "" }];
         this.renderDataDestructionItems();
 
         const ddQtyInput = document.querySelector('input[name="quantity"]');
@@ -56,7 +56,7 @@
             return `
                 <div class="dd-item-row p-5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl relative group animate-in fade-in duration-300" data-index="${idx}">
                     ${removeBtnHtml}
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
+                    <div class="grid grid-cols-1 md:grid-cols-${this.intakeType === 'IT Assets Intake' ? 4 : 3} gap-4 pr-6">
                         <div class="space-y-1.5">
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name</label>
                             <input type="text" class="dd-item-name form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Laptop" value="${this.escapeHtml(item.name || '')}">
@@ -69,6 +69,12 @@
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model</label>
                             <input type="text" class="dd-item-model form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Latitude" value="${this.escapeHtml(item.model || '')}">
                         </div>
+                        ${this.intakeType === 'IT Assets Intake' ? `
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Description</label>
+                            <input type="text" class="dd-item-description form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Description" value="${this.escapeHtml(item.description || '')}">
+                        </div>
+                        ` : ''}
                     </div>
                     
                     <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
@@ -132,6 +138,11 @@
             row.querySelector(".dd-item-model")?.addEventListener("input", (e) => {
                 this.ddItems[idx].model = e.target.value;
             });
+            if (this.intakeType === 'IT Assets Intake') {
+                row.querySelector(".dd-item-description")?.addEventListener("input", (e) => {
+                    this.ddItems[idx].description = e.target.value;
+                });
+            }
             row.querySelector(".dd-item-serial")?.addEventListener("input", (e) => {
                 this.ddItems[idx].serial = e.target.value;
             });
@@ -310,7 +321,7 @@
     };
 
     ItemIntakeManager.prototype.addDataDestructionItem = function () {
-        this.ddItems.push({ name: "", brand: "", model: "", serial: "", previousAssetTag: "", manufactureSerial: "" });
+        this.ddItems.push({ name: "", brand: "", model: "", description: "", serial: "", previousAssetTag: "", manufactureSerial: "" });
         this.renderDataDestructionItems();
     };
 

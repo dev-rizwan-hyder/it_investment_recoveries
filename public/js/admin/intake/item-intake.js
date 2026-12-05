@@ -1261,11 +1261,15 @@ class ItemIntakeManager {
             const combinedNames = this.ddItems.map(i => (i.name || '').trim()).join(', ');
             const combinedBrands = this.ddItems.map(i => (i.brand || '').trim()).join(', ');
             const combinedModels = this.ddItems.map(i => (i.model || '').trim()).join(', ');
+            const combinedDescriptions = this.ddItems.map(i => (i.description || '').trim()).join(', ');
             const combinedSerials = this.ddItems.map(i => (i.serial || '').trim()).join(', ');
 
             formData.append("item_name", combinedNames);
             formData.append("brand", combinedBrands);
             formData.append("model", combinedModels);
+            if (this.intakeType === 'IT Assets Intake') {
+                formData.append("description", combinedDescriptions);
+            }
             formData.append("serial_number", combinedSerials);
         } else {
             formData.append("item_name", formInputs.item_name);
