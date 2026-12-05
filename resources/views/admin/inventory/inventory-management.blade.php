@@ -14,7 +14,7 @@
             border-radius: 0.5rem !important;
             display: flex !important;
             align-items: center !important;
-            padding: 0 28px 0 10px !important;
+            padding: 0 22px 0 8px !important;
             font-size: 0.75rem !important;
             font-weight: 600 !important;
             color: #334155 !important;
@@ -40,7 +40,21 @@
         }
         .inventory-filter-bar .select2-container--default .select2-selection--single .select2-selection__arrow {
             height: 38px !important;
-            right: 6px !important;
+            right: 4px !important;
+            width: 18px !important;
+        }
+        @media (min-width: 1280px) {
+            .inventory-filter-grid {
+                grid-template-columns:
+                    minmax(0, 1.15fr)
+                    minmax(0, 1.15fr)
+                    minmax(0, 1.45fr)
+                    minmax(0, 1.80fr)
+                    minmax(0, 1.02fr)
+                    minmax(0, 0.68fr)
+                    minmax(0, 1.00fr)
+                    minmax(0, 1.75fr);
+            }
         }
         .inventory-filter-bar .select2-container--default.select2-container--disabled .select2-selection--single {
             background-color: rgba(241, 245, 249, 0.7) !important;
@@ -186,59 +200,59 @@
 
         {{-- 3. Filters Section (Professionally Aligned) --}}
         <div class="inventory-filter-bar bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm mb-6">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-12 gap-3 items-end min-w-0">
+            <div class="inventory-filter-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 items-end min-w-0">
                 {{-- 1. Search field --}}
-                <div class="xl:col-span-2 sm:col-span-2 min-w-0">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                        <i class="fas fa-search text-blue-500 text-[10px]"></i> Search Item
+                <div class="sm:col-span-2 lg:col-span-1 min-w-0">
+                    <label class="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                        <i class="fas fa-search text-blue-500 text-[10px] shrink-0"></i> Search Item
                     </label>
                     <div class="relative">
-                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                         <input id="search-input" type="text" placeholder="Name, barcode, serial, link..."
-                            class="w-full min-w-0 h-[40px] pl-8 pr-3 bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all shadow-xs text-slate-700">
+                            class="w-full min-w-0 h-[40px] pl-7 pr-2.5 bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all shadow-xs text-slate-700">
                     </div>
                 </div>
 
                 {{-- 2. Category --}}
-                <div class="xl:col-span-1 min-w-0">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-layer-group text-blue-500 text-[10px]"></i> Category
+                <div class="min-w-0">
+                    <label class="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group text-blue-500 text-[10px] shrink-0"></i> Category
                     </label>
                     <select id="category-filter"
-                        class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs truncate">
+                        class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-2.5 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs truncate">
                         <option value="">All Categories</option>
                     </select>
                 </div>
 
                 {{-- 3. Sub Category --}}
-                <div class="xl:col-span-1 min-w-0">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-sitemap text-blue-500 text-[10px]"></i> Sub Category
+                <div class="min-w-0">
+                    <label class="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-sitemap text-blue-500 text-[10px] shrink-0"></i> Sub Category
                     </label>
                     <select id="sub-category-filter" disabled
-                        class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs disabled:bg-slate-100/70 disabled:text-slate-400 disabled:cursor-not-allowed truncate">
+                        class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-2.5 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs disabled:bg-slate-100/70 disabled:text-slate-400 disabled:cursor-not-allowed truncate">
                         <option value="">All Sub Categories</option>
                     </select>
                 </div>
 
                 {{-- 4. Sub Sub Category --}}
-                <div class="xl:col-span-1 min-w-0">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-folder-tree text-blue-500 text-[10px]"></i> Sub Sub Category
+                <div class="min-w-0">
+                    <label class="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-folder-tree text-blue-500 text-[10px] shrink-0"></i> Sub Sub Category
                     </label>
                     <select id="sub-sub-category-filter" disabled
-                        class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs disabled:bg-slate-100/70 disabled:text-slate-400 disabled:cursor-not-allowed truncate">
+                        class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-2.5 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs disabled:bg-slate-100/70 disabled:text-slate-400 disabled:cursor-not-allowed truncate">
                         <option value="">All Sub Sub Categories</option>
                     </select>
                 </div>
 
                 {{-- 5. Client --}}
-                <div class="xl:col-span-2 min-w-0">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-user text-blue-500 text-[10px]"></i> Client
+                <div class="min-w-0">
+                    <label class="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-user text-blue-500 text-[10px] shrink-0"></i> Client
                     </label>
                     <select id="client-filter"
-                        class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs truncate">
+                        class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-2.5 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs truncate">
                         <option value="">All Clients</option>
                         @foreach ($clients_list as $client)
                             <option value="{{ $client->id }}">{{ $client->company ?: $client->name }}</option>
@@ -246,23 +260,24 @@
                     </select>
                 </div>
 
-                {{-- 6. Intake Type (Both, eBay, Denver only) --}}
-                <div class="xl:col-span-1 min-w-0">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-box-open text-blue-500 text-[10px]"></i> Intake
+                {{-- 6. Intake Type (All, eBay, Denver, Both) --}}
+                <div class="min-w-0">
+                    <label class="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-box-open text-blue-500 text-[10px] shrink-0"></i> Intake
                     </label>
                     <select id="intake-filter"
                         class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-2 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs">
-                        <option value="">Both</option>
+                        <option value="">All</option>
                         <option value="eBay">eBay</option>
                         <option value="Denver">Denver</option>
+                        <option value="Both">Both</option>
                     </select>
                 </div>
 
-                {{-- 6. Statuses --}}
-                <div class="xl:col-span-1 min-w-0">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-tag text-blue-500 text-[10px]"></i> Status
+                {{-- 7. Statuses --}}
+                <div class="min-w-0">
+                    <label class="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-tag text-blue-500 text-[10px] shrink-0"></i> Status
                     </label>
                     <select id="status-filter"
                         class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-2 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs">
@@ -272,14 +287,14 @@
                     </select>
                 </div>
 
-                {{-- 7. Search by Date + Reset Button --}}
-                <div class="xl:col-span-3 flex items-end gap-2 min-w-0">
-                    <div class="flex-1">
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                            <i class="fa-regular fa-calendar text-blue-500 text-[10px]"></i> Date
+                {{-- 8. Search by Date + Reset Button --}}
+                <div class="flex items-end gap-2 min-w-0">
+                    <div class="flex-1 min-w-0">
+                        <label class="whitespace-nowrap text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-regular fa-calendar text-blue-500 text-[10px] shrink-0"></i> Date
                         </label>
                         <input id="date-filter" type="date"
-                            class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-2.5 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs">
+                            class="w-full min-w-0 h-[40px] bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-2 text-xs font-semibold text-slate-700 outline-none transition-all shadow-xs">
                     </div>
                     <button id="refresh-btn" type="button" title="Reset all filters"
                         class="h-[40px] w-[40px] shrink-0 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 rounded-lg flex items-center justify-center transition-all border border-slate-200">

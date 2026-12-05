@@ -68,7 +68,7 @@ class EbayInventorySyncService
 
         // 3. Extract eBay Item ID and SKU from barcode
         $barcode = trim((string) ($inventory->barcode ?? ''));
-        $isIntakeEbay = strtolower((string) ($inventory->intake_type ?? '')) === 'ebay';
+        $isIntakeEbay = in_array(strtolower((string) ($inventory->intake_type ?? '')), ['ebay', 'both'], true);
 
         if (!empty($barcode)) {
             if (preg_match('/(?:v1\|)?(\d{9,14})(?:\|0)?/', $barcode, $m)) {

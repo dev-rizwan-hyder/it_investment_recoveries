@@ -481,15 +481,13 @@ class InventoryManager {
         }
 
         // Determine intake type and badge style
-        let intakeType = item.intake_type || "E-commerce";
-        const isEbay = (item.intake_type === "eBay" || item.intake_type === "Ebay" || item.intake_type === "Ebay Product" || item.intake_type === "Denver" || (item.barcode && item.barcode.startsWith("v1|")));
-        if (isEbay) {
-            intakeType = item.sync_status == 1 ? "Denver" : "eBay";
-        }
+        const intakeType = this.resolveDisplayIntakeType(item);
 
         let badgeClass = "bg-indigo-50 text-indigo-600 border-indigo-100";
         if (intakeType === "Denver") {
             badgeClass = "bg-purple-50 text-purple-700 border-purple-200 font-extrabold";
+        } else if (intakeType === "Both") {
+            badgeClass = "bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold";
         } else if (intakeType === "eBay" || intakeType === "Ebay") {
             badgeClass = "bg-blue-50 text-blue-700 border-blue-200 font-extrabold";
         } else if (intakeType === "Refurbishing") {
@@ -1707,6 +1705,19 @@ class InventoryManager {
         }
     }
 
+    resolveDisplayIntakeType(item) {
+        const raw = (item && item.intake_type) ? String(item.intake_type) : "E-commerce";
+        const lower = raw.toLowerCase();
+        if (lower === "denver" || lower === "ebay product") {
+            return "Denver";
+        }
+        const isFetchedFromEbay = lower === "ebay" || lower === "both" || (item && item.barcode && String(item.barcode).startsWith("v1|"));
+        if (isFetchedFromEbay) {
+            return item && item.sync_status == 1 ? "Both" : "eBay";
+        }
+        return raw;
+    }
+
     populateDetailsModal(item, invoice = null, createInvoiceUrl = null) {
         if (!item) return;
 
@@ -1719,8 +1730,9 @@ class InventoryManager {
         // Header
         $("#detail-barcode").text(item.barcode || "N/A");
         $("#detail-name-label").text(item.name || "Untitled Item");
-        if (item.intake_type) {
-            $("#detail-header-intake").text(item.intake_type).removeClass("hidden");
+        const resolvedIntake = this.resolveDisplayIntakeType(item);
+        if (resolvedIntake) {
+            $("#detail-header-intake").text(resolvedIntake).removeClass("hidden");
         } else {
             $("#detail-header-intake").addClass("hidden");
         }
@@ -1944,7 +1956,7 @@ class InventoryManager {
         $("#detail-repair-photos").html(photoGallery);
 
         // Footer details
-        $("#detail-footer-intake").text(item.intake_type || "Standard");
+        $("#detail-footer-intake").text(this.resolveDisplayIntakeType(item) || "Standard");
         $("#detail-footer-date").text(item.created_at ? new Date(item.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "-");
     }
 

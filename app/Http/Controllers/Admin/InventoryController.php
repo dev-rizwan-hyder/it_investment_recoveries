@@ -86,30 +86,7 @@ class InventoryController extends Controller
             }
 
             if ($intakeFilter) {
-                if (strtolower($intakeFilter) === 'denver') {
-                    $query->where(function ($q) {
-                        $q->where('intake_type', 'Denver')
-                          ->orWhere(function ($sub) {
-                              $sub->whereIn('intake_type', ['eBay', 'Ebay', 'Ebay Product'])
-                                  ->where('sync_status', 1);
-                          });
-                    });
-                } elseif (strtolower($intakeFilter) === 'ebay') {
-                    $query->where(function ($q) {
-                        $q->whereIn('intake_type', ['eBay', 'Ebay'])
-                          ->where(function ($sub) {
-                              $sub->whereNull('sync_status')
-                                  ->orWhere('sync_status', '!=', 1);
-                          });
-                    });
-                } elseif (strtolower($intakeFilter) === 'both') {
-                    $query->where(function ($q) {
-                        $q->where('intake_type', 'Denver')
-                          ->orWhereIn('intake_type', ['eBay', 'Ebay', 'Ebay Product']);
-                    });
-                } else {
-                    $query->where('intake_type', $intakeFilter);
-                }
+                $this->applyIntakeFilter($query, $intakeFilter);
             }
 
             if ($categoryFilter) {
@@ -851,10 +828,14 @@ class InventoryController extends Controller
             $item->status = 'In Stock';
             $item->synced_at = now();
 
-            // When product fetched from eBay is synced to store, intake type becomes Denver
-            $isEbay = in_array(strtolower($item->intake_type ?? ''), ['ebay', 'ebay product', 'e-commerce', 'ecommerce', 'denver', ''])
-                || str_starts_with((string) $item->barcode, 'v1|');
-            if ($isEbay) {
+            // Items fetched from eBay become 'Both' once synced to store;
+            // items transferred from /admin/ebay-products remain 'Denver'.
+            $isFetchedFromEbay = in_array(strtolower((string) ($item->intake_type ?? '')), ['ebay', 'both'], true)
+                || str_starts_with((string) ($item->barcode ?? ''), 'v1|')
+                || str_contains((string) ($item->notes ?? ''), 'eBay Item ID:');
+            if ($isFetchedFromEbay) {
+                $item->intake_type = 'Both';
+            } elseif (empty($item->intake_type) || in_array(strtolower((string) $item->intake_type), ['ebay product', 'e-commerce', 'ecommerce'], true)) {
                 $item->intake_type = 'Denver';
             }
 
@@ -890,6 +871,35 @@ class InventoryController extends Controller
     }
 
     /**
+     * Apply intake type filter consistently across inventory list and CSV export.
+     */
+    private function applyIntakeFilter($query, string $intakeFilter): void
+    {
+        $normalized = strtolower(trim($intakeFilter));
+        if ($normalized === 'denver') {
+            $query->where('intake_type', 'Denver');
+        } elseif ($normalized === 'ebay') {
+            $query->where(function ($q) {
+                $q->whereIn('intake_type', ['eBay', 'Ebay'])
+                  ->where(function ($sub) {
+                      $sub->whereNull('sync_status')
+                          ->orWhere('sync_status', '!=', 1);
+                  });
+            });
+        } elseif ($normalized === 'both') {
+            $query->where(function ($q) {
+                $q->where('intake_type', 'Both')
+                  ->orWhere(function ($sub) {
+                      $sub->whereIn('intake_type', ['eBay', 'Ebay'])
+                          ->where('sync_status', 1);
+                  });
+            });
+        } else {
+            $query->where('intake_type', $intakeFilter);
+        }
+    }
+
+    /**
      * Export to CSV
      */
     public function exportCsv(Request $request)
@@ -917,30 +927,7 @@ class InventoryController extends Controller
                 $query->whereRaw('LOWER(status) = ?', [strtolower($statusFilter)]);
             }
             if ($intakeFilter) {
-                if (strtolower($intakeFilter) === 'denver') {
-                    $query->where(function ($q) {
-                        $q->where('intake_type', 'Denver')
-                          ->orWhere(function ($sub) {
-                              $sub->whereIn('intake_type', ['eBay', 'Ebay', 'Ebay Product'])
-                                  ->where('sync_status', 1);
-                          });
-                    });
-                } elseif (strtolower($intakeFilter) === 'ebay') {
-                    $query->where(function ($q) {
-                        $q->whereIn('intake_type', ['eBay', 'Ebay'])
-                          ->where(function ($sub) {
-                              $sub->whereNull('sync_status')
-                                  ->orWhere('sync_status', '!=', 1);
-                          });
-                    });
-                } elseif (strtolower($intakeFilter) === 'both') {
-                    $query->where(function ($q) {
-                        $q->where('intake_type', 'Denver')
-                          ->orWhereIn('intake_type', ['eBay', 'Ebay', 'Ebay Product']);
-                    });
-                } else {
-                    $query->where('intake_type', $intakeFilter);
-                }
+                $this->applyIntakeFilter($query, $intakeFilter);
             }
             if ($categoryFilter)
                 $query->where('category', $categoryFilter);
@@ -1292,6 +1279,7 @@ class InventoryController extends Controller
             // Fetch existing inventory items mapped by barcode (eBay itemId)
             $existingInventory = Inventory::whereIn('barcode', array_keys($allEbayItems))
                 ->orWhere('intake_type', 'eBay')
+                ->orWhere('intake_type', 'Both')
                 ->orWhere('intake_type', 'Denver')
                 ->orWhere('barcode', 'LIKE', 'v1|%')
                 ->get();
@@ -1502,7 +1490,7 @@ class InventoryController extends Controller
                         'put_away_location' => $putAwayLocation ?: $existing->put_away_location,
                         'weight' => $pWeight ?: $existing->weight,
                         'notes' => $notes ?: $existing->notes,
-                        'intake_type' => ((int) ($existing->sync_status ?? 0) === 1) ? 'Denver' : 'eBay',
+                        'intake_type' => ((int) ($existing->sync_status ?? 0) === 1) ? 'Both' : 'eBay',
                     ]);
 
                     InventoryShippingRate::updateOrCreate(
@@ -1682,8 +1670,7 @@ class InventoryController extends Controller
 
         // 5. Query all synced inventory items
         $syncedInventory = Inventory::where(function ($q) {
-            $q->where('intake_type', 'eBay')
-              ->orWhere('intake_type', 'Denver')
+            $q->whereIn('intake_type', ['eBay', 'Both', 'Denver'])
               ->orWhere('barcode', 'LIKE', 'v1|%');
         })->get();
 
@@ -2848,7 +2835,7 @@ class InventoryController extends Controller
                     $isSynced = (int) ($existing->sync_status ?? 0) === 1;
                     $updateData = [
                         'quantity' => $ebayQty,
-                        'intake_type' => $isSynced ? 'Denver' : 'eBay',
+                        'intake_type' => $isSynced ? 'Both' : 'eBay',
                     ];
 
                     $newPrice = $ebayItem['price']['value'] ?? null;
@@ -2973,9 +2960,9 @@ class InventoryController extends Controller
                 // 4. Detect sold items: eBay inventory items NOT in active listings
                 if (!$checkOnly && !empty($activeEbayIds)) {
                     $ebayInventoryItems = Inventory::where(function ($q) {
-                        $q->where('intake_type', 'eBay')
-                          ->orWhere('intake_type', 'Denver')
-                          ->orWhere('barcode', 'LIKE', 'v1|%');
+                        $q->whereIn('intake_type', ['eBay', 'Both'])
+                          ->orWhere('barcode', 'LIKE', 'v1|%')
+                          ->orWhere('notes', 'LIKE', '%eBay Item ID:%');
                     })
                         ->whereNotIn('status', ['Sold', 'Out of Stock'])
                         ->whereNotNull('barcode')

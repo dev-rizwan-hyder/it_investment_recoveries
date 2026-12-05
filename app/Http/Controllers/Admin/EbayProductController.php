@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use App\Store\Models\Category;
+use App\Models\InventoryShippingRate;
+use App\Models\Pallet;
 
 class EbayProductController extends Controller
 {
@@ -1148,15 +1150,63 @@ class EbayProductController extends Controller
             $productName = '';
         }
 
+        $categoryId = null;
+        $subCategoryId = null;
+        $subSubCategoryId = null;
+
+        $catName = trim((string) ($product['category'] ?? ''));
+        $subCatName = trim((string) ($product['sub_category'] ?? ''));
+        $subSubCatName = trim((string) ($product['sub_sub_category'] ?? ''));
+
+        if ($catName !== '') {
+            $rootCat = Category::whereNull('parent_id')
+                ->whereRaw('LOWER(name) = ?', [strtolower($catName)])
+                ->first();
+            if ($rootCat) {
+                $categoryId = $rootCat->id;
+                if ($subCatName !== '') {
+                    $subCat = Category::where('parent_id', $rootCat->id)
+                        ->whereRaw('LOWER(name) = ?', [strtolower($subCatName)])
+                        ->first();
+                    if ($subCat) {
+                        $subCategoryId = $subCat->id;
+                        if ($subSubCatName !== '') {
+                            $subSubCat = Category::where('parent_id', $subCat->id)
+                                ->whereRaw('LOWER(name) = ?', [strtolower($subSubCatName)])
+                                ->first();
+                            if ($subSubCat) {
+                                $subSubCategoryId = $subSubCat->id;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $palletsList = Pallet::select('id', 'barcode_number')
+            ->orderBy('barcode_number', 'asc')
+            ->get();
+
+        $barcode = trim((string) ($product['barcode'] ?? ''));
+        $matchedPallet = $barcode !== ''
+            ? $palletsList->firstWhere('barcode_number', $barcode)?->barcode_number
+            : null;
+
         return response()->json([
             'success' => true,
             'item' => [
                 'id' => $product['folder'],
                 'folder' => $product['folder'],
+                'product_no' => $product['product_no'] ?? '',
+                'folder_type' => $product['folder_type'] ?? 'Ebay',
                 'product_name' => $product['product_name'] ?? '',
                 'condition' => $product['condition'] ?? '',
             ],
+            'pallets_list' => $palletsList,
             'inventoryData' => [
+                'name' => $product['product_name'] ?? '',
+                'barcode' => $barcode,
+                'pallet_number' => $matchedPallet ?? '',
                 'brand_category' => $productName,
                 'put_away_location' => $product['location'] ?? '',
                 'quantity' => $product['quantity'] ?? 1,
@@ -1164,6 +1214,24 @@ class EbayProductController extends Controller
                 'condition' => $product['condition'] ?? '',
                 'price' => $product['value'] ?? $product['estimated_value'] ?? 0,
                 'images' => $imagesList,
+                'customer_name' => $product['client_name'] ?: ($product['client_company'] ?? ''),
+                'customer_phone' => $product['client_phone'] ?? '',
+                'customer_email' => $product['client_email'] ?? '',
+                'device_type' => $product['product_name'] ?? '',
+                'device_specs' => '',
+                'operating_system' => '',
+                'status' => 'In Stock',
+                'serial_number' => $product['serial_number'] ?? '',
+                'category' => $catName,
+                'sub_category' => $subCatName,
+                'sub_sub_category' => $subSubCatName,
+                'category_id' => $categoryId,
+                'sub_category_id' => $subCategoryId,
+                'sub_sub_category_id' => $subSubCategoryId,
+                'parcel_length' => $product['parcel_length'] ?? '',
+                'parcel_width' => $product['parcel_width'] ?? '',
+                'parcel_height' => $product['parcel_height'] ?? '',
+                'parcel_weight' => $product['parcel_weight'] ?? '',
             ]
         ]);
     }
@@ -1188,16 +1256,36 @@ class EbayProductController extends Controller
 
         try {
             $repairPhotosPaths = [];
-            
+            $this->safeEnsureDirectory(public_path('repair'));
+
             if ($request->hasFile('repair_photos')) {
                 foreach ($request->file('repair_photos') as $photo) {
                     if ($photo && $photo->isValid()) {
                         try {
-                            $filename = time() . '_' . uniqid() . '.' . $photo->getClientOriginalExtension();
+                            $ext = $photo->getClientOriginalExtension() ?: 'jpg';
+                            $filename = time() . '_' . uniqid() . '.' . $ext;
                             $photo->move(public_path('repair'), $filename);
                             $repairPhotosPaths[] = 'repair/' . $filename;
                         } catch (\Exception $e) {
                             \Log::warning('Failed to upload repair photo: ' . $e->getMessage());
+                        }
+                    }
+                }
+            } elseif ($request->has('kept_ebay_photos_present')) {
+                $keptFilenames = $request->input('kept_ebay_photos', []);
+                if (is_array($keptFilenames)) {
+                    $validFilenames = collect($product['images'] ?? [])->pluck('filename')->all();
+                    foreach ($keptFilenames as $fn) {
+                        $base = basename((string) $fn);
+                        if (!in_array($base, $validFilenames, true)) {
+                            continue;
+                        }
+                        $sourcePath = $folderPath . DIRECTORY_SEPARATOR . $base;
+                        if (File::isFile($sourcePath)) {
+                            $newFilename = time() . '_' . uniqid() . '.' . pathinfo($base, PATHINFO_EXTENSION);
+                            $destPath = public_path('repair') . DIRECTORY_SEPARATOR . $newFilename;
+                            File::copy($sourcePath, $destPath);
+                            $repairPhotosPaths[] = 'repair/' . $newFilename;
                         }
                     }
                 }
@@ -1208,16 +1296,21 @@ class EbayProductController extends Controller
                     if (File::isFile($sourcePath)) {
                         $newFilename = time() . '_' . uniqid() . '.' . pathinfo($img['filename'], PATHINFO_EXTENSION);
                         $destPath = public_path('repair') . DIRECTORY_SEPARATOR . $newFilename;
-                        $this->safeEnsureDirectory(public_path('repair'));
                         File::copy($sourcePath, $destPath);
                         $repairPhotosPaths[] = 'repair/' . $newFilename;
                     }
                 }
             }
 
+            $priceValue = $request->filled('price') ? (float) $request->input('price') : 0;
+            $lotInfo = $request->input('lot_info');
+            if (empty($lotInfo) && !empty($product['product_no'])) {
+                $lotInfo = 'Refurb/E-commerce Product #' . $product['product_no'];
+            }
+
             $inventoryRecord = \App\Models\Inventory::create([
-                'name' => $request->input('brand_category') ?: $product['product_name'],
-                'intake_type' => 'Ebay Product',
+                'name' => $request->input('name') ?: ($request->input('brand_category') ?: $product['product_name']),
+                'intake_type' => 'Denver',
                 'repair_photos' => $repairPhotosPaths,
                 'condition_status' => $product['condition'],
                 'technician' => $request->input('technician', ''),
@@ -1227,15 +1320,17 @@ class EbayProductController extends Controller
                 'category' => $request->input('category', ''),
                 'sub_category' => $request->input('sub_category', ''),
                 'sub_sub_category' => $request->input('sub_sub_category', ''),
-                'category_id' => $request->input('category_id'),
-                'sub_category_id' => $request->input('sub_category_id'),
-                'sub_sub_category_id' => $request->input('sub_sub_category_id'),
+                'category_id' => $request->input('category_id') ?: null,
+                'sub_category_id' => $request->input('sub_category_id') ?: null,
+                'sub_sub_category_id' => $request->input('sub_sub_category_id') ?: null,
                 'brand_category' => $request->input('brand_category', ''),
-                'price' => $request->input('price', 0),
+                'price' => $priceValue,
+                'estimated_value' => $priceValue,
                 'quantity' => $selectedQty,
-                'lot_info' => $request->input('lot_info', ''),
+                'lot_info' => $lotInfo ?? '',
                 'serial_number' => $request->input('serial_number', ''),
-                'status' => $request->input('status', 'Pending'),
+                'status' => $request->input('status', 'In Stock'),
+                'pallet_number' => $request->input('pallet_number') ?: null,
                 'pallet_info' => $request->input('pallet_info', ''),
                 'device_specs' => $request->input('device_specs', ''),
                 'operating_system' => $request->input('operating_system', ''),
@@ -1243,6 +1338,35 @@ class EbayProductController extends Controller
                 'put_away_location' => $request->input('put_away_location', $product['location']),
                 'barcode' => $request->input('barcode', ''),
             ]);
+
+            $hasParcel = $request->filled('parcel_length')
+                || $request->filled('parcel_width')
+                || $request->filled('parcel_height')
+                || $request->filled('parcel_weight');
+
+            if ($hasParcel) {
+                $parcelData = [
+                    'parcel_length' => $request->filled('parcel_length') ? (float) $request->input('parcel_length') : null,
+                    'parcel_width'  => $request->filled('parcel_width') ? (float) $request->input('parcel_width') : null,
+                    'parcel_height' => $request->filled('parcel_height') ? (float) $request->input('parcel_height') : null,
+                    'parcel_weight' => $request->filled('parcel_weight') ? (float) $request->input('parcel_weight') : null,
+                    'distance_unit' => $request->input('parcel_distance_unit') ?: ($request->input('distance_unit') ?: 'in'),
+                    'mass_unit'     => $request->input('parcel_mass_unit') ?: ($request->input('mass_unit') ?: 'lb'),
+                ];
+                InventoryShippingRate::create(array_merge($parcelData, [
+                    'inventory_id' => $inventoryRecord->id,
+                    'shippo_rate_payload' => [
+                        'parcel' => [
+                            'length'        => $parcelData['parcel_length'],
+                            'width'         => $parcelData['parcel_width'],
+                            'height'        => $parcelData['parcel_height'],
+                            'weight'        => $parcelData['parcel_weight'],
+                            'distance_unit' => $parcelData['distance_unit'],
+                            'mass_unit'     => $parcelData['mass_unit'],
+                        ],
+                    ],
+                ]));
+            }
 
             $metadataPath = $folderPath . DIRECTORY_SEPARATOR . 'metadata.json';
             $metadata = [];

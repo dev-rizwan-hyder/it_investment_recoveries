@@ -1021,7 +1021,7 @@
     </div>
 
     <!-- ================= ADD TO INVENTORY MODAL ================= -->
-    @include('admin.intake.modals.add-to-inventory-modal')
+    @include('admin.ebay.partials.transfer-to-inventory-modal')
     @include('admin.intake.modals.partials.gallery-modal')
     @include('admin.ebay.partials.product-issue-alert-modal')
 
@@ -1443,35 +1443,133 @@ Issue Details:
             $('#addToInventoryModal').addClass('hidden');
         };
 
+        window.updateEbayInventoryRemaining = function() {
+            const $qty = $('#inv-quantity');
+            const availableQty = parseInt($qty.data('available'), 10) || 0;
+            const rawVal = $qty.val();
+            const selectedQty = parseInt(rawVal, 10) || 0;
+            const remaining = Math.max(0, availableQty - selectedQty);
+
+            $('#inv-remaining-display').val(`${remaining} items`);
+
+            const $error = $('#quantity-error');
+            const $submitBtn = $('#inv-submit-btn');
+
+            if (rawVal === '' || selectedQty <= 0) {
+                $error.text('Please enter a valid quantity (at least 1)').removeClass('hidden');
+                $submitBtn.prop('disabled', true);
+                return false;
+            }
+            if (selectedQty > availableQty) {
+                $error.text(`Not enough items available. Only ${availableQty} item(s) in folder.`).removeClass('hidden');
+                $submitBtn.prop('disabled', true);
+                return false;
+            }
+
+            $error.addClass('hidden');
+            $submitBtn.prop('disabled', false);
+            return true;
+        };
+
+        $(document).off('input', '#inv-quantity').on('input', '#inv-quantity', window.updateEbayInventoryRemaining);
+
         window.openEbayToInventoryModal = function(btn) {
             const folder = typeof btn === 'string' ? btn : btn.getAttribute('data-folder');
-            
+
             $.ajax({
                 url: `/admin/ebay-products/${encodeURIComponent(folder)}/prepare-inventory`,
                 type: 'GET',
                 success: (response) => {
-                    const item = response.item;
-                    const invData = response.inventoryData;
+                    const item = response.item || {};
+                    const invData = response.inventoryData || {};
+                    const pallets = Array.isArray(response.pallets_list) ? response.pallets_list : [];
 
-                    $('#inventory-item-id').val(item.id);
+                    $('#inventory-item-id').val(item.id || '');
+                    $('#inv-name').val(invData.name || item.product_name || '');
+                    $('#inv-name-label').text(invData.name || item.product_name || '');
 
-                    // Initialize category dropdown manager
+                    const $folderTypeBadge = $('#inv-header-folder-type');
+                    if (item.folder_type) {
+                        $folderTypeBadge.text(item.folder_type).removeClass('hidden');
+                    } else {
+                        $folderTypeBadge.addClass('hidden');
+                    }
+
+                    $('#inv-footer-product-no').text(item.product_no ? `#${item.product_no}` : '--');
+                    $('#inv-footer-folder-type').text(item.folder_type || 'Ebay');
+
+                    // Category hierarchy initialization & preset selection
                     if (window.categoryHierarchyManager) {
                         window.categoryHierarchyManager.initialize();
+                        window.categoryHierarchyManager.whenReady().then(() => {
+                            if (invData.category_id) {
+                                window.categoryHierarchyManager.selectPresetCategories(
+                                    invData.category_id,
+                                    invData.sub_category_id || null,
+                                    invData.sub_sub_category_id || null
+                                );
+                            } else {
+                                window.categoryHierarchyManager.clearSubCategories();
+                                window.categoryHierarchyManager.clearSubSubCategories();
+                                const catSel = document.getElementById('inv-category-select');
+                                if (catSel) catSel.value = '';
+                                $('#inv-category-id').val('');
+                                $('#inv-category').val(invData.category || '');
+                                $('#inv-sub_category').val(invData.sub_category || '');
+                                $('#inv-sub_sub_category').val(invData.sub_sub_category || '');
+                            }
+                        });
                     }
 
-                    // Pre-fill fields (Brand & Model, Location, Quantity, Notes)
-                    if (invData.brand_category || item.product_name) {
-                        $('#inv-brand-category').val(invData.brand_category || item.product_name || '');
-                    }
+                    // Column 1: Device & Customer
+                    $('#inv-technician').val(invData.customer_name || '');
+                    $('#inv-customer-phone').val(invData.customer_phone || '');
+                    $('#inv-customer-email').val(invData.customer_email || '');
+                    $('#inv-device-type').val(invData.device_type || item.product_name || '');
+                    $('#inv-os').val(invData.operating_system || '');
+                    $('#inv-brand-category').val(invData.brand_category || item.product_name || '');
+                    $('#inv-device-specs').val(invData.device_specs || '');
+
+                    const normalizedStatus = (invData.status || '').toUpperCase() === 'OUT OF STOCK' ? 'Out of Stock' : 'In Stock';
+                    $('#inv-status').val(normalizedStatus);
                     $('#inv-location').val(invData.put_away_location || '');
-                    $('#inv-quantity').val(invData.quantity);
-                    $('#inv-quantity').data('available', invData.quantity);
-                    $('#inv-quantity').attr('max', invData.quantity);
-                    $('#remaining-qty').text(`Total: ${invData.quantity} items`);
-                    $('#inv-notes').val(invData.notes || '');
+                    $('#inv-serial-number').val(invData.serial_number || '');
 
-                    // Pre-fill eBay folder images into the modal preview
+                    // Column 2: Price, Pallet, Quantity, Remaining, Parcel Dimensions
+                    const numericPrice = parseFloat(invData.price);
+                    $('#inv-price').val(!isNaN(numericPrice) && numericPrice > 0 ? numericPrice.toFixed(2) : '');
+
+                    const $palletSelect = $('#inv-pallet-number');
+                    let palletOptions = '<option value="">-- No Pallet --</option>';
+                    pallets.forEach((pallet) => {
+                        const bc = pallet.barcode_number || '';
+                        const selected = invData.pallet_number && invData.pallet_number === bc ? 'selected' : '';
+                        palletOptions += `<option value="${$('<div>').text(bc).html()}" ${selected}>${$('<div>').text(bc).html()}</option>`;
+                    });
+                    $palletSelect.html(palletOptions);
+
+                    const availableQty = parseInt(invData.quantity, 10) || 0;
+                    $('#inv-quantity').val(availableQty);
+                    $('#inv-quantity').data('available', availableQty);
+                    $('#inv-quantity').attr('max', availableQty);
+                    window.updateEbayInventoryRemaining();
+
+                    $('#shippo-length').val(invData.parcel_length || '');
+                    $('#shippo-width').val(invData.parcel_width || '');
+                    $('#shippo-height').val(invData.parcel_height || '');
+                    $('#shippo-weight').val(invData.parcel_weight || '');
+
+                    // Column 3: Notes, Photos & Media, Barcode
+                    $('#inv-notes').val(invData.notes || '');
+                    $('#inv-barcode').val(invData.barcode || '');
+                    if (typeof window.syncTransferInventoryHeaderBarcode === 'function') {
+                        window.syncTransferInventoryHeaderBarcode(invData.barcode || '');
+                    }
+                    $('#inv-generated-barcode-display').addClass('hidden');
+                    $('#inv-generated-barcode-image').attr('src', '');
+                    $('#inv-generated-barcode-number').text('---');
+                    $('#inv-generated-barcode-text').text('---');
+
                     if (window.inventoryPhotoManager && Array.isArray(invData.images)) {
                         window.inventoryPhotoManager.accumulatedFiles = [];
                         invData.images.forEach(img => {
@@ -1484,18 +1582,23 @@ Issue Details:
                         });
                     }
 
-                    $('#quantity-error').hide();
-                    $('#inv-submit-btn').prop('disabled', false);
-
-                    // Reveal modal and refresh photo preview grid
+                    $('#inv-submit-spinner').addClass('hidden');
+                    $('#inv-submit-text').text('Save to Inventory');
                     $('#addToInventoryModal').removeClass('hidden');
 
                     if (window.inventoryPhotoManager) {
                         window.inventoryPhotoManager.refreshPhotoPreview();
                     }
 
+                    const firstInput = document.getElementById('inv-technician');
+                    if (firstInput) {
+                        requestAnimationFrame(() => firstInput.focus());
+                    }
+
                     $(document).off('submit', '#saveToInventoryForm').on('submit', '#saveToInventoryForm', async (e) => {
                         e.preventDefault();
+                        if (!window.updateEbayInventoryRemaining()) return;
+
                         const submitBtn = $('#inv-submit-btn');
                         const submitSpinner = $('#inv-submit-spinner');
                         const submitText = $('#inv-submit-text');
@@ -1511,12 +1614,20 @@ Issue Details:
                         }
                         formData.append('source_type', 'ebay_products');
 
-                        // Include accumulated local photos (rotated/customized)
                         if (window.inventoryPhotoManager && window.inventoryPhotoManager.getFiles) {
                             const files = await window.inventoryPhotoManager.getFiles();
-                            files.forEach(file => {
-                                formData.append('repair_photos[]', file);
-                            });
+                            if (files.length > 0) {
+                                files.forEach(file => {
+                                    formData.append('repair_photos[]', file);
+                                });
+                            } else {
+                                formData.append('kept_ebay_photos_present', '1');
+                                (window.inventoryPhotoManager.accumulatedFiles || []).forEach(photo => {
+                                    if (photo && photo.filename) {
+                                        formData.append('kept_ebay_photos[]', photo.filename);
+                                    }
+                                });
+                            }
                         }
 
                         $.ajax({
@@ -1532,7 +1643,7 @@ Issue Details:
                                 window.showNotification(response.message || 'Saved to inventory successfully!', 'success');
                                 setTimeout(() => {
                                     window.closeAddToInventoryModal();
-                                    location.reload(); // Quickest way to update the grid and stats
+                                    location.reload();
                                 }, 1000);
                             },
                             error: (xhr) => {
