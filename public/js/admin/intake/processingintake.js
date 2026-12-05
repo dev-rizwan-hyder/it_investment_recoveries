@@ -1317,13 +1317,17 @@ function generateReceiptTemplate(pallet) {
                             <th>Description</th>
                             <th>Total Qty</th>
                             <th>Remain Qty</th>
+                            <th>Refurb/E-commerce Qty</th>
                             <th>Nist / Destruction Qty</th>
                             <th>IT Assets Qty</th>
+                            <th>Repair Qty</th>
                             <th>E-waste Recycling Qty</th>
                             <th>Total Wt</th>
                             <th>Remain Wt</th>
+                            <th>Refurb/E-commerce Wt</th>
                             <th>Nist / Destruction Wt</th>
                             <th>IT Assets Wt</th>
+                            <th>Repair Wt</th>
                             <th>E-waste Recycling Wt</th>
                             <th>Location</th>
                         </tr>
@@ -1334,13 +1338,17 @@ function generateReceiptTemplate(pallet) {
                             <td colspan="2">Totals</td>
                             <td>${numberFormat(totals.total_quantity)}</td>
                             <td>${numberFormat(totals.remaining_quantity)}</td>
+                            <td>0</td>
                             <td>${numberFormat(totals.transferred_quantity)}</td>
                             <td>${numberFormat(totals.reuse_quantity)}</td>
+                            <td>0</td>
                             <td>${numberFormat(totals.scrap_quantity)}</td>
                             <td>${numberFormat(totals.total_weight, 2)} lbs</td>
                             <td>${numberFormat(totals.remaining_weight, 2)} lbs</td>
+                            <td>0 lbs</td>
                             <td>${numberFormat(totals.transferred_weight, 2)} lbs</td>
                             <td>${numberFormat(totals.reuse_weight, 2)} lbs</td>
+                            <td>0 lbs</td>
                             <td>${numberFormat(totals.scrap_weight, 2)} lbs</td>
                             <td>${numberFormat(totals.remaining_quantity)} items</td>
                         </tr>
@@ -2030,8 +2038,10 @@ function renderQuantityBreakdown(breakdown) {
         <div class="mx-auto w-full min-w-[140px] max-w-[185px] rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">
             ${renderBreakdownLine("Total Qty", numberFormat(breakdown.total_quantity), "text-slate-900")}
             ${renderBreakdownLine("Remain Qty", numberFormat(breakdown.remaining_quantity), "text-emerald-700")}
+            ${renderBreakdownLine("Refurb/E-commerce Qty", "0", "text-purple-600")}
             ${renderBreakdownLine("Nist / Destruction Qty", numberFormat(breakdown.transferred_quantity), "text-blue-600")}
             ${renderBreakdownLine("IT Assets Qty", numberFormat(breakdown.reuse_quantity), "text-orange-600")}
+            ${renderBreakdownLine("Repair Qty", "0", "text-rose-600")}
             ${renderBreakdownLine("E-waste Recycling Qty", numberFormat(breakdown.scrap_quantity), "text-amber-700")}
         </div>
     `;
@@ -2042,8 +2052,10 @@ function renderWeightBreakdown(breakdown) {
         <div class="mx-auto w-full min-w-[150px] max-w-[195px] rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">
             ${renderBreakdownLine("Total Wt", `${numberFormat(breakdown.total_weight, 1)} lbs`, "text-slate-900")}
             ${renderBreakdownLine("Remain Wt", `${numberFormat(breakdown.remaining_weight, 1)} lbs`, "text-emerald-700")}
+            ${renderBreakdownLine("Refurb/E-commerce Wt", "0 lbs", "text-purple-600")}
             ${renderBreakdownLine("Nist / Destruction Wt", `${numberFormat(breakdown.transferred_weight, 1)} lbs`, "text-blue-600")}
             ${renderBreakdownLine("IT Assets Wt", `${numberFormat(breakdown.reuse_weight, 1)} lbs`, "text-orange-600")}
+            ${renderBreakdownLine("Repair Wt", "0 lbs", "text-rose-600")}
             ${renderBreakdownLine("E-waste Recycling Wt", `${numberFormat(breakdown.scrap_weight, 1)} lbs`, "text-amber-700")}
         </div>
     `;
@@ -2209,13 +2221,17 @@ function renderReceiptItemRow(item, index) {
             </td>
             <td>${numberFormat(breakdown.total_quantity)}</td>
             <td>${numberFormat(breakdown.remaining_quantity)}</td>
+            <td>0</td>
             <td>${numberFormat(breakdown.transferred_quantity)}</td>
             <td>${numberFormat(breakdown.reuse_quantity)}</td>
+            <td>0</td>
             <td>${numberFormat(breakdown.scrap_quantity)}</td>
             <td>${numberFormat(breakdown.total_weight, 2)} lbs</td>
             <td>${numberFormat(breakdown.remaining_weight, 2)} lbs</td>
+            <td>0 lbs</td>
             <td>${numberFormat(breakdown.transferred_weight, 2)} lbs</td>
             <td>${numberFormat(breakdown.reuse_weight, 2)} lbs</td>
+            <td>0 lbs</td>
             <td>${numberFormat(breakdown.scrap_weight, 2)} lbs</td>
             <td>${escapeHtml(item.put_away_location || "N/A")}</td>
         </tr>
