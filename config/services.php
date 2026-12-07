@@ -46,6 +46,8 @@ return [
         'token' => env('SQUARE_ACCESS_TOKEN'),
         'location_id' => env('SQUARE_LOCATION_ID'),
         'app_id' => env('SQUARE_APPLICATION_ID'),
+        'webhook_signature_key' => env('SQUARE_WEBHOOK_SIGNATURE_KEY'),
+        'webhook_notification_url' => env('SQUARE_WEBHOOK_NOTIFICATION_URL'),
     ],
 
     'ebay' => [

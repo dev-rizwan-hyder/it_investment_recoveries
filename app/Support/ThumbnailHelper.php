@@ -150,8 +150,10 @@ class ThumbnailHelper
             }
         }
 
-        $ext = $photo->getClientOriginalExtension() ?: 'bin';
-        $filename = $safePrefix . uniqid('', true) . '.' . preg_replace('/[^A-Za-z0-9]/', '', $ext);
+        $ext = strtolower((string) ($photo->getClientOriginalExtension() ?: 'bin'));
+        $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'csv', 'xlsx', 'xls', 'doc', 'docx', 'txt'];
+        $safeExt = in_array($ext, $allowedExts, true) ? $ext : 'bin';
+        $filename = $safePrefix . uniqid('', true) . '.' . $safeExt;
         $photo->move($destinationPath, $filename);
         return $folder . '/' . $filename;
     }

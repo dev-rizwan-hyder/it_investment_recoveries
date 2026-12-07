@@ -240,19 +240,28 @@ class RefurbishingEntriesController extends Controller
             return is_string($p) ? ltrim($p, '/') : $p;
         }, $photoPaths);
 
-        // Remove photos marked for deletion
-        if ($request->has('photos_to_delete')) {
+        // Remove photos marked for deletion (only allow deleting paths owned by this item and free of traversal)
+        if ($request->has('photos_to_delete') && is_array($request->photos_to_delete)) {
+            $ownedSet = array_flip(array_filter(array_map(fn ($p) => is_string($p) ? ltrim($p, '/') : '', $photoPaths)));
+            $publicRoot = realpath(public_path());
+
             foreach ($request->photos_to_delete as $pathToDelete) {
-                $normalizedDeletePath = ltrim((string) $pathToDelete, '/');
+                $normalizedDeletePath = ltrim(str_replace('\\', '/', (string) $pathToDelete), '/');
+                if ($normalizedDeletePath === '' || str_contains($normalizedDeletePath, '..') || !isset($ownedSet[$normalizedDeletePath])) {
+                    continue;
+                }
 
                 if (Storage::disk('public')->exists($normalizedDeletePath)) {
                     Storage::disk('public')->delete($normalizedDeletePath);
-                } elseif (file_exists(public_path($normalizedDeletePath))) {
-                    @unlink(public_path($normalizedDeletePath));
+                } else {
+                    $target = realpath(public_path($normalizedDeletePath));
+                    if ($publicRoot && $target && str_starts_with($target, $publicRoot . DIRECTORY_SEPARATOR) && is_file($target)) {
+                        @unlink($target);
+                    }
                 }
 
                 $photoPaths = array_filter($photoPaths, function ($p) use ($normalizedDeletePath) {
-                    return ltrim((string) $p, '/') !== $normalizedDeletePath;
+                    return ltrim(str_replace('\\', '/', (string) $p), '/') !== $normalizedDeletePath;
                 });
             }
         }

@@ -13,6 +13,22 @@ class SquareWebhookController extends Controller
      */
     public function handle(Request $request)
     {
+        $signatureKey = config('services.square.webhook_signature_key');
+        if (!empty($signatureKey)) {
+            $providedSig = (string) $request->header('x-square-hmacsha256-signature', '');
+            $notificationUrl = config('services.square.webhook_notification_url') ?: $request->fullUrl();
+            $expectedSig = base64_encode(hash_hmac('sha256', $notificationUrl . $request->getContent(), $signatureKey, true));
+
+            if ($providedSig === '' || !hash_equals($expectedSig, $providedSig)) {
+                Log::warning('Square Webhook rejected: invalid signature', [
+                    'ip' => $request->ip(),
+                ]);
+                return response()->json(['status' => 'unauthorized'], 401);
+            }
+        } elseif (app()->environment('production')) {
+            Log::warning('Square Webhook received without SQUARE_WEBHOOK_SIGNATURE_KEY configured.');
+        }
+
         $payload = $request->all();
         $eventType = $payload['type'] ?? null;
         $eventData = $payload['data']['object']['invoice'] ?? null;

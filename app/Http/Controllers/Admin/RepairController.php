@@ -669,9 +669,7 @@ class RepairController extends Controller
                 continue;
             }
 
-            $mimeType = $photo->getMimeType() ?: $photo->getClientMimeType() ?: 'application/octet-stream';
-            $base64Data = base64_encode(file_get_contents($photo->getRealPath()));
-            $uploadedPhotos[] = 'data:' . $mimeType . ';base64,' . $base64Data;
+            $uploadedPhotos[] = \App\Support\ThumbnailHelper::storeUploadedPhoto($photo, 'repairentry', 'rep');
         }
 
         return $uploadedPhotos;
