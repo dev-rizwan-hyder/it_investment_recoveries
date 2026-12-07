@@ -573,7 +573,17 @@
 
                 <input type="hidden" name="folder" id="edit_folder">
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Client (top most client detail, read-only) -->
+                    <div class="md:col-span-3">
+                        <label for="edit_client_name"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Client</label>
+                        <input type="text" id="edit_client_name" readonly
+                            placeholder="No client linked"
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none font-semibold bg-slate-50 text-slate-700">
+                        <p id="edit_client_meta" class="mt-1 text-xs font-medium text-slate-500"></p>
+                    </div>
+
                     <!-- Folder Name -->
                     <div class="md:col-span-2">
                         <label for="edit_folder_name"
@@ -582,6 +592,19 @@
                         <input type="text" id="edit_folder_name" name="folder_name" required
                             placeholder="Enter folder/product name"
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-100 transition-all font-semibold">
+                    </div>
+
+                    <!-- Folder Type -->
+                    <div>
+                        <label for="edit_folder_type"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Folder Type <span
+                                class="text-red-500">*</span></label>
+                        <select id="edit_folder_type" name="folder_type" required
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
+                            <option value="Ebay">Ebay</option>
+                            <option value="Denver">Denver</option>
+                            <option value="Both">Both</option>
+                        </select>
                     </div>
 
                     <!-- Condition -->
@@ -599,6 +622,14 @@
                         </select>
                     </div>
 
+                    <!-- Location -->
+                    <div>
+                        <label for="edit_location"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Location</label>
+                        <input type="text" id="edit_location" name="location" placeholder="e.g. A-14"
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+
                     <!-- Grade -->
                     <div>
                         <label for="edit_grade"
@@ -612,19 +643,6 @@
                             <option value="C">C (Deep Scratches / Paint off)</option>
                             <option value="D">D (Minor Body Damage)</option>
                             <option value="Parts">Parts Only</option>
-                        </select>
-                    </div>
-
-                    <!-- Folder Type -->
-                    <div>
-                        <label for="edit_folder_type"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Folder Type <span
-                                class="text-red-500">*</span></label>
-                        <select id="edit_folder_type" name="folder_type" required
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
-                            <option value="Ebay">Ebay</option>
-                            <option value="Denver">Denver</option>
-                            <option value="Both">Both</option>
                         </select>
                     </div>
 
@@ -654,7 +672,7 @@
                     </div>
 
                     <!-- Sub Sub Category -->
-                    <div class="md:col-span-2">
+                    <div>
                         <label for="edit_sub_sub_category"
                             class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Sub Sub Category</label>
                         <select id="edit_sub_sub_category" name="sub_sub_category" disabled
@@ -663,42 +681,7 @@
                         </select>
                     </div>
 
-                    <!-- Client (read-only, derived from linked pallet/inventory) -->
-                    <div class="md:col-span-2">
-                        <label for="edit_client_name"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Client</label>
-                        <input type="text" id="edit_client_name" readonly
-                            placeholder="No client linked"
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none font-semibold bg-slate-50 text-slate-700">
-                        <p id="edit_client_meta" class="mt-1 text-xs font-medium text-slate-500"></p>
-                    </div>
-
-                    <!-- Location -->
-                    <div>
-                        <label for="edit_location"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Location</label>
-                        <input type="text" id="edit_location" name="location" placeholder="e.g. A-14"
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
-                    </div>
-
-                    <!-- Quantity -->
-                    <div>
-                        <label for="edit_quantity"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Quantity <span
-                                class="text-red-500">*</span></label>
-                        <input type="number" id="edit_quantity" name="quantity" min="1" required
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
-                    </div>
-
-                    <!-- Notes -->
-                    <div class="md:col-span-2">
-                        <label for="edit_notes"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Notes</label>
-                        <textarea id="edit_notes" name="notes" rows="3" placeholder="Enter special details..."
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-medium"></textarea>
-                    </div>
-
-                    <!-- Done Status Dropdown -->
+                    <!-- Done Status -->
                     <div>
                         <label for="edit_marked"
                             class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Done Status</label>
@@ -711,6 +694,18 @@
                         </select>
                     </div>
 
+                    <!-- Person -->
+                    <div>
+                        <label for="edit_user"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Person</label>
+                        <select id="edit_user" name="user"
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
+                            <option value="">Select Person</option>
+                            <option value="Abid">Abid</option>
+                            <option value="Junaid">Junaid</option>
+                        </select>
+                    </div>
+
                     <!-- Serial Number -->
                     <div>
                         <label for="edit_serial_number"
@@ -719,7 +714,7 @@
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
                     </div>
 
-                    <!-- Weight -->
+                    <!-- Weight (lbs) -->
                     <div>
                         <label for="edit_weight"
                             class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Weight (lbs)</label>
@@ -727,8 +722,25 @@
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
                     </div>
 
+                    <!-- Quantity -->
+                    <div>
+                        <label for="edit_quantity"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Quantity <span
+                                class="text-red-500">*</span></label>
+                        <input type="number" id="edit_quantity" name="quantity" min="1" required
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+
+                    <!-- Value ($) -->
+                    <div>
+                        <label for="edit_value"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Value ($)</label>
+                        <input type="number" step="0.01" id="edit_value" name="value" placeholder="e.g. 99.99"
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+
                     <!-- Parcel Dimensions -->
-                    <div class="md:col-span-2">
+                    <div class="md:col-span-3">
                         <div class="flex items-center justify-between mb-2">
                             <label class="block text-xs uppercase font-bold tracking-wider text-slate-600">Parcel Dimensions</label>
                             <span class="text-[11px] font-semibold text-slate-400">in / lb</span>
@@ -757,28 +769,16 @@
                         </div>
                     </div>
 
-                    <!-- Value ($) -->
-                    <div>
-                        <label for="edit_value"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Value ($)</label>
-                        <input type="number" step="0.01" id="edit_value" name="value" placeholder="e.g. 99.99"
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
-                    </div>
-
-                    <!-- Person Dropdown -->
-                    <div>
-                        <label for="edit_user"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Person</label>
-                        <select id="edit_user" name="user"
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
-                            <option value="">Select Person</option>
-                            <option value="Abid">Abid</option>
-                            <option value="Junaid">Junaid</option>
-                        </select>
+                    <!-- Notes -->
+                    <div class="md:col-span-3">
+                        <label for="edit_notes"
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Notes</label>
+                        <textarea id="edit_notes" name="notes" rows="3" placeholder="Enter special details..."
+                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-medium"></textarea>
                     </div>
 
                     <!-- eBay Link -->
-                    <div>
+                    <div class="md:col-span-3">
                         <label for="edit_ebay_link"
                             class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">eBay Link</label>
                         <input type="text" id="edit_ebay_link" name="ebay_link" placeholder="e.g. ebay.com/itm/..."
@@ -786,35 +786,33 @@
                     </div>
 
                     <!-- Website Link -->
-                    <div>
+                    <div class="md:col-span-3">
                         <label for="edit_website_link"
                             class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Website Link</label>
                         <input type="text" id="edit_website_link" name="website_link" placeholder="e.g. yourstore.com/..."
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
                     </div>
 
-                    <!-- Social Media Link 1 -->
-                    <div>
-                        <label for="edit_social_media_1"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Social Media Link 1</label>
-                        <input type="text" id="edit_social_media_1" name="social_media_1" placeholder="e.g. facebook.com/..."
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
-                    </div>
-
-                    <!-- Social Media Link 2 -->
-                    <div>
-                        <label for="edit_social_media_2"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Social Media Link 2</label>
-                        <input type="text" id="edit_social_media_2" name="social_media_2" placeholder="e.g. instagram.com/..."
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
-                    </div>
-
-                    <!-- Social Media Link 3 -->
-                    <div>
-                        <label for="edit_social_media_3"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Social Media Link 3</label>
-                        <input type="text" id="edit_social_media_3" name="social_media_3" placeholder="e.g. twitter.com/..."
-                            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    <!-- Social Media -->
+                    <div class="md:col-span-3">
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Social Media Links</label>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[10px] uppercase font-bold tracking-wider text-slate-600 mb-1">Link 1</label>
+                                <input type="text" id="edit_social_media_1" name="social_media_1" placeholder="facebook.com/..."
+                                    class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] uppercase font-bold tracking-wider text-slate-600 mb-1">Link 2</label>
+                                <input type="text" id="edit_social_media_2" name="social_media_2" placeholder="instagram.com/..."
+                                    class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] uppercase font-bold tracking-wider text-slate-600 mb-1">Link 3</label>
+                                <input type="text" id="edit_social_media_3" name="social_media_3" placeholder="twitter.com/..."
+                                    class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -912,139 +910,183 @@
             <!-- Body -->
             <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-                    <div class="space-y-4">
-                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Folder Name</label>
-                                <div id="view_folder_name" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
-                            </div>
-                                <div class="space-y-1">
-                                    <label class="text-[10px] font-bold uppercase text-slate-400">Condition</label>
-                                    <div id="view_condition" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="text-[10px] font-bold uppercase text-slate-400">Grade</label>
-                                    <div id="view_grade" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="text-[10px] font-bold uppercase text-slate-400">Folder Type</label>
-                                <div id="view_folder_type" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                            </div>
+                    <!-- Client (top most client detail) -->
+                    <div class="md:col-span-3 space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Client</label>
+                            <div id="view_client_name" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                            <p id="view_client_meta" class="text-[11px] font-medium text-slate-500"></p>
                         </div>
-                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    </div>
+
+                    <!-- Folder Name -->
+                    <div class="md:col-span-2 space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Folder Name</label>
+                            <div id="view_folder_name" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                        </div>
+                    </div>
+
+                    <!-- Folder Type -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Folder Type</label>
+                            <div id="view_folder_type" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Condition -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Condition</label>
+                            <div id="view_condition" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Location -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Location</label>
+                            <div id="view_location" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Grade -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Grade</label>
+                            <div id="view_grade" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Category -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Category</label>
+                            <div id="view_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sub Category -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Sub Category</label>
+                            <div id="view_sub_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sub Sub Category -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Sub Sub Category</label>
+                            <div id="view_sub_sub_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                        </div>
+                    </div>
+
+                    <!-- Done Status -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Done Status</label>
+                            <div id="view_marked" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Person -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Person</label>
+                            <div id="view_user" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Serial Number -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Serial Number</label>
+                            <div id="view_serial_number" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                        </div>
+                    </div>
+
+                    <!-- Weight (lbs) -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Weight (lbs)</label>
+                            <div id="view_weight" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Quantity -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Quantity</label>
+                            <div id="view_quantity" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Value ($) -->
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Value ($)</label>
+                            <div id="view_value" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Parcel Dimensions -->
+                    <div class="md:col-span-3 space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Parcel Dimensions</label>
+                            <span class="text-[10px] font-semibold text-slate-400">in / lb</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Category</label>
-                                <div id="view_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Length</label>
+                                <div id="view_parcel_length" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
                             </div>
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Sub Category</label>
-                                <div id="view_sub_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Width</label>
+                                <div id="view_parcel_width" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
                             </div>
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Sub Sub Category</label>
-                                <div id="view_sub_sub_category" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Height</label>
+                                <div id="view_parcel_height" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold uppercase text-slate-400">Weight</label>
+                                <div id="view_parcel_weight" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="space-y-4">
-                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Client</label>
-                                <div id="view_client_name" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
-                                <p id="view_client_meta" class="text-[11px] font-medium text-slate-500"></p>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Location</label>
-                                <div id="view_location" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Quantity</label>
-                                <div id="view_quantity" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                            </div>
-                        </div>
-                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Done Status</label>
-                                <div id="view_marked" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Person</label>
-                                <div id="view_user" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Serial Number</label>
-                                <div id="view_serial_number" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
-                            </div>
-                        </div>
+                    <!-- Notes -->
+                    <div class="md:col-span-3 space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Notes</label>
+                        <div id="view_notes" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 whitespace-pre-wrap break-words"></div>
                     </div>
 
-                    <div class="space-y-4">
-                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Weight (lbs)</label>
-                                <div id="view_weight" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Value ($)</label>
-                                <div id="view_value" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700"></div>
-                            </div>
-                        </div>
-                        <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                            <div class="flex items-center justify-between">
-                                <label class="text-[10px] font-bold uppercase text-slate-400">Parcel Dimensions</label>
-                                <span class="text-[10px] font-semibold text-slate-400">in / lb</span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <div class="space-y-1">
-                                    <label class="text-[10px] font-bold uppercase text-slate-400">Length</label>
-                                    <div id="view_parcel_length" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="text-[10px] font-bold uppercase text-slate-400">Width</label>
-                                    <div id="view_parcel_width" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="text-[10px] font-bold uppercase text-slate-400">Height</label>
-                                    <div id="view_parcel_height" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="text-[10px] font-bold uppercase text-slate-400">Weight</label>
-                                    <div id="view_parcel_weight" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Notes -->
-                <div class="space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                    <label class="text-[10px] font-bold uppercase text-slate-400">Notes</label>
-                    <div id="view_notes" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 whitespace-pre-wrap break-words"></div>
-                </div>
-
-                <!-- Links -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="space-y-1">
+                    <!-- eBay Link -->
+                    <div class="md:col-span-3 space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                         <label class="text-[10px] font-bold uppercase text-slate-400">eBay Link</label>
                         <div id="view_ebay_link" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 break-all"></div>
                     </div>
-                    <div class="space-y-1">
+
+                    <!-- Website Link -->
+                    <div class="md:col-span-3 space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                         <label class="text-[10px] font-bold uppercase text-slate-400">Website Link</label>
                         <div id="view_website_link" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 break-all"></div>
                     </div>
-                    <div class="space-y-1">
+
+                    <!-- Social Media -->
+                    <div class="md:col-span-3 space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                         <label class="text-[10px] font-bold uppercase text-slate-400">Social Media</label>
                         <div id="view_social_media" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 break-all"></div>
                     </div>
-                </div>
 
-                <!-- Images -->
-                <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-slate-400">Images</label>
-                    <div id="view-images-grid" class="grid grid-cols-3 md:grid-cols-5 gap-3"></div>
+                    <!-- Images -->
+                    <div class="md:col-span-3 space-y-2">
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Images</label>
+                        <div id="view-images-grid" class="grid grid-cols-3 md:grid-cols-5 gap-3"></div>
+                    </div>
                 </div>
-            </div>
 
             <!-- Footer -->
             <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 flex-shrink-0 bg-slate-50">
