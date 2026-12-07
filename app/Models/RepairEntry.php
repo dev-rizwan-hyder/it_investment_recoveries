@@ -351,22 +351,25 @@ class RepairEntry extends Model
             return ['sent' => false, 'message' => 'No valid customer email'];
         }
 
-        try {
-            Mail::to($customerEmail)->send(new RepairStatusUpdated($this, $previousStatus));
-            Log::info('Repair status update email sent to customer on invoice completion', [
-                'repair_id' => $this->id,
-                'recipient' => $customerEmail,
-                'status' => $this->status,
-            ]);
-            return ['sent' => true, 'message' => 'Email sent to ' . $customerEmail];
-        } catch (\Throwable $e) {
-            Log::warning('Failed to send repair status update email on invoice completion', [
-                'repair_id' => $this->id,
-                'recipient' => $customerEmail,
-                'error' => $e->getMessage(),
-            ]);
-            return ['sent' => false, 'message' => $e->getMessage()];
-        }
+        $repairModel = $this;
+        dispatch(function () use ($customerEmail, $repairModel, $previousStatus) {
+            try {
+                Mail::to($customerEmail)->send(new RepairStatusUpdated($repairModel, $previousStatus));
+                Log::info('Repair status update email sent to customer on invoice completion', [
+                    'repair_id' => $repairModel->id,
+                    'recipient' => $customerEmail,
+                    'status' => $repairModel->status,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send repair status update email on invoice completion', [
+                    'repair_id' => $repairModel->id,
+                    'recipient' => $customerEmail,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        })->afterResponse();
+
+        return ['sent' => true, 'message' => 'Email queued for ' . $customerEmail];
     }
 
     public function getJobNoAttribute(): ?string

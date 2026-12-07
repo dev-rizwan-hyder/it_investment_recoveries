@@ -274,6 +274,10 @@ const statusBgColor = ['Shipped', 'Delivered', 'Live Online'].includes(item.stat
         const html = items.map(item => {
             const qtyRemaining = this.availableQuantity(item);
 
+            const firstPhotoSrc = item.photos_paths && item.photos_paths.length > 0
+                ? (/^(https?:|data:|\/)/i.test(item.photos_paths[0]) ? item.photos_paths[0] : `${this.storageUrl}/${item.photos_paths[0]}`)
+                : "";
+
             return `
             <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 space-y-4">
                 <div class="flex justify-between items-start">
@@ -281,9 +285,9 @@ const statusBgColor = ['Shipped', 'Delivered', 'Live Online'].includes(item.stat
                         <input type="checkbox" class="item-select h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" data-id="${item.id}">
                         ${item.photos_paths && item.photos_paths.length > 0
                 ? item.photos_paths.length === 1
-                    ? `<img src="${this.storageUrl}/${item.photos_paths[0]}" class="w-12 h-12 rounded-xl border object-cover cursor-pointer hover:opacity-80 gallery-image" data-photos='${JSON.stringify(item.photos_paths)}'>`
+                    ? `<img src="${firstPhotoSrc}" class="w-12 h-12 rounded-xl border object-cover cursor-pointer hover:opacity-80 gallery-image" data-photos='${JSON.stringify(item.photos_paths)}'>`
                     : `<div class="relative w-12 h-12 group cursor-pointer gallery-image" data-photos='${JSON.stringify(item.photos_paths)}'>
-                        <img src="${this.storageUrl}/${item.photos_paths[0]}" class="w-full h-full rounded-xl border object-cover">
+                        <img src="${firstPhotoSrc}" class="w-full h-full rounded-xl border object-cover">
                         <div class="absolute inset-0 bg-black/40 rounded-xl transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
                             <span class="text-white font-bold text-sm">+${item.photos_paths.length - 1}</span>
                         </div>

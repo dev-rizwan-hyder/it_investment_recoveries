@@ -417,14 +417,16 @@ class OrdersController extends Controller
             return;
         }
 
-        try {
-            Mail::to($order->customer_email)->send(new OrderStatusUpdated($order));
-        } catch (\Exception $e) {
-            \Log::warning('Failed to send order status update email', [
-                'order_id' => $order->id,
-                'email' => $order->customer_email,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        dispatch(function () use ($order) {
+            try {
+                Mail::to($order->customer_email)->send(new OrderStatusUpdated($order));
+            } catch (\Exception $e) {
+                \Log::warning('Failed to send order status update email', [
+                    'order_id' => $order->id,
+                    'email' => $order->customer_email,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        })->afterResponse();
     }
 }

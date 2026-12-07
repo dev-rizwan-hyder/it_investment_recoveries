@@ -49,13 +49,12 @@ class EcommerceEntriesController extends Controller
         }
 
         $items = $query->latest()->paginate(10, ['*'], 'page', $page);
-        $pallets_list = Pallet::orderBy('barcode_number', 'desc')->limit(100)->get();
-        $employees = \App\Models\Employee::where('is_resigned', 0)->orderBy('name')->get();
-        if ($employees->isEmpty()) {
-            $employees = \App\Models\User::orderBy('name')->get();
-        }
+        $items->getCollection()->transform(function ($item) {
+            $item->photos_paths = \App\Support\ThumbnailHelper::mapCachedUrls($item->photos_paths);
+            return $item;
+        });
 
-        // For AJAX requests, return JSON
+        // For AJAX requests, return JSON without loading modal dropdown lists
         if ($request->ajax()) {
             return response()->json([
                 'items' => $items->items(),
@@ -69,6 +68,15 @@ class EcommerceEntriesController extends Controller
                 ],
                 'stats' => $this->getStats(),
             ]);
+        }
+
+        $pallets_list = Pallet::select(['id', 'barcode_number', 'put_away_location'])
+            ->orderBy('barcode_number', 'desc')
+            ->limit(100)
+            ->get();
+        $employees = \App\Models\Employee::where('is_resigned', 0)->orderBy('name')->get();
+        if ($employees->isEmpty()) {
+            $employees = \App\Models\User::orderBy('name')->get();
         }
 
         return view('admin.intake.ecommerce-entries', [

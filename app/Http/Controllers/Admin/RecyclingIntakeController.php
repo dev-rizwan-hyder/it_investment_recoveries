@@ -306,26 +306,25 @@ class RecyclingIntakeController extends Controller
             ];
         }
 
-        try {
-            Mail::to($client->email)->send(new RecyclingPalletReceipt($pallets));
+        $recipientEmail = $client->email;
+        $clientId = $client->id;
+        dispatch(function () use ($recipientEmail, $clientId, $pallets) {
+            try {
+                Mail::to($recipientEmail)->send(new RecyclingPalletReceipt($pallets));
+            } catch (\Throwable $e) {
+                Log::error('Failed to send recycling pallet receipt email.', [
+                    'client_id' => $clientId,
+                    'email' => $recipientEmail,
+                    'barcode' => $pallets->first()->barcode_number ?? null,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        })->afterResponse();
 
-            return [
-                'sent' => true,
-                'message' => 'Receipt emailed to ' . $client->email . '.',
-            ];
-        } catch (\Throwable $e) {
-            Log::error('Failed to send recycling pallet receipt email.', [
-                'client_id' => $client->id,
-                'email' => $client->email,
-                'barcode' => $pallets->first()->barcode_number ?? null,
-                'error' => $e->getMessage(),
-            ]);
-
-            return [
-                'sent' => false,
-                'message' => 'Pallet saved, but the receipt email could not be sent.',
-            ];
-        }
+        return [
+            'sent' => true,
+            'message' => 'Receipt queued to email to ' . $recipientEmail . '.',
+        ];
     }
 
     /**

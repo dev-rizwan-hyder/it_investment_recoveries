@@ -820,33 +820,29 @@ class SalesInvoiceController extends Controller
             ];
         }
 
-        try {
-            $invoice->loadMissing(['items', 'client', 'creator']);
-            Mail::to($customerEmail)->send(new SalesInvoiceNotification($invoice));
+        $invoice->loadMissing(['items', 'client', 'creator']);
+        dispatch(function () use ($customerEmail, $invoice) {
+            try {
+                Mail::to($customerEmail)->send(new SalesInvoiceNotification($invoice));
 
-            Log::info('Sales invoice sent via email to customer successfully', [
-                'invoice_id' => $invoice->id,
-                'invoice_number' => $invoice->invoice_number,
-                'recipient' => $customerEmail,
-            ]);
+                Log::info('Sales invoice sent via email to customer successfully', [
+                    'invoice_id' => $invoice->id,
+                    'invoice_number' => $invoice->invoice_number,
+                    'recipient' => $customerEmail,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send sales invoice email', [
+                    'invoice_id' => $invoice->id,
+                    'recipient' => $customerEmail,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        })->afterResponse();
 
-            return [
-                'sent' => true,
-                'message' => "Invoice sent to {$customerEmail} successfully.",
-            ];
-        } catch (\Throwable $e) {
-            Log::error('Sales invoice customer email failed', [
-                'invoice_id' => $invoice->id,
-                'invoice_number' => $invoice->invoice_number,
-                'recipient' => $customerEmail,
-                'error' => $e->getMessage(),
-            ]);
-
-            return [
-                'sent' => false,
-                'message' => "Failed to send email to {$customerEmail}: " . $e->getMessage(),
-            ];
-        }
+        return [
+            'sent' => true,
+            'message' => "Invoice queued to send to {$customerEmail}.",
+        ];
     }
 
     public function sendSquare(SalesInvoice $invoice, SquareInvoiceService $squareService)

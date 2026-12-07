@@ -715,15 +715,17 @@ class RepairController extends Controller
             return;
         }
 
-        try {
-            Mail::to($email)->send(new RepairDetailsNotification($repairEntries));
-        } catch (\Throwable $e) {
-            Log::warning('Failed to send repair details email', [
-                'repair_ids' => $repairEntries->pluck('id')->all(),
-                'email' => $email,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        dispatch(function () use ($email, $repairEntries) {
+            try {
+                Mail::to($email)->send(new RepairDetailsNotification($repairEntries));
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send repair details email', [
+                    'repair_ids' => $repairEntries->pluck('id')->all(),
+                    'email' => $email,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        })->afterResponse();
     }
 
     private function sendRepairStatusUpdateEmail(RepairEntry $repair, ?string $previousStatus = null): array
@@ -770,33 +772,28 @@ class RepairController extends Controller
             } catch (\Throwable $ignore) {}
         }
 
-        try {
-            Mail::to($customerEmail)->send(new RepairStatusUpdated($repair, $previousStatus));
+        dispatch(function () use ($customerEmail, $repair, $previousStatus) {
+            try {
+                Mail::to($customerEmail)->send(new RepairStatusUpdated($repair, $previousStatus));
 
-            Log::info('Repair status update email sent to customer successfully', [
-                'repair_id' => $repair->id,
-                'recipient' => $customerEmail,
-                'previous_status' => $previousStatus,
-                'status' => $repair->status,
-            ]);
+                Log::info('Repair status update email sent to customer successfully', [
+                    'repair_id' => $repair->id,
+                    'recipient' => $customerEmail,
+                    'previous_status' => $previousStatus,
+                    'status' => $repair->status,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send repair status update email', [
+                    'repair_id' => $repair->id,
+                    'recipient' => $customerEmail,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        })->afterResponse();
 
-            return [
-                'sent' => true,
-                'message' => 'Status email sent to ' . $customerEmail . '.',
-            ];
-        } catch (\Throwable $e) {
-            Log::error('Failed to send repair status update email', [
-                'repair_id' => $repair->id,
-                'email' => $customerEmail,
-                'previous_status' => $previousStatus,
-                'status' => $repair->status,
-                'error' => $e->getMessage(),
-            ]);
-
-            return [
-                'sent' => false,
-                'message' => 'Status email could not be sent: ' . $e->getMessage(),
-            ];
-        }
+        return [
+            'sent' => true,
+            'message' => 'Status email queued for ' . $customerEmail . '.',
+        ];
     }
 }

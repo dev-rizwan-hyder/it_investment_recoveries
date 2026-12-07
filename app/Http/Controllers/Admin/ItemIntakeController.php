@@ -25,26 +25,37 @@ class ItemIntakeController extends Controller
 {
     public function index()
     {
-        $hasPallets = DB::getSchemaBuilder()->hasTable('pallets');
-        $hasCategories = DB::getSchemaBuilder()->hasTable('categories');
-        $hasEmployees = DB::getSchemaBuilder()->hasTable('employees');
-        $hasUsers = DB::getSchemaBuilder()->hasTable('users');
-        $hasClients = DB::getSchemaBuilder()->hasTable('clients');
+        $pallets_list = Pallet::select(['id', 'barcode_number', 'client_id', 'put_away_location'])
+            ->with('client:id,name,company')
+            ->latest()
+            ->get();
 
-        $pallets_list = $hasPallets ? Pallet::with('client')->latest()->get() : collect();
-        $ddEntries = $hasPallets ? DataDestructionItem::with('pallet.client')->latest()->get() : collect();
-        $itEntries = $hasPallets ? ItAssetsItem::with('pallet.client')->latest()->get() : collect();
-        $categories = $hasCategories ? Category::whereNull('parent_id')->orderBy('name')->get() : collect();
-        
-        $employees = collect();
-        if ($hasEmployees) {
-            $employees = Employee::where('is_resigned', 0)->orderBy('name')->get();
-        }
-        if ($employees->isEmpty() && $hasUsers) {
-            $employees = User::orderBy('name')->get();
+        $ddEntries = DataDestructionItem::select([
+            'id', 'pallet_id', 'pallet_number', 'name', 'brand', 'model',
+            'serial_number', 'category_id', 'category', 'condition',
+            'estimated_value', 'weight', 'quantity', 'notes',
+        ])->with([
+            'pallet' => fn ($q) => $q->select(['id', 'barcode_number', 'client_id', 'put_away_location']),
+            'pallet.client:id,name,company',
+        ])->latest()->get();
+
+        $itEntries = ItAssetsItem::select([
+            'id', 'pallet_id', 'pallet_number', 'name', 'brand', 'model',
+            'serial_number', 'category_id', 'category', 'condition',
+            'estimated_value', 'weight', 'quantity', 'notes',
+        ])->with([
+            'pallet' => fn ($q) => $q->select(['id', 'barcode_number', 'client_id', 'put_away_location']),
+            'pallet.client:id,name,company',
+        ])->latest()->get();
+
+        $categories = Category::select(['id', 'name'])->whereNull('parent_id')->orderBy('name')->get();
+
+        $employees = Employee::select(['id', 'name'])->where('is_resigned', 0)->orderBy('name')->get();
+        if ($employees->isEmpty()) {
+            $employees = User::select(['id', 'name'])->orderBy('name')->get();
         }
 
-        $clients = $hasClients ? Client::orderBy('name')->get() : collect();
+        $clients = Client::select(['id', 'name', 'company', 'email', 'phone'])->orderBy('name')->get();
         $marketingRefs = ['No reference', 'Facebook', 'Google', 'Referral', 'Trade Show'];
 
         return view('admin.intake.item-intake', [
@@ -299,9 +310,9 @@ class ItemIntakeController extends Controller
             $storedPhotoPaths = [];
             if ($request->hasFile('photos')) {
                 foreach ($request->file('photos') as $photo) {
-                    $mimeType = $photo->getMimeType() ?: $photo->getClientMimeType() ?: 'application/octet-stream';
-                    $base64Data = base64_encode(file_get_contents($photo->getRealPath()));
-                    $storedPhotoPaths[] = 'data:' . $mimeType . ';base64,' . $base64Data;
+                    if ($photo->isValid()) {
+                        $storedPhotoPaths[] = \App\Support\ThumbnailHelper::storeUploadedPhoto($photo, 'repairentry', 'rep');
+                    }
                 }
             }
 
@@ -421,13 +432,15 @@ class ItemIntakeController extends Controller
             $sendEmail = $request->boolean('send_email');
             $recipientEmail = !empty($client->email) ? $client->email : $request->input('customer_email');
             if ($sendEmail && !empty($recipientEmail)) {
-                try {
-                    Mail::to($recipientEmail)->send(new RepairDetailsNotification($createdRepairs, $pallet));
-                    $emailSent = true;
-                    Log::info('ItemIntake Repair: Sent repair details email to ' . $recipientEmail);
-                } catch (\Throwable $e) {
-                    Log::warning('Failed to send repair intake email', ['error' => $e->getMessage()]);
-                }
+                $emailSent = true;
+                dispatch(function () use ($recipientEmail, $createdRepairs, $pallet) {
+                    try {
+                        Mail::to($recipientEmail)->send(new RepairDetailsNotification($createdRepairs, $pallet));
+                        Log::info('ItemIntake Repair: Sent repair details email to ' . $recipientEmail);
+                    } catch (\Throwable $e) {
+                        Log::warning('Failed to send repair intake email', ['error' => $e->getMessage()]);
+                    }
+                })->afterResponse();
             }
 
             $barcodeBase64 = '';
@@ -441,6 +454,8 @@ class ItemIntakeController extends Controller
             $msg = $isDraft 
                 ? 'Repair entry saved as draft successfully!' . ($emailSent ? ' Details email sent to ' . $recipientEmail . '.' : '')
                 : $createdRepairs->count() . ' Repair Item(s) Saved Successfully!' . ($emailSent ? ' Confirmation email sent to ' . $recipientEmail . '.' : '');
+
+            \Illuminate\Support\Facades\Cache::forget('processing_intake_stats');
 
             session()->flash('success', $msg);
 
@@ -580,23 +595,8 @@ class ItemIntakeController extends Controller
                 $folder = $folderMap[$request->intake_type] ?? 'ecommerce';
                 
                 foreach ($photos as $photo) {
-                    if (in_array($request->intake_type, ['Data Destruction Intake', 'IT Assets Intake', 'Universal Waste Intake', 'Universal Waste'], true)) {
-                        $mimeType = $photo->getMimeType() ?: $photo->getClientMimeType();
-                        $base64Data = base64_encode(file_get_contents($photo->getRealPath()));
-                        $dataUri = 'data:' . $mimeType . ';base64,' . $base64Data;
-                        $storedPhotoPaths[] = $dataUri;
-                        \Log::info('ItemIntake: Stored DB base64 file for ' . $request->intake_type);
-                    } else {
-                        // Store directly in public/{folder}
-                        $destinationPath = public_path($folder);
-                        if (!file_exists($destinationPath)) {
-                            mkdir($destinationPath, 0777, true);
-                        }
-                        $filename = uniqid() . '_' . $photo->getClientOriginalName();
-                        $photo->move($destinationPath, $filename);
-                        $relativePath = $folder . '/' . $filename;
-                        $storedPhotoPaths[] = $relativePath;
-                        \Log::info('ItemIntake: Stored photo: ' . $relativePath);
+                    if ($photo->isValid()) {
+                        $storedPhotoPaths[] = \App\Support\ThumbnailHelper::storeUploadedPhoto($photo, $folder);
                     }
                 }
             } else {
@@ -870,6 +870,8 @@ class ItemIntakeController extends Controller
                 }
             });
 
+            \Illuminate\Support\Facades\Cache::forget('processing_intake_stats');
+
             // Generate barcode image for success screen
             $barcodeBase64 = '';
             try {
@@ -937,7 +939,13 @@ class ItemIntakeController extends Controller
      */
     public function getPalletDetails($id)
     {
-        $pallet = Pallet::findOrFail($id);
+        $pallet = Pallet::select([
+            'id', 'barcode_number', 'client_id', 'job_no', 'description',
+            'put_away_location', 'marketing_reference', 'receiving_employee',
+            'processing_employee', 'status', 'estimated_count', 'gross_weight',
+            'tare_weight', 'net_weight', 'reuse_quantity', 'reuse_weight',
+            'notes', 'created_at', 'updated_at',
+        ])->findOrFail($id);
         $availability = $this->palletAvailability($pallet);
 
         $data = $pallet->toArray();
@@ -1008,14 +1016,14 @@ class ItemIntakeController extends Controller
                     if ($barcode !== '') {
                         $q->orWhere(function ($sq) use ($barcode, $barcodeCol) {
                             $sq->whereNull('pallet_id')
-                               ->whereRaw("TRIM({$barcodeCol}) = ?", [$barcode]);
+                               ->where($barcodeCol, $barcode);
                         });
                     }
                 });
             } else {
                 // No pallet_id column yet, fall back to barcode matching
                 if ($barcode !== '') {
-                    $query->whereRaw("TRIM({$barcodeCol}) = ?", [$barcode]);
+                    $query->where($barcodeCol, $barcode);
                 } else {
                     continue;
                 }

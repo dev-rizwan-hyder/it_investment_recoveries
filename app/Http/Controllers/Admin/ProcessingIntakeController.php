@@ -30,63 +30,64 @@ class ProcessingIntakeController extends Controller
 
     public function getStats()
     {
-        $palletTotals = DB::table('pallets')
-            ->whereNull('deleted_at')
-            ->selectRaw('
-                COUNT(*) as total_pallets,
-                COALESCE(SUM(CASE WHEN status = "Processing" THEN 1 ELSE 0 END), 0) as processing_count,
-                COALESCE(SUM(CASE WHEN status = "Completed" THEN 1 ELSE 0 END), 0) as completed_count,
-                COALESCE(SUM(estimated_count), 0) as total_estimated,
-                COALESCE(SUM(reuse_quantity), 0) as total_reuse_qty,
-                COALESCE(SUM(GREATEST(0, gross_weight - tare_weight)), 0) as total_net_weight,
-                COALESCE(SUM(reuse_weight), 0) as total_reuse_weight
-            ')->first();
+        $stats = \Illuminate\Support\Facades\Cache::remember('processing_intake_stats', 30, function () {
+            $palletTotals = DB::table('pallets')
+                ->whereNull('deleted_at')
+                ->selectRaw('
+                    COUNT(*) as total_pallets,
+                    COALESCE(SUM(CASE WHEN status = "Processing" THEN 1 ELSE 0 END), 0) as processing_count,
+                    COALESCE(SUM(CASE WHEN status = "Completed" THEN 1 ELSE 0 END), 0) as completed_count,
+                    COALESCE(SUM(estimated_count), 0) as total_estimated,
+                    COALESCE(SUM(reuse_quantity), 0) as total_reuse_qty,
+                    COALESCE(SUM(GREATEST(0, gross_weight - tare_weight)), 0) as total_net_weight,
+                    COALESCE(SUM(reuse_weight), 0) as total_reuse_weight
+                ')->first();
 
-        $assignedQty = 0;
-        $assignedWeight = 0;
-        $sources = [
-            'ecommerce_items' => 'pallet_number',
-            'refurbishing_items' => 'pallet_number',
-            'universal_waste_items' => 'pallet_number',
-            'data_destruction_items' => 'pallet_number',
-            'it_assets_items' => 'pallet_number',
-            'repair_entries' => 'pallet_info',
-        ];
+            $assignedQty = 0;
+            $assignedWeight = 0;
+            $sources = [
+                'ecommerce_items' => 'pallet_number',
+                'refurbishing_items' => 'pallet_number',
+                'universal_waste_items' => 'pallet_number',
+                'data_destruction_items' => 'pallet_number',
+                'it_assets_items' => 'pallet_number',
+                'repair_entries' => 'pallet_info',
+            ];
 
-        foreach ($sources as $table => $barcodeCol) {
-            if ($this->hasTable($table)) {
-                $weightExpr = $this->hasColumn($table, 'weight') ? 'COALESCE(SUM(weight), 0)' : '0';
-                $res = DB::table($table)
-                    ->whereNull('deleted_at')
-                    ->whereNotNull($barcodeCol)
-                    ->where($barcodeCol, '!=', '')
-                    ->selectRaw("COALESCE(SUM(quantity), 0) as qty, {$weightExpr} as wght")
-                    ->first();
-                $assignedQty += (int) ($res->qty ?? 0);
-                $assignedWeight += (float) ($res->wght ?? 0);
+            foreach ($sources as $table => $barcodeCol) {
+                if ($this->hasTable($table)) {
+                    $weightExpr = $this->hasColumn($table, 'weight') ? 'COALESCE(SUM(weight), 0)' : '0';
+                    $res = DB::table($table)
+                        ->whereNull('deleted_at')
+                        ->whereNotNull($barcodeCol)
+                        ->where($barcodeCol, '!=', '')
+                        ->selectRaw("COALESCE(SUM(quantity), 0) as qty, {$weightExpr} as wght")
+                        ->first();
+                    $assignedQty += (int) ($res->qty ?? 0);
+                    $assignedWeight += (float) ($res->wght ?? 0);
+                }
             }
-        }
 
-        $totalPallets = (int) ($palletTotals->total_pallets ?? 0);
-        $processingCount = (int) ($palletTotals->processing_count ?? 0);
-        $completedCount = (int) ($palletTotals->completed_count ?? 0);
-        $totalEstimated = (int) ($palletTotals->total_estimated ?? 0);
-        $totalReuseQty = (int) ($palletTotals->total_reuse_qty ?? 0);
-        $totalNetWeight = (float) ($palletTotals->total_net_weight ?? 0);
-        $totalReuseWeight = (float) ($palletTotals->total_reuse_weight ?? 0);
+            $totalPallets = (int) ($palletTotals->total_pallets ?? 0);
+            $processingCount = (int) ($palletTotals->processing_count ?? 0);
+            $completedCount = (int) ($palletTotals->completed_count ?? 0);
+            $totalEstimated = (int) ($palletTotals->total_estimated ?? 0);
+            $totalReuseQty = (int) ($palletTotals->total_reuse_qty ?? 0);
+            $totalNetWeight = (float) ($palletTotals->total_net_weight ?? 0);
+            $totalReuseWeight = (float) ($palletTotals->total_reuse_weight ?? 0);
 
-        $totalItems = max(0, $totalEstimated - $totalReuseQty - $assignedQty);
-        $totalWeight = max(0.0, $totalNetWeight - $totalReuseWeight - $assignedWeight);
-
-        return response()->json([
-            'success' => true,
-            'stats' => [
+            return [
                 'totalPallets' => $totalPallets,
                 'processingCount' => $processingCount,
                 'completedCount' => $completedCount,
-                'totalItems' => $totalItems,
-                'totalWeight' => $totalWeight,
-            ]
+                'totalItems' => max(0, $totalEstimated - $totalReuseQty - $assignedQty),
+                'totalWeight' => max(0.0, $totalNetWeight - $totalReuseWeight - $assignedWeight),
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'stats' => $stats,
         ]);
     }
 
@@ -189,13 +190,12 @@ class ProcessingIntakeController extends Controller
 
         $allBarcodePhotos = $this->collectAllPhotosForBarcode($pallet->barcode_number);
 
-        $relatedPallets = $relatedModels->map(function ($relatedPallet) use ($barcodeGenerator, $aggregates, $allBarcodePhotos) {
+        $relatedPallets = $relatedModels->map(function ($relatedPallet) use ($barcodeSvg, $aggregates) {
             $aggregate = $this->intakeAggregateForPallet($aggregates, $relatedPallet);
             $breakdown = $this->processingBreakdown($relatedPallet, $aggregate);
             $relatedData = $relatedPallet->toArray();
             $relatedData['photos_paths'] = $this->normalizePhotos($relatedPallet->photos_paths);
-            $relatedData['all_barcode_photos'] = $allBarcodePhotos;
-            $relatedData['barcode_svg'] = $this->generateBarcodeSvg($barcodeGenerator, $relatedPallet->barcode_number);
+            $relatedData['barcode_svg'] = $barcodeSvg;
             $relatedData['remaining_quantity'] = $breakdown['remaining_quantity'];
             $relatedData['remaining_weight'] = $breakdown['remaining_weight'];
             $relatedData['intake_breakdown'] = $breakdown;
@@ -232,6 +232,7 @@ class ProcessingIntakeController extends Controller
         $newStatus = $request->status;
 
         $pallet->update(['status' => $newStatus]);
+        \Illuminate\Support\Facades\Cache::forget('processing_intake_stats');
 
         if ($oldStatus !== 'Completed' && $newStatus === 'Completed') {
             $this->sendCompletionEmail($pallet);
@@ -327,6 +328,8 @@ class ProcessingIntakeController extends Controller
             $this->sendCompletionEmail($pallet);
         }
 
+        \Illuminate\Support\Facades\Cache::forget('processing_intake_stats');
+
         return response()->json([
             'success' => true,
             'message' => 'Pallet updated successfully!',
@@ -341,6 +344,7 @@ class ProcessingIntakeController extends Controller
         try {
             $pallet = Pallet::findOrFail($id);
             $pallet->delete();
+            \Illuminate\Support\Facades\Cache::forget('processing_intake_stats');
             return response()->json(['success' => true, 'message' => 'Pallet deleted successfully']);
         } catch (\Exception $e) {
             \Log::error('Error deleting pallet: ' . $e->getMessage());
@@ -394,6 +398,8 @@ class ProcessingIntakeController extends Controller
                 ->update(['status' => $newStatus]);
         }
 
+        \Illuminate\Support\Facades\Cache::forget('processing_intake_stats');
+
         return response()->json([
             'success' => true,
             'message' => "{$updatedCount} pallet(s) updated to {$newStatus}.",
@@ -409,6 +415,7 @@ class ProcessingIntakeController extends Controller
         ]);
 
         $deletedCount = Pallet::whereIn('id', $validated['ids'])->delete();
+        \Illuminate\Support\Facades\Cache::forget('processing_intake_stats');
 
         return response()->json([
             'success' => true,
@@ -446,29 +453,25 @@ class ProcessingIntakeController extends Controller
                 continue;
             }
 
-            try {
-                Mail::to($client->email)->send(new RecyclingPalletReceipt($clientPallets));
-                $sent += $clientPallets->count();
-                $details[] = [
-                    'client' => $client->name,
-                    'email' => $client->email,
-                    'status' => 'sent',
-                    'pallets' => $clientPallets->count(),
-                ];
-            } catch (\Throwable $e) {
-                $failed += $clientPallets->count();
-                Log::error('Bulk email failed for client.', [
-                    'client_id' => $clientId,
-                    'email' => $client->email,
-                    'error' => $e->getMessage(),
-                ]);
-                $details[] = [
-                    'client' => $client->name,
-                    'email' => $client->email,
-                    'status' => 'failed',
-                    'reason' => $e->getMessage(),
-                ];
-            }
+            $recipientEmail = $client->email;
+            $sent += $clientPallets->count();
+            $details[] = [
+                'client' => $client->name,
+                'email' => $recipientEmail,
+                'status' => 'sent',
+                'pallets' => $clientPallets->count(),
+            ];
+            dispatch(function () use ($recipientEmail, $clientId, $clientPallets) {
+                try {
+                    Mail::to($recipientEmail)->send(new RecyclingPalletReceipt($clientPallets));
+                } catch (\Throwable $e) {
+                    Log::error('Bulk email failed for client.', [
+                        'client_id' => $clientId,
+                        'email' => $recipientEmail,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            })->afterResponse();
         }
 
         $totalClients = $grouped->count();
@@ -1415,9 +1418,9 @@ class ProcessingIntakeController extends Controller
             }
 
             try {
-                $photoPaths[] = $this->convertPhotoToBase64($photo);
+                $photoPaths[] = \App\Support\ThumbnailHelper::storeUploadedPhoto($photo, 'pallets', (string) $barcode);
             } catch (\Throwable $e) {
-                \Log::error('Processing pallet photo base64 conversion failed.', [
+                \Log::error('Processing pallet photo upload failed.', [
                     'barcode' => $barcode,
                     'error' => $e->getMessage(),
                 ]);
@@ -1496,6 +1499,14 @@ class ProcessingIntakeController extends Controller
             return $dataUri;
         }
 
+        $thumbFile = sha1($dataUri) . "_{$maxDim}.jpg";
+        $thumbDir = public_path('pallets/thumbs');
+        $thumbPath = $thumbDir . DIRECTORY_SEPARATOR . $thumbFile;
+
+        if (is_file($thumbPath)) {
+            return asset('pallets/thumbs/' . $thumbFile);
+        }
+
         try {
             $parts = explode(',', $dataUri, 2);
             if (count($parts) < 2) {
@@ -1537,6 +1548,15 @@ class ProcessingIntakeController extends Controller
             imagesavealpha($resized, true);
             imagecopyresampled($resized, $img, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
             imagedestroy($img);
+
+            if (!is_dir($thumbDir)) {
+                @mkdir($thumbDir, 0755, true);
+            }
+
+            if (is_dir($thumbDir) && @imagejpeg($resized, $thumbPath, 70)) {
+                imagedestroy($resized);
+                return asset('pallets/thumbs/' . $thumbFile);
+            }
 
             ob_start();
             imagejpeg($resized, null, 70);

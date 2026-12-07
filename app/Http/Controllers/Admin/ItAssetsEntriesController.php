@@ -89,6 +89,7 @@ class ItAssetsEntriesController extends Controller
             $item->company_name = $pallet && $pallet->client ? ($pallet->client->company ?: $pallet->client->name) : 'N/A';
             $item->client_name = $pallet && $pallet->client ? ($pallet->client->name ?: 'N/A') : 'N/A';
             $item->pallet_job_no = $pallet ? ($pallet->job_no ?? null) : null;
+            $item->photos_paths = \App\Support\ThumbnailHelper::mapCachedUrls($item->photos_paths);
             return $item;
         });
 

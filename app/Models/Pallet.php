@@ -125,7 +125,7 @@ class Pallet extends Model
             return collect([$this]);
         }
 
-        $query = static::whereRaw('TRIM(barcode_number) = ?', [$barcode]);
+        $query = static::where('barcode_number', $barcode);
         if ($this->client_id) {
             $query->where('client_id', $this->client_id);
         } else {

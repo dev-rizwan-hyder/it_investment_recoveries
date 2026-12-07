@@ -27,7 +27,7 @@ class PalletCompletionService
             return false;
         }
 
-        $pallets = Pallet::whereRaw('TRIM(barcode_number) = ?', [$palletNumber])->get();
+        $pallets = Pallet::where('barcode_number', $palletNumber)->get();
 
         if ($pallets->isEmpty()) {
             return false;
@@ -119,12 +119,10 @@ class PalletCompletionService
                         if ($hasCondition) {
                             $q->orWhere(function ($sub) use ($barcode, $barcodeCol) {
                                 $sub->whereNull('pallet_id')
-                                    ->whereNotNull($barcodeCol)
-                                    ->whereRaw("TRIM({$barcodeCol}) = ?", [$barcode]);
+                                    ->where($barcodeCol, $barcode);
                             });
                         } else {
-                            $q->whereNotNull($barcodeCol)
-                              ->whereRaw("TRIM({$barcodeCol}) = ?", [$barcode]);
+                            $q->where($barcodeCol, $barcode);
                         }
                     }
                 });
@@ -237,10 +235,17 @@ class PalletCompletionService
 
             $client = $pallet->client;
             if ($client && !empty($client->email)) {
+                $clientEmail = $client->email;
                 $relatedPallets = $pallet->getRelatedEntries();
-                Mail::to($client->email)->send(new ProcessingIntakeCompleted($pallet, $relatedPallets));
                 self::$sentCompletionGroups[$groupKey] = true;
-                Log::info("Completion email sent to client {$client->email} for Pallet #{$pallet->barcode_number} (Total Entries: {$relatedPallets->count()})");
+                dispatch(function () use ($clientEmail, $pallet, $relatedPallets) {
+                    try {
+                        Mail::to($clientEmail)->send(new ProcessingIntakeCompleted($pallet, $relatedPallets));
+                        Log::info("Completion email sent to client {$clientEmail} for Pallet #{$pallet->barcode_number} (Total Entries: {$relatedPallets->count()})");
+                    } catch (\Throwable $e) {
+                        Log::error("Failed to send completion email for Pallet #{$pallet->id}: " . $e->getMessage());
+                    }
+                })->afterResponse();
             } else {
                 Log::info("Completion email skipped for Pallet #{$pallet->barcode_number}: Client email not found.");
             }

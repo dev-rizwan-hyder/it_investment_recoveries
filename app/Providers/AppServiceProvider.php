@@ -19,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $marker = storage_path('framework/.public_dirs_ready');
+        if (!$this->app->runningInConsole() && is_file($marker)) {
+            return;
+        }
+
         $publicDirs = [
             'data_destruction_files',
             'ebay',
@@ -56,5 +61,7 @@ class AppServiceProvider extends ServiceProvider
         if (is_link($storageLink) && !file_exists($storageLink)) {
             @unlink($storageLink);
         }
+
+        @file_put_contents($marker, '1');
     }
 }

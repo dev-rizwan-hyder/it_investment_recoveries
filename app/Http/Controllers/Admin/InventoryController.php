@@ -1155,18 +1155,20 @@ class InventoryController extends Controller
                     ]);
                 }
 
-                // Send order confirmation email if customer email provided
+                // Send order confirmation email after response so Direct Sell popup returns immediately
                 if (!empty($validated['customer_email'])) {
-                    try {
-                        Mail::to($validated['customer_email'])->send(new OrderConfirmation($order));
-                    } catch (\Exception $e) {
-                        \Log::warning('Direct sell: failed to send order confirmation email', [
-                            'order_id' => $order->id,
-                            'email' => $validated['customer_email'],
-                            'error' => $e->getMessage()
-                        ]);
-                        // Do not fail the transaction if email fails; proceed with sale
-                    }
+                    $customerEmail = $validated['customer_email'];
+                    dispatch(function () use ($customerEmail, $order) {
+                        try {
+                            Mail::to($customerEmail)->send(new OrderConfirmation($order));
+                        } catch (\Exception $e) {
+                            \Log::warning('Direct sell: failed to send order confirmation email', [
+                                'order_id' => $order->id,
+                                'email' => $customerEmail,
+                                'error' => $e->getMessage()
+                            ]);
+                        }
+                    })->afterResponse();
                 }
 
                 return response()->json([
