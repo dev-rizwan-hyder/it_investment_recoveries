@@ -478,6 +478,133 @@ class ItemIntakeController extends Controller
     }
 
     /**
+     * Save Universal Waste Items - creates individual database records for each item
+     */
+    private function saveUniversalWasteItems(Request $request, $uwItemsJson)
+    {
+        try {
+            $uwItems = json_decode($uwItemsJson, true);
+            
+            if (!is_array($uwItems) || count($uwItems) === 0) {
+                throw new \Exception('No universal waste items provided');
+            }
+
+            \Log::info('ItemIntake UW: Processing ' . count($uwItems) . ' items');
+
+            $createdItems = [];
+            $selectedPalletId = $request->input('selected_pallet_id');
+            $selectedPalletNumber = null;
+
+            DB::transaction(function () use (
+                $request,
+                $uwItems,
+                $selectedPalletId,
+                &$selectedPalletNumber,
+                &$createdItems
+            ) {
+                // Get pallet info if provided
+                if ($selectedPalletId) {
+                    $pallet = Pallet::lockForUpdate()->find($selectedPalletId);
+                    if ($pallet) {
+                        $selectedPalletNumber = $pallet->barcode_number;
+                        
+                        // Update pallet employee fields
+                        if ($request->filled('universal_waste_employee')) {
+                            $pallet->universal_waste_employee = $request->universal_waste_employee;
+                        }
+                        if ($request->filled('intake_employee')) {
+                            $pallet->intake_employee = $request->intake_employee;
+                        }
+                        $pallet->save();
+                    }
+                }
+
+                $intakeEmployeeVal = $request->universal_waste_employee 
+                    ?? $request->intake_employee 
+                    ?? null;
+                $isDraft = $request->boolean('is_draft') || strcasecmp((string) $request->input('status'), 'draft') === 0;
+
+                // Create each universal waste item as individual record
+                foreach ($uwItems as $index => $uwItem) {
+                    $itemData = [
+                        'intake_type' => $request->intake_type,
+                        'barcode' => $request->barcode . '-' . ($index + 1), // Add index to barcode for uniqueness
+                        'name' => $uwItem['name'] ?? 'Universal Waste Item',
+                        'brand' => $uwItem['brand'] ?? null,
+                        'model' => $uwItem['model'] ?? null,
+                        'description' => $uwItem['description'] ?? null,
+                        'serial_number' => $uwItem['serial'] ?? null,
+                        'previous_asset_tag' => $uwItem['previousAssetTag'] ?? null,
+                        'manufacture_serial' => $uwItem['manufactureSerial'] ?? null,
+                        'itir_serial' => $uwItem['serial'] ?? null,
+                        'estimated_item_count' => (int) ($uwItem['estimatedItemCount'] ?? 0),
+                        'gross_weight' => (float) ($uwItem['grossWeight'] ?? 0),
+                        'tare_weight' => (float) ($uwItem['tareWeight'] ?? 0),
+                        'weight' => (float) ($uwItem['netWeight'] ?? 0),
+                        'quantity' => (int) ($uwItem['estimatedItemCount'] ?? 0),
+                        'category' => $uwItem['category'] ?? $request->category ?? 'Universal Waste',
+                        'sub_category' => $uwItem['subCategory'] ?? null,
+                        'sub_sub_category' => $uwItem['subSubCategory'] ?? null,
+                        'condition' => $request->condition ?? 'Used',
+                        'estimated_value' => 0,
+                        'pallet_number' => $selectedPalletNumber,
+                        'pallet_id' => $selectedPalletId,
+                        'item_placement' => $uwItem['putAwayLocation'] ?? $request->put_away_location ?? null,
+                        'notes' => $uwItem['notes'] ?? null,
+                        'receiving_employee' => $request->receiving_employee ?? null,
+                        'processing_employee' => $request->processing_employee ?? null,
+                        'intake_employee' => $intakeEmployeeVal,
+                        'universal_waste_employee' => $intakeEmployeeVal,
+                        'status' => $isDraft ? 'Draft' : 'Completed',
+                        'scrap_quantity' => (int) ($uwItem['estimatedItemCount'] ?? 0),
+                        'scrap_weight' => (float) ($uwItem['netWeight'] ?? 0),
+                        'reuse_quantity' => 0,
+                        'reuse_weight' => 0,
+                        'transferred_quantity' => 0,
+                        'photos_paths' => [], // Photos will be added per-item below
+                    ];
+
+                    // Handle photos for this specific item
+                    if ($request->hasFile("photos_item_$index")) {
+                        $photoPaths = [];
+                        foreach ($request->file("photos_item_$index") as $photo) {
+                            $mimeType = $photo->getMimeType() ?: $photo->getClientMimeType();
+                            $base64Data = base64_encode(file_get_contents($photo->getRealPath()));
+                            $dataUri = 'data:' . $mimeType . ';base64,' . $base64Data;
+                            $photoPaths[] = $dataUri;
+                        }
+                        $itemData['photos_paths'] = $photoPaths;
+                    }
+
+                    $createdItem = UniversalWasteItem::create($itemData);
+                    $createdItems[] = $createdItem;
+
+                    \Log::info('ItemIntake UW: Created item #' . ($index + 1) . ' with ID ' . $createdItem->id);
+                }
+
+                // Sync pallet completion status
+                if (!empty($selectedPalletNumber) && !$isDraft) {
+                    app(\App\Services\PalletCompletionService::class)->syncForPallet($selectedPalletNumber);
+                }
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => count($createdItems) . ' universal waste item(s) saved successfully!',
+                'items_count' => count($createdItems),
+                'redirect_url' => route('admin.universal-waste-entries.index'),
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('ItemIntake UW: Save failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save universal waste items: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Save item
      */
     public function saveItem(Request $request)
@@ -489,10 +616,19 @@ class ItemIntakeController extends Controller
             'category' => $request->category,
             'brand' => $request->brand,
             'model' => $request->model,
+            'has_uw_items_json' => !empty($request->input('universal_waste_items_json')),
         ]);
 
         if ($request->input('intake_type') === 'Repair Intake' || $request->input('intake_type') === 'Repair') {
             return $this->saveRepairIntake($request);
+        }
+
+        // Check if this is a Universal Waste intake with multiple items
+        $isUniversalWasteIntake = in_array($request->intake_type, ['Universal Waste Intake', 'Universal Waste'], true);
+        $uwItemsJson = $request->input('universal_waste_items_json');
+        
+        if ($isUniversalWasteIntake && !empty($uwItemsJson)) {
+            return $this->saveUniversalWasteItems($request, $uwItemsJson);
         }
 
         // Determine model based on intake type
@@ -531,6 +667,13 @@ class ItemIntakeController extends Controller
             'universal_waste_employee' => 'nullable|string|max:255',
             'data_destruction_employee' => 'nullable|string|max:255',
             'put_away_location' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:255',
+            'previous_asset_tag' => 'nullable|string|max:255',
+            'manufacture_serial' => 'nullable|string|max:255',
+            'itir_serial' => 'nullable|string|max:255',
+            'estimated_item_count' => 'nullable|integer|min:0',
+            'gross_weight' => 'nullable|numeric|min:0',
+            'tare_weight' => 'nullable|numeric|min:0',
             'ebay_person' => 'nullable|string|max:255',
             'ebay_link' => 'nullable|string|max:2048',
             'website_link' => 'nullable|string|max:2048',
@@ -552,9 +695,13 @@ class ItemIntakeController extends Controller
             $validationRules['brand'] = 'nullable|string';
             $validationRules['model'] = 'nullable|string';
             $validationRules['category'] = 'nullable|string|max:255';
-        } else if (in_array($request->intake_type, ['Data Destruction Intake', 'IT Assets Intake', 'IT Assets'])) {
+        } else if (in_array($request->intake_type, ['Data Destruction Intake', 'IT Assets Intake', 'IT Assets', 'Universal Waste Intake', 'Universal Waste'])) {
             $validationRules['brand'] = 'nullable|string';
             $validationRules['model'] = 'nullable|string';
+            if (in_array($request->intake_type, ['Universal Waste Intake', 'Universal Waste'])) {
+                $validationRules['category'] = 'nullable|string|max:255';
+                $validationRules['condition'] = 'nullable|string|max:255';
+            }
         } else {
             $validationRules['brand'] = 'required|string';
             $validationRules['model'] = 'required|string';
@@ -717,7 +864,18 @@ class ItemIntakeController extends Controller
                 if ($nameVal === '') {
                     $nameVal = in_array($request->intake_type, ['Data Destruction Intake', 'Data Destruction'])
                         ? 'Data Destruction Item'
-                        : (in_array($request->intake_type, ['IT Assets Intake', 'IT Assets']) ? 'IT Assets Item' : 'Unnamed Item');
+                        : (in_array($request->intake_type, ['IT Assets Intake', 'IT Assets'])
+                            ? 'IT Assets Item'
+                            : (in_array($request->intake_type, ['Universal Waste Intake', 'Universal Waste']) ? 'Universal Waste Item' : 'Unnamed Item'));
+                }
+
+                $categoryVal = trim((string) ($request->category ?? ''));
+                if ($categoryVal === '' && in_array($request->intake_type, ['Universal Waste Intake', 'Universal Waste'], true)) {
+                    $categoryVal = 'Universal Waste';
+                }
+                $conditionVal = trim((string) ($request->condition ?? ''));
+                if ($conditionVal === '' && in_array($request->intake_type, ['Universal Waste Intake', 'Universal Waste'], true)) {
+                    $conditionVal = 'Used';
                 }
 
                 $itemData = [
@@ -726,21 +884,22 @@ class ItemIntakeController extends Controller
                     'name' => $nameVal,
                     'brand' => $request->brand,
                     'model' => $request->model,
-                    'description' => $request->description,
+                    'description' => mb_substr((string) ($request->description ?? ''), 0, 255) ?: null,
                     'serial_number' => $request->serial_number ?? null,
-                    'category' => $request->category,
+                    'category' => $categoryVal,
                     'sub_category' => $request->sub_category ?? null,
                     'sub_sub_category' => $request->sub_sub_category ?? null,
                     'category_id' => is_numeric($request->main_category) ? (int)$request->main_category : null,
                     'sub_category_id' => is_numeric($request->sub_category) ? (int)$request->sub_category : null,
                     'sub_sub_category_id' => is_numeric($request->sub_sub_category) ? (int)$request->sub_sub_category : null,
-                    'condition' => $request->condition,
+                    'condition' => $conditionVal,
                     'grade' => $request->grade,
                     'estimated_value' => (float) ($request->estimated_value ?? 0),
                     'weight' => $enteredWeight,
                     'quantity' => $enteredQuantity,
                     'pallet_number' => $selectedPalletNumber,
                     'pallet_id' => $selectedPalletId,
+                    'item_placement' => $request->put_away_location ?? $request->item_placement ?? null,
                     'notes' => $request->notes ?? null,
                     'receiving_employee' => $request->receiving_employee ?? ($pallet->receiving_employee ?? null),
                     'processing_employee' => $request->processing_employee ?? ($pallet->processing_employee ?? null),
@@ -771,6 +930,12 @@ class ItemIntakeController extends Controller
                     $itemData['scrap_weight'] = $enteredWeight;
                     $itemData['reuse_quantity'] = 0;
                     $itemData['reuse_weight'] = 0;
+                    $itemData['previous_asset_tag'] = mb_substr((string) ($request->input('previous_asset_tag') ?? ''), 0, 255) ?: null;
+                    $itemData['manufacture_serial'] = mb_substr((string) ($request->input('manufacture_serial') ?? ''), 0, 255) ?: null;
+                    $itemData['itir_serial'] = mb_substr((string) ($request->input('itir_serial') ?? $request->input('serial_number') ?? ''), 0, 255) ?: null;
+                    $itemData['estimated_item_count'] = $request->filled('estimated_item_count') ? (int) $request->input('estimated_item_count') : $enteredQuantity;
+                    $itemData['gross_weight'] = $request->filled('gross_weight') ? (float) $request->input('gross_weight') : null;
+                    $itemData['tare_weight'] = $request->filled('tare_weight') ? (float) $request->input('tare_weight') : null;
                 } elseif ($savedAsDraft) {
                     $itemData['status'] = 'Draft';
                 }

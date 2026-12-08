@@ -788,21 +788,11 @@ class UniversalWasteEntries {
     }
 
     showItemDetails(itemId) {
-        $.ajax({
-            url: `${baseUrl}/${itemId}`,
-            type: 'GET',
-            headers: { 'X-CSRF-TOKEN': csrfToken },
-            success: (response) => {
-                if (response.success) {
-                    this.selectedItem = response.item;
-                    this.renderDetailsModal(response.item);
-                    $('#wasteItemDetailsModal').removeClass('hidden');
-                }
-            }
-        });
+        // Navigate to view page instead of opening modal
+        window.location.href = `${baseUrl}/${itemId}/view`;
     }
 
-    renderDetailsModal(item) {
+    renderDetailsModal(item, items = null) {
         const photos = item.photos_paths && item.photos_paths.length > 0 ? item.photos_paths : [];
         const netWeight = this.availableWeight(item);
         const netQuantity = this.availableQuantity(item);
@@ -859,7 +849,17 @@ class UniversalWasteEntries {
         $('#waste-modal-barcode-img').attr('src', `https://bwipjs-api.metafloor.com/?bcid=code128&text=${encodeURIComponent(item.barcode)}&scale=2&height=10&includetext=true`);
 
         // Item cards
-        this.renderWasteModalItems(item);
+        this.renderWasteModalItems(item, items);
+
+        // Description, Estimated Count & Gross/Tare/Net Summary
+        const grossWt = parseFloat(item.gross_weight || 0);
+        const tareWt = parseFloat(item.tare_weight || 0);
+        const calcNet = (grossWt > 0 || tareWt > 0) ? Math.max(0, grossWt - tareWt) : parseFloat(item.weight || 0);
+        $('#waste-modal-description').text(item.description || 'N/A');
+        $('#waste-modal-estimated-count').text(item.estimated_item_count ?? item.quantity ?? 0);
+        $('#waste-modal-gross-weight').text(grossWt.toFixed(2));
+        $('#waste-modal-tare-weight').text(tareWt.toFixed(2));
+        $('#waste-modal-calculated-net').text(calcNet.toFixed(2) + ' lbs');
 
         // Photos/files gallery
         const photoGallery = photos.length > 0
@@ -895,47 +895,97 @@ class UniversalWasteEntries {
         });
     }
 
-    renderWasteModalItems(item) {
+    renderWasteModalItems(item, items = null) {
+        // If items array provided (new behavior: array of related items), use it
+        // Otherwise fall back to old behavior: split comma-separated values from single item
+        const itemsToRender = items && Array.isArray(items) && items.length > 0 ? items : this.parseItemFromCommaSeparated(item);
+        
         const container = document.getElementById('waste-modal-items-list');
         if (!container) return;
 
-        const names   = item.name          ? item.name.split(',').map(s => s.trim())          : [];
-        const brands  = item.brand         ? item.brand.split(',').map(s => s.trim())         : [];
-        const models  = item.model         ? item.model.split(',').map(s => s.trim())         : [];
-        const serials = item.serial_number ? item.serial_number.split(',').map(s => s.trim()) : [];
-
-        const maxLen = Math.max(names.length, brands.length, models.length, serials.length, 1);
-
         const badge = document.getElementById('waste-modal-items-count');
-        if (badge) badge.textContent = `${maxLen} Item${maxLen > 1 ? 's' : ''}`;
+        if (badge) badge.textContent = `${itemsToRender.length} Item${itemsToRender.length > 1 ? 's' : ''}`;
 
         const e = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
         let html = '';
-        for (let i = 0; i < maxLen; i++) {
+        itemsToRender.forEach((itm, i) => {
+            const name = itm.name || 'N/A';
+            const brand = itm.brand || 'N/A';
+            const model = itm.model || 'N/A';
+            const prevTag = itm.previous_asset_tag || 'N/A';
+            const mfgSerial = itm.manufacture_serial || 'N/A';
+            const itirSerial = itm.itir_serial || itm.serial_number || 'N/A';
+
             html += `
                 <div class="p-5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl relative mb-3">
                     <div class="absolute top-4 right-4 text-slate-400 bg-slate-100 rounded-full w-6 h-6 flex items-center justify-center text-[10px] font-bold">${i + 1}</div>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pr-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
                         <div class="space-y-1.5">
-                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name</label>
-                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${e(names[i] || 'N/A')}</div>
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name/Description</label>
+                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${e(name)}</div>
                         </div>
                         <div class="space-y-1.5">
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Brand</label>
-                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${e(brands[i] || 'N/A')}</div>
+                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${e(brand)}</div>
                         </div>
                         <div class="space-y-1.5">
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model</label>
-                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${e(models[i] || 'N/A')}</div>
-                        </div>
-                        <div class="space-y-1.5">
-                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Serial Number</label>
-                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 font-mono">${e(serials[i] || 'N/A')}</div>
+                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${e(model)}</div>
                         </div>
                     </div>
+
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
+                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${e(prevTag)}</div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Manufacture Serial Number</label>
+                            <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700">${e(mfgSerial)}</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 space-y-1.5 pr-6">
+                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">ITIR Asset Serial Number</label>
+                        <div class="w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 font-mono">${e(itirSerial)}</div>
+                    </div>
                 </div>`;
-        }
+        });
         container.innerHTML = html;
+    }
+
+    parseItemFromCommaSeparated(item) {
+        // Legacy fallback: parse comma-separated values from single item record
+        const names               = item.name               ? item.name.split(',').map(s => s.trim())               : [];
+        const brands              = item.brand              ? item.brand.split(',').map(s => s.trim())              : [];
+        const models              = item.model              ? item.model.split(',').map(s => s.trim())              : [];
+        const serials             = item.serial_number      ? item.serial_number.split(',').map(s => s.trim())      : [];
+        const itirSerials         = item.itir_serial        ? item.itir_serial.split(',').map(s => s.trim())        : serials;
+        const previousAssetTags   = item.previous_asset_tag ? item.previous_asset_tag.split(',').map(s => s.trim()) : [];
+        const manufactureSerials  = item.manufacture_serial ? item.manufacture_serial.split(',').map(s => s.trim()) : [];
+
+        const maxLen = Math.max(names.length, brands.length, models.length, itirSerials.length, previousAssetTags.length, manufactureSerials.length, 1);
+
+        const getVal = (arr, index, fallback = 'N/A') => {
+            if (!arr || arr.length === 0) return fallback;
+            if (arr[index] !== undefined && arr[index] !== '') return arr[index];
+            const last = arr[arr.length - 1] || arr[0];
+            return (last !== undefined && last !== '') ? last : fallback;
+        };
+
+        const items = [];
+        for (let i = 0; i < maxLen; i++) {
+            items.push({
+                name: getVal(names, i, 'N/A'),
+                brand: getVal(brands, i, 'N/A'),
+                model: getVal(models, i, 'N/A'),
+                previous_asset_tag: getVal(previousAssetTags, i, 'N/A'),
+                manufacture_serial: getVal(manufactureSerials, i, 'N/A'),
+                itir_serial: itirSerials[i] || serials[i] || 'N/A'
+            });
+        }
+        return items;
     }
 
     printItemLabel(item) {
@@ -979,27 +1029,11 @@ class UniversalWasteEntries {
     }
 
     editItem(itemId) {
-        closeWasteItemDetailsModal();
-        
-        $.ajax({
-            url: `${baseUrl}/${itemId}/edit`,
-            type: 'GET',
-            headers: { 'X-CSRF-TOKEN': csrfToken },
-            success: (response) => {
-                if (response.success) {
-                    this.selectedItem = response.item;
-                    this.renderEditModal(response.item, response.pallets);
-                    $('#wasteEditItemModal').removeClass('hidden');
-                }
-            },
-            error: (err) => {
-                console.error('Error loading edit form:', err);
-                alert('Failed to load edit form: ' + (err.responseJSON?.message || 'Internal Server Error'));
-            }
-        });
+        // Navigate to edit page instead of opening modal
+        window.location.href = `${baseUrl}/${itemId}/edit-page`;
     }
 
-    renderEditModal(item, pallets) {
+    renderEditModal(item, pallets, items = null) {
         const netWeight = this.availableWeight(item);
         const netQuantity = this.availableQuantity(item);
 
@@ -1009,11 +1043,36 @@ class UniversalWasteEntries {
         
         // Populate form fields
         $('#waste-edit-item-id').val(item.id);
-        $('#waste-edit-name').val(item.name || '');
-        $('#waste-edit-brand').val(item.brand || '');
-        $('#waste-edit-model').val(item.model || '');
-        $('#waste-edit-serial-number').val(item.serial_number || '');
-        $('#waste-edit-condition').val(item.condition || 'New');
+
+        // For editing, we work with individual item fields (not comma-separated)
+        this.editUwItems = [{
+            name: item.name || '',
+            brand: item.brand || '',
+            model: item.model || '',
+            previousAssetTag: item.previous_asset_tag || '',
+            manufactureSerial: item.manufacture_serial || '',
+            serial: item.itir_serial || item.serial_number || '',
+        }];
+        this.renderEditUwItems();
+
+        $('#add-edit-uw-item-btn').off('click').on('click', () => {
+            this.editUwItems.push({ name: '', brand: '', model: '', previousAssetTag: '', manufactureSerial: '', serial: '' });
+            this.renderEditUwItems();
+        });
+
+        $('#waste-edit-description').val(item.description || '');
+        $('#waste-edit-estimated-count').val(item.estimated_item_count ?? item.quantity ?? 0);
+        $('#waste-edit-gross-weight').val(item.gross_weight ?? 0);
+        $('#waste-edit-tare-weight').val(item.tare_weight ?? 0);
+        const updateEditGrossTareNet = () => {
+            const g = parseFloat($('#waste-edit-gross-weight').val() || 0);
+            const t = parseFloat($('#waste-edit-tare-weight').val() || 0);
+            $('#waste-edit-calculated-net').text(Math.max(0, g - t).toFixed(2) + ' lbs');
+        };
+        updateEditGrossTareNet();
+        $('#waste-edit-gross-weight, #waste-edit-tare-weight').off('input.uwCalc').on('input.uwCalc', updateEditGrossTareNet);
+
+        $('#waste-edit-condition').val(item.condition || 'Used');
         $('#waste-edit-value').val(item.estimated_value || 0);
         $('#waste-edit-quantity').val(item.quantity || 0);
         $('#waste-edit-reuse-quantity').val(item.reuse_quantity || 0);
@@ -1055,6 +1114,163 @@ class UniversalWasteEntries {
         $(document).off('submit', '#wasteEditItemForm').on('submit', '#wasteEditItemForm', (e) => {
             e.preventDefault();
             this.submitEditForm();
+        });
+    }
+
+    renderEditUwItems() {
+        const container = document.getElementById('universal-waste-edit-items-list');
+        if (!container) return;
+
+        const badge = document.getElementById('edit-uw-items-count-badge');
+        if (badge) badge.textContent = `${this.editUwItems.length} Item${this.editUwItems.length > 1 ? 's' : ''}`;
+
+        const e = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+        container.innerHTML = this.editUwItems.map((it, idx) => {
+            const removeBtn = this.editUwItems.length === 1 ? '' : `
+                <button type="button" class="remove-edit-uw-item-btn absolute top-4 right-4 text-slate-400 hover:text-red-500 transition-colors w-7 h-7 rounded-full flex items-center justify-center hover:bg-red-50" data-index="${idx}" title="Remove Item">
+                    <i class="fas fa-trash-alt text-sm"></i>
+                </button>
+            `;
+            return `
+                <div class="edit-uw-item-row p-5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl relative" data-index="${idx}">
+                    ${removeBtn}
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name/Description</label>
+                            <input type="text" class="edit-uw-name w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-emerald-400" placeholder="e.g. Laptop" value="${e(it.name)}">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Brand</label>
+                            <input type="text" class="edit-uw-brand w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-emerald-400" placeholder="e.g. Dell" value="${e(it.brand)}">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model</label>
+                            <input type="text" class="edit-uw-model w-full p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-emerald-400" placeholder="e.g. Latitude" value="${e(it.model)}">
+                        </div>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" class="edit-uw-previous-asset-tag flex-1 p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-emerald-400" placeholder="e.g. AT123456" value="${e(it.previousAssetTag)}">
+                                <button type="button" class="edit-uw-gen-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="previousAssetTag" title="Generate (fills N/A)"><i class="fas fa-magic text-[11px]"></i> Gen</button>
+                                <button type="button" class="edit-uw-scan-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="previousAssetTag" title="Scan Barcode"><i class="fas fa-camera text-[11px]"></i> Scan</button>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Manufacture Serial Number</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" class="edit-uw-manufacture-serial flex-1 p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-emerald-400" placeholder="e.g. MSN789012" value="${e(it.manufactureSerial)}">
+                                <button type="button" class="edit-uw-gen-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="manufactureSerial" title="Generate (fills N/A)"><i class="fas fa-magic text-[11px]"></i> Gen</button>
+                                <button type="button" class="edit-uw-scan-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="manufactureSerial" title="Scan Barcode"><i class="fas fa-camera text-[11px]"></i> Scan</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 space-y-1.5 pr-6">
+                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">ITIR Asset Serial Number</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" class="edit-uw-serial flex-1 p-2.5 bg-white border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-700 font-mono outline-none focus:border-emerald-400" placeholder="e.g. ABC123XYZ" value="${e(it.serial)}">
+                            <button type="button" class="edit-uw-gen-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="serial" title="Generate Serial Number"><i class="fas fa-magic text-[11px]"></i> Gen</button>
+                            <button type="button" class="edit-uw-scan-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="serial" title="Scan Barcode"><i class="fas fa-camera text-[11px]"></i> Scan</button>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-400">SEQ #${idx + 1}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        container.querySelectorAll('.edit-uw-item-row').forEach((row) => {
+            const idx = parseInt(row.dataset.index, 10);
+            row.querySelector('.remove-edit-uw-item-btn')?.addEventListener('click', () => {
+                if (this.editUwItems.length > 1) {
+                    this.editUwItems.splice(idx, 1);
+                    this.renderEditUwItems();
+                }
+            });
+            row.querySelector('.edit-uw-name')?.addEventListener('input', (ev) => { this.editUwItems[idx].name = ev.target.value; });
+            row.querySelector('.edit-uw-brand')?.addEventListener('input', (ev) => { this.editUwItems[idx].brand = ev.target.value; });
+            row.querySelector('.edit-uw-model')?.addEventListener('input', (ev) => { this.editUwItems[idx].model = ev.target.value; });
+            row.querySelector('.edit-uw-previous-asset-tag')?.addEventListener('input', (ev) => { this.editUwItems[idx].previousAssetTag = ev.target.value; });
+            row.querySelector('.edit-uw-manufacture-serial')?.addEventListener('input', (ev) => { this.editUwItems[idx].manufactureSerial = ev.target.value; });
+            row.querySelector('.edit-uw-serial')?.addEventListener('input', (ev) => { this.editUwItems[idx].serial = ev.target.value; });
+            row.querySelectorAll('.edit-uw-gen-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const field = btn.dataset.field;
+                    const value = (field === 'previousAssetTag' || field === 'manufactureSerial')
+                        ? 'N/A'
+                        : 'SN' + Math.floor(1000000000 + Math.random() * 9000000000);
+                    this.editUwItems[idx][field] = value;
+                    const classField = field.replace(/([A-Z])/g, '-$1').toLowerCase();
+                    const input = row.querySelector(`.edit-uw-${classField}`);
+                    if (input) input.value = value;
+                });
+            });
+            row.querySelectorAll('.edit-uw-scan-btn').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const field = btn.dataset.field;
+                    const classField = field.replace(/([A-Z])/g, '-$1').toLowerCase();
+                    const input = row.querySelector(`.edit-uw-${classField}`);
+                    // Open barcode scanner
+                    if (typeof Quagga !== 'undefined') {
+                        this.scanEditUwSerial(idx, field, input);
+                    } else {
+                        alert('Barcode scanner not available. Please check your connection.');
+                    }
+                });
+            });
+        });
+    }
+
+    scanEditUwSerial(itemIndex, field, inputElement) {
+        // Similar to scanUwSerial but for edit modal
+        if (typeof Quagga === 'undefined') {
+            alert('Barcode scanner not available. Please check your connection.');
+            return;
+        }
+
+        const overlay = document.createElement('div');
+        overlay.id = 'barcode-scanner-overlay-edit';
+        overlay.className = 'fixed inset-0 z-[200] bg-black flex flex-col';
+        overlay.innerHTML = `
+            <div class="flex-1 relative">
+                <div id="interactive" class="viewport"></div>
+                <canvas id="canvas" class="hidden"></canvas>
+            </div>
+            <div class="bg-slate-900 p-4 text-center">
+                <p class="text-white text-sm font-bold mb-2">Point camera at barcode...</p>
+                <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-bold" onclick="document.getElementById('barcode-scanner-overlay-edit').remove(); Quagga.stop();">Cancel</button>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        Quagga.init({
+            inputStream: { type: 'LiveStream', constraints: { width: 640, height: 480, facingMode: 'environment' } },
+            decoder: { readers: ['code_128_reader', 'ean_reader', 'ean_8_reader'] }
+        }, (err) => {
+            if (err) {
+                console.error(err);
+                alert('Could not initialize camera. Check permissions.');
+                overlay.remove();
+                return;
+            }
+            Quagga.start();
+        });
+
+        Quagga.onDetected((result) => {
+            if (result && result.codeResult && result.codeResult.code) {
+                const code = result.codeResult.code;
+                if (inputElement) inputElement.value = code;
+                this.editUwItems[itemIndex][field] = code;
+                overlay.remove();
+                Quagga.stop();
+            }
         });
     }
 
@@ -1218,10 +1434,19 @@ class UniversalWasteEntries {
         const itemId = $('#waste-edit-item-id').val();
         
         // Collect form data
-        formData.append('name', $('#waste-edit-name').val());
-        formData.append('brand', $('#waste-edit-brand').val());
-        formData.append('model', $('#waste-edit-model').val());
-        formData.append('serial_number', $('#waste-edit-serial-number').val());
+        const items = Array.isArray(this.editUwItems) ? this.editUwItems : [];
+        formData.append('name', items.map(i => (i.name || '').trim()).join(', ') || 'Universal Waste Item');
+        formData.append('brand', items.map(i => (i.brand || '').trim()).join(', '));
+        formData.append('model', items.map(i => (i.model || '').trim()).join(', '));
+        formData.append('previous_asset_tag', items.map(i => (i.previousAssetTag || '').trim()).join(', '));
+        formData.append('manufacture_serial', items.map(i => (i.manufactureSerial || '').trim()).join(', '));
+        const combinedSerials = items.map(i => (i.serial || '').trim()).join(', ');
+        formData.append('itir_serial', combinedSerials);
+        formData.append('serial_number', combinedSerials);
+        formData.append('description', $('#waste-edit-description').val() || '');
+        formData.append('estimated_item_count', $('#waste-edit-estimated-count').val() || 0);
+        formData.append('gross_weight', $('#waste-edit-gross-weight').val() || 0);
+        formData.append('tare_weight', $('#waste-edit-tare-weight').val() || 0);
         formData.append('category', $('#waste-edit-category').val());
         formData.append('sub_category', $('#waste-edit-sub-category').val());
         formData.append('sub_sub_category', $('#waste-edit-sub-sub-category').val());

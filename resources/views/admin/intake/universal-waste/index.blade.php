@@ -146,8 +146,6 @@
     @endif
 </datalist>
 
-@include('admin.intake.modals.universal-waste.item-details-modal')
-@include('admin.intake.modals.universal-waste.edit-item-modal')
 @include('admin.intake.modals.add-to-inventory-modal')
 @include('admin.intake.modals.partials.gallery-modal')
 
@@ -158,6 +156,7 @@
     const storageUrl = "/universal-waste";
 </script>
 <script src="{{ asset('js/admin/intake/universal-waste-entries.js') }}?v={{ @filemtime(public_path('js/admin/intake/universal-waste-entries.js')) }}"></script>
+<script src="{{ asset('js/admin/intake/universal-waste-intake.js') }}?v={{ @filemtime(public_path('js/admin/intake/universal-waste-intake.js')) }}"></script>
 @endpush
 
 @endsection

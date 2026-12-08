@@ -326,8 +326,27 @@
                 </button>
             </div>
 
+            {{-- Universal Waste Items (repeatable full item cards for Universal Waste Intake) --}}
+            <div id="universal-waste-items-section" class="hidden space-y-6 mb-6">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h4 class="text-[15px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-recycle text-emerald-600"></i> <span>Universal Waste Items</span>
+                    </h4>
+                    <span class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-black" id="uw-items-count-badge">1 Item</span>
+                </div>
+
+                <div id="universal-waste-items-list" class="space-y-5"></div>
+
+                <button type="button" id="add-uw-item-btn" class="w-full md:w-auto bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-6 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm">
+                    <i class="fas fa-plus text-emerald-600"></i> Add Another Item
+                </button>
+
+                {{-- Totals Summary Section --}}
+                <div id="universal-waste-totals" class="mt-6"></div>
+            </div>
+
             {{-- Item Details Header & Fields --}}
-            <h3 class="text-[18px] font-bold text-[#1e293b] mb-6 pt-4 border-t border-slate-100">Item Details</h3>
+            <h3 id="standard-item-details-heading" class="text-[18px] font-bold text-[#1e293b] mb-6 pt-4 border-t border-slate-100">Item Details</h3>
             
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 md:gap-y-6">
                 <div id="standard-item-fields" class="contents">
@@ -509,7 +528,7 @@
             </div>
 
             {{-- 13. Notes --}}
-            <div class="mt-4 md:mt-6 space-y-2">
+            <div class="mt-4 md:mt-6 space-y-2" id="standard-notes-wrapper">
                 <label class="text-[13px] font-bold text-[#475569]">Notes</label>
                 <textarea name="notes" rows="3" placeholder="Enter notes or additional details..." class="form-input w-full p-4 border border-[#e2e8f0] rounded-xl text-[14px] outline-none resize-none bg-slate-50 focus:border-[#2563eb] focus:bg-white transition-all"></textarea>
             </div>

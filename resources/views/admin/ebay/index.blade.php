@@ -246,7 +246,6 @@
                 @include('admin.ebay.partials.pagination', ['products' => $products])
             </div>
         </div>
-    </div>
 
     <!-- ================= ADD MODAL ================= -->
     <div id="addProductModal" class="fixed inset-0 z-50 hidden items-center justify-center">
@@ -1087,6 +1086,7 @@
                         <div id="view-images-grid" class="grid grid-cols-3 md:grid-cols-5 gap-3"></div>
                     </div>
                 </div>
+            </div>
 
             <!-- Footer -->
             <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 flex-shrink-0 bg-slate-50">
@@ -1739,14 +1739,6 @@ Issue Details:
                 }
             });
         };
-
-        // Delegated click handler fallback
-        $(document).on('click', '.btn-add-inventory', function(e) {
-            e.preventDefault();
-            if (typeof window.openEbayToInventoryModal === 'function') {
-                window.openEbayToInventoryModal(this);
-            }
-        });
     </script>
 
     <script>
@@ -1789,6 +1781,12 @@ Issue Details:
             //         CATEGORY DROPDOWN LOGIC
             // ==========================================
             window.onCategoryChange = async (type, preselectedSub = null, preselectedSubSub = null) => {
+                if (!type) {
+                    if (window.categoryHierarchyManager && typeof window.categoryHierarchyManager.onCategoryChange === 'function') {
+                        window.categoryHierarchyManager.onCategoryChange();
+                    }
+                    return;
+                }
                 const catSelect = document.getElementById(`${type}_category`);
                 const subSelect = document.getElementById(`${type}_sub_category`);
                 const subSubSelect = document.getElementById(`${type}_sub_sub_category`);
@@ -1852,6 +1850,12 @@ Issue Details:
             };
 
             window.onSubCategoryChange = async (type, preselectedSubSub = null) => {
+                if (!type) {
+                    if (window.categoryHierarchyManager && typeof window.categoryHierarchyManager.onSubCategoryChange === 'function') {
+                        window.categoryHierarchyManager.onSubCategoryChange();
+                    }
+                    return;
+                }
                 const subSelect = document.getElementById(`${type}_sub_category`);
                 const subSubSelect = document.getElementById(`${type}_sub_sub_category`);
 
