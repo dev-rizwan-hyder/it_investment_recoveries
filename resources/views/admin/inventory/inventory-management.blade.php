@@ -563,8 +563,7 @@
                 filteredItems: [],
             };
 
-            // Bind top action buttons
-            document.getElementById('fetch-ebay-btn').addEventListener('click', openEbayListingsModal);
+            // Fetch from eBay now navigates directly to the dedicated listings page (no popup listener)
 
             function openEbayListingsModal() {
                 const modal = document.getElementById('ebayListingsModal');
