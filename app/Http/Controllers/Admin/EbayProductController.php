@@ -23,6 +23,36 @@ class EbayProductController extends Controller
     private const TEMP_DIR = 'ebay-product-temp';
     private const BASE_DIR = 'ebay-product';
 
+    /**
+     * Show a single product on a full page (view only).
+     */
+    public function show(string $folder)
+    {
+        $product = $this->productFromDirectory($this->basePath() . DIRECTORY_SEPARATOR . basename($folder));
+        
+        if (!$product) {
+            abort(404, 'Product not found');
+        }
+
+        return view('admin.ebay.show', ['product' => $product]);
+    }
+
+    /**
+     * Show edit page for a product.
+     */
+    public function editPage(string $folder)
+    {
+        $product = $this->productFromDirectory($this->basePath() . DIRECTORY_SEPARATOR . basename($folder));
+        
+        if (!$product) {
+            abort(404, 'Product not found');
+        }
+
+        $categories = Category::all();
+
+        return view('admin.ebay.edit', ['product' => $product, 'categories' => $categories]);
+    }
+
     public function index(Request $request)
     {
         $search = trim($request->string('search')->toString());

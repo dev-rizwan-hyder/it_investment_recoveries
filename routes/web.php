@@ -654,9 +654,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/report/store', [ReportController::class, 'store'])->name('report.store');
         Route::post('/report/send-email', [ReportController::class, 'sendEmail'])->name('report.send-email');
 
-        // Ebay Products
+         // Ebay Products
         Route::controller(\App\Http\Controllers\Admin\EbayProductController::class)->prefix('ebay-products')->name('ebay-products.')->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/{folder}', 'show')->name('show');
+            Route::get('/{folder}/edit-page', 'editPage')->name('edit-page');
             Route::post('/', 'store')->name('store');
             Route::post('/temp-upload', 'tempUpload')->name('temp-upload');
             Route::post('/image-search', 'imageSearch')->name('image-search');
