@@ -212,6 +212,7 @@ class EbayProductController extends Controller
 
         $total = count($products);
         $currentItems = array_slice($products, ($currentPage - 1) * $perPage, $perPage);
+        $currentItems = $this->enrichProductsWithClients($currentItems);
 
         $paginatedProducts = new LengthAwarePaginator(
             $currentItems,
@@ -304,6 +305,7 @@ class EbayProductController extends Controller
         $perPage = 10;
         $total = count($products);
         $currentItems = array_slice($products, ($currentPage - 1) * $perPage, $perPage);
+        $currentItems = $this->enrichProductsWithClients($currentItems);
 
         $paginatedProducts = new LengthAwarePaginator(
             $currentItems,
@@ -1527,6 +1529,7 @@ class EbayProductController extends Controller
             $folderPath . DIRECTORY_SEPARATOR . 'metadata.json',
             json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
         );
+        $this->clearStatsCache();
     }
 
     private function safeEnsureDirectory(string $path): void
@@ -1542,15 +1545,103 @@ class EbayProductController extends Controller
 
     private function productsFromDisk(): array
     {
-        $basePath = $this->basePath();
-        $this->safeEnsureDirectory($basePath);
+        return \Illuminate\Support\Facades\Cache::remember('ebay_products_disk_index', 60, function () {
+            $basePath = $this->basePath();
+            $this->safeEnsureDirectory($basePath);
 
-        return collect(File::directories($basePath))
-            ->map(fn ($directory) => $this->productFromDirectory($directory))
-            ->filter()
-            ->sortByDesc(fn ($product) => strtotime($product['created_at'] ?? '') ?: File::lastModified($product['path']))
-            ->values()
-            ->all();
+            return collect(File::directories($basePath))
+                ->map(fn ($directory) => $this->productFromDirectory($directory, false))
+                ->filter()
+                ->sortByDesc(fn ($product) => strtotime($product['created_at'] ?? '') ?: File::lastModified($product['path']))
+                ->values()
+                ->all();
+        });
+    }
+
+    /**
+     * Bulk-enrich a small slice (e.g. current page of 10 items) with client details in 1-4 queries total.
+     */
+    private function enrichProductsWithClients(array $products): array
+    {
+        if (empty($products)) {
+            return $products;
+        }
+
+        $invIds = [];
+        $barcodes = [];
+        foreach ($products as $p) {
+            $invId = $p['inventory_id'] ?? $p['product_no'] ?? null;
+            if (is_numeric($invId)) {
+                $invIds[] = (int) $invId;
+            }
+            $bc = trim((string) ($p['barcode'] ?? ''));
+            if ($bc !== '') {
+                $barcodes[] = $bc;
+            }
+        }
+
+        $invMap = !empty($invIds)
+            ? \App\Models\Inventory::select(['id', 'pallet_number', 'customer_email', 'customer_phone'])
+                ->whereIn('id', array_values(array_unique($invIds)))
+                ->get()
+                ->keyBy('id')
+            : collect();
+
+        foreach ($invMap as $inv) {
+            $pn = trim((string) ($inv->pallet_number ?? ''));
+            if ($pn !== '') {
+                $barcodes[] = $pn;
+            }
+        }
+
+        $palletClientMap = [];
+        if (!empty($barcodes)) {
+            $pallets = \App\Models\Pallet::select(['id', 'barcode_number', 'client_id'])
+                ->with('client:id,name,company,email,phone')
+                ->whereIn('barcode_number', array_values(array_unique($barcodes)))
+                ->get();
+            foreach ($pallets as $pallet) {
+                if ($pallet->client) {
+                    $palletClientMap[$pallet->barcode_number] = $pallet->client;
+                }
+            }
+        }
+
+        $emails = $invMap->pluck('customer_email')->filter()->unique()->values()->all();
+        $phones = $invMap->pluck('customer_phone')->filter()->unique()->values()->all();
+        $emailClients = !empty($emails)
+            ? \App\Models\Client::select(['id', 'name', 'company', 'email', 'phone'])->whereIn('email', $emails)->get()->keyBy('email')
+            : collect();
+        $phoneClients = !empty($phones)
+            ? \App\Models\Client::select(['id', 'name', 'company', 'email', 'phone'])->whereIn('phone', $phones)->get()->keyBy('phone')
+            : collect();
+
+        foreach ($products as &$product) {
+            $bc = trim((string) ($product['barcode'] ?? ''));
+            $invId = $product['inventory_id'] ?? $product['product_no'] ?? null;
+            $inv = is_numeric($invId) ? $invMap->get((int) $invId) : null;
+
+            $client = ($bc !== '' && isset($palletClientMap[$bc])) ? $palletClientMap[$bc] : null;
+            if (!$client && $inv && !empty($inv->pallet_number)) {
+                $client = $palletClientMap[trim((string) $inv->pallet_number)] ?? null;
+            }
+            if (!$client && $inv && !empty($inv->customer_email)) {
+                $client = $emailClients->get($inv->customer_email);
+            }
+            if (!$client && $inv && !empty($inv->customer_phone)) {
+                $client = $phoneClients->get($inv->customer_phone);
+            }
+
+            if ($client) {
+                $product['client_name'] = $client->name;
+                $product['client_company'] = $client->company;
+                $product['client_email'] = $client->email;
+                $product['client_phone'] = $client->phone;
+            }
+        }
+        unset($product);
+
+        return $products;
     }
 
     /**
@@ -1650,7 +1741,7 @@ class EbayProductController extends Controller
             ->all();
     }
 
-    private function productFromDirectory(string $directory): ?array
+    private function productFromDirectory(string $directory, bool $resolveClient = true): ?array
     {
         if (!File::isDirectory($directory)) return null;
 
@@ -1710,7 +1801,9 @@ class EbayProductController extends Controller
             }
         }
 
-        $client = $this->resolveClientForProduct($metadata, $productNo);
+        $client = $resolveClient
+            ? $this->resolveClientForProduct($metadata, $productNo)
+            : ['client_name' => null, 'client_company' => null, 'client_email' => null, 'client_phone' => null];
 
         return [
             'folder' => $folder,
@@ -1898,6 +1991,7 @@ class EbayProductController extends Controller
     private function clearStatsCache(): void
     {
         \Illuminate\Support\Facades\Cache::forget('ebay_products_stats');
+        \Illuminate\Support\Facades\Cache::forget('ebay_products_disk_index');
     }
 
     private function denverNow(): CarbonImmutable

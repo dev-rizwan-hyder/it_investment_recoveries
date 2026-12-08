@@ -45,8 +45,11 @@ class ItemIntakeManager {
     checkUrlTypeParam() {
         const urlParams = new URLSearchParams(window.location.search);
         const typeParam = urlParams.get('type') || urlParams.get('intake_type');
-        if (typeParam) {
-            const normalized = typeParam.toLowerCase().trim();
+        const initialType = (typeof INITIAL_INTAKE_TYPE !== 'undefined' && INITIAL_INTAKE_TYPE) ? INITIAL_INTAKE_TYPE : '';
+        const targetType = typeParam || initialType;
+
+        if (targetType) {
+            const normalized = targetType.toLowerCase().trim();
             const cards = document.querySelectorAll(".intake-type-card");
             let matchedCard = null;
 
@@ -67,6 +70,8 @@ class ItemIntakeManager {
 
             if (matchedCard) {
                 this.selectIntakeType(matchedCard);
+            } else if (initialType) {
+                this.selectIntakeType(initialType);
             }
         }
     }
@@ -511,13 +516,16 @@ class ItemIntakeManager {
         }
     }
 
-    selectIntakeType(card) {
+    selectIntakeType(cardOrType) {
+        const isString = typeof cardOrType === "string";
+        const card = isString ? null : cardOrType;
+
         document.querySelectorAll(".intake-type-card").forEach((c) => {
             c.style.borderColor = "#e5e7eb";
             c.style.backgroundColor = "#ffffff";
         });
 
-        this.intakeType = card.dataset.type;
+        this.intakeType = isString ? cardOrType : card.dataset.type;
         this.updateIntakeEmployeeField();
         
         // Color adjustments based on selected type
@@ -540,8 +548,10 @@ class ItemIntakeManager {
             activeBg = "#f0fdf4";
         }
         
-        card.style.borderColor = activeColor;
-        card.style.backgroundColor = activeBg;
+        if (card) {
+            card.style.borderColor = activeColor;
+            card.style.backgroundColor = activeBg;
+        }
 
         this.currentStep = 2;
         

@@ -23,42 +23,124 @@ use Picqer\Barcode\BarcodeGeneratorPNG;
 
 class ItemIntakeController extends Controller
 {
-    public function index()
+    public function index(Request $request)
+    {
+        $typeParam = strtolower(trim((string) ($request->query('type') ?? $request->query('intake_type') ?? '')));
+        if ($typeParam !== '') {
+            if (str_contains($typeParam, 'repair')) {
+                return redirect()->route('admin.items-lot.intake.repair');
+            }
+            if (str_contains($typeParam, 'nist') || str_contains($typeParam, 'destruction') || $typeParam === 'dd') {
+                return redirect()->route('admin.items-lot.intake.nist');
+            }
+            if (str_contains($typeParam, 'it') || str_contains($typeParam, 'asset')) {
+                return redirect()->route('admin.items-lot.intake.it-assets');
+            }
+            if (str_contains($typeParam, 'universal') || str_contains($typeParam, 'waste') || $typeParam === 'uw') {
+                return redirect()->route('admin.items-lot.intake.universal-waste');
+            }
+            return redirect()->route('admin.items-lot.intake.refurb');
+        }
+
+        return view('admin.intake.select-type');
+    }
+
+    public function refurb()
+    {
+        return $this->renderIntakePage('eBay Product Intake', [
+            'ddEntries' => true,
+            'itEntries' => true,
+            'categories' => true,
+            'clients' => false,
+        ]);
+    }
+
+    public function nist()
+    {
+        return $this->renderIntakePage('Data Destruction Intake', [
+            'ddEntries' => false,
+            'itEntries' => false,
+            'categories' => true,
+            'clients' => false,
+        ]);
+    }
+
+    public function itAssets()
+    {
+        return $this->renderIntakePage('IT Assets Intake', [
+            'ddEntries' => false,
+            'itEntries' => false,
+            'categories' => true,
+            'clients' => false,
+        ]);
+    }
+
+    public function repair()
+    {
+        return $this->renderIntakePage('Repair Intake', [
+            'ddEntries' => false,
+            'itEntries' => false,
+            'categories' => false,
+            'clients' => true,
+        ]);
+    }
+
+    public function universalWaste()
+    {
+        return $this->renderIntakePage('Universal Waste Intake', [
+            'ddEntries' => false,
+            'itEntries' => false,
+            'categories' => true,
+            'clients' => false,
+        ]);
+    }
+
+    private function renderIntakePage(string $activeType, array $needs)
     {
         $pallets_list = Pallet::select(['id', 'barcode_number', 'client_id', 'put_away_location'])
             ->with('client:id,name,company')
             ->latest()
             ->get();
 
-        $ddEntries = DataDestructionItem::select([
-            'id', 'pallet_id', 'pallet_number', 'name', 'brand', 'model',
-            'serial_number', 'category_id', 'category', 'condition',
-            'estimated_value', 'weight', 'quantity', 'notes',
-        ])->with([
-            'pallet' => fn ($q) => $q->select(['id', 'barcode_number', 'client_id', 'put_away_location']),
-            'pallet.client:id,name,company',
-        ])->latest()->get();
+        $ddEntries = !empty($needs['ddEntries'])
+            ? DataDestructionItem::select([
+                'id', 'pallet_id', 'pallet_number', 'name', 'brand', 'model',
+                'serial_number', 'category_id', 'category', 'condition',
+                'estimated_value', 'weight', 'quantity', 'notes',
+            ])->with([
+                'pallet' => fn ($q) => $q->select(['id', 'barcode_number', 'client_id', 'put_away_location']),
+                'pallet.client:id,name,company',
+            ])->latest()->get()
+            : collect();
 
-        $itEntries = ItAssetsItem::select([
-            'id', 'pallet_id', 'pallet_number', 'name', 'brand', 'model',
-            'serial_number', 'category_id', 'category', 'condition',
-            'estimated_value', 'weight', 'quantity', 'notes',
-        ])->with([
-            'pallet' => fn ($q) => $q->select(['id', 'barcode_number', 'client_id', 'put_away_location']),
-            'pallet.client:id,name,company',
-        ])->latest()->get();
+        $itEntries = !empty($needs['itEntries'])
+            ? ItAssetsItem::select([
+                'id', 'pallet_id', 'pallet_number', 'name', 'brand', 'model',
+                'serial_number', 'category_id', 'category', 'condition',
+                'estimated_value', 'weight', 'quantity', 'notes',
+            ])->with([
+                'pallet' => fn ($q) => $q->select(['id', 'barcode_number', 'client_id', 'put_away_location']),
+                'pallet.client:id,name,company',
+            ])->latest()->get()
+            : collect();
 
-        $categories = Category::select(['id', 'name'])->whereNull('parent_id')->orderBy('name')->get();
+        $categories = !empty($needs['categories'])
+            ? Category::select(['id', 'name'])->whereNull('parent_id')->orderBy('name')->get()
+            : collect();
 
         $employees = Employee::select(['id', 'name'])->where('is_resigned', 0)->orderBy('name')->get();
         if ($employees->isEmpty()) {
             $employees = User::select(['id', 'name'])->orderBy('name')->get();
         }
 
-        $clients = Client::select(['id', 'name', 'company', 'email', 'phone'])->orderBy('name')->get();
+        $clients = !empty($needs['clients'])
+            ? Client::select(['id', 'name', 'company', 'email', 'phone'])->orderBy('name')->get()
+            : collect();
+
         $marketingRefs = ['No reference', 'Facebook', 'Google', 'Referral', 'Trade Show'];
 
         return view('admin.intake.item-intake', [
+            'activeType' => $activeType,
             'pallets_list' => $pallets_list,
             'ddEntries' => $ddEntries,
             'itEntries' => $itEntries,
@@ -1029,6 +1111,8 @@ class ItemIntakeController extends Controller
                             $folderPath . DIRECTORY_SEPARATOR . 'metadata.json',
                             json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
                         );
+                        \Illuminate\Support\Facades\Cache::forget('ebay_products_disk_index');
+                        \Illuminate\Support\Facades\Cache::forget('ebay_products_stats');
                     } catch (\Exception $e) {
                         \Log::error('ItemIntake: Failed to create eBay product disk metadata: ' . $e->getMessage());
                     }

@@ -38,7 +38,8 @@
             </div>
         </div>
 
-        {{-- STEP 1: Select Intake Type --}}
+        {{-- STEP 1: Select Intake Type (only rendered when no dedicated $activeType) --}}
+        @if(empty($activeType))
         <div id="step-1" class="step-container bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-12 mb-6">
             <h3 class="text-[16px] md:text-[18px] font-bold text-[#1e293b] mb-1">Select Intake Type</h3>
             <p class="text-[12px] md:text-[13px] text-[#94a3b8] mb-6 md:mb-10 font-medium">Please select the type of intake to help organize your items.</p>
@@ -91,16 +92,21 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- STEP 2: Barcode & Item Details --}}
-        <div id="step-2" class="step-container hidden bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-12 mb-6">
+        <div id="step-2" class="step-container {{ empty($activeType) ? 'hidden' : '' }} bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-12 mb-6">
             {{-- Active Type Header --}}
-            <div class="bg-[#f0f7ff] border border-[#dbeafe] rounded-xl p-4 mb-6 text-[13px] text-[#2563eb] flex items-center justify-between">
+            <div class="bg-[#f0f7ff] border border-[#dbeafe] rounded-xl p-4 mb-6 text-[13px] text-[#2563eb] flex items-center justify-between gap-3">
                 <div>
-                    <span class="font-bold">Active Type:</span> <span id="active-type-display" class="font-bold underline"></span>
+                    <span class="font-bold">Active Type:</span> <span id="active-type-display" class="font-bold underline">{{ $activeType ?? '' }}</span>
                 </div>
+                <a href="{{ route('admin.items-lot.intake') }}" class="text-xs font-bold text-slate-700 hover:text-blue-700 bg-white border border-blue-200 px-3 py-1.5 rounded-lg transition-colors">
+                    &larr; Change Type
+                </a>
             </div>
 
+            @if(empty($activeType) || $activeType !== 'Repair Intake')
             {{-- STANDARD INTAKE FLOW --}}
             <div id="standard-intake-flow">
                 {{-- Barcode Entry Section --}}
@@ -227,6 +233,7 @@
                         </select>
                     </div>
 
+                    @if(empty($activeType) || $activeType === 'eBay Product Intake')
                     {{-- Source: Existing Data Destruction Entry --}}
                     <div id="pallet-source-dd" class="pallet-source-panel hidden space-y-4 min-w-0">
                         <label class="text-[13px] font-bold text-[#475569] block">Select Data Destruction Entry <span class="text-red-500">(Barcode &amp; Client)</span></label>
@@ -300,6 +307,7 @@
                         <i class="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] pointer-events-none"></i>
                         </div>
                     </div>
+                    @endif
 
                     <div id="pallet-barcode-display" class="hidden max-w-xs mx-auto border border-slate-100 rounded-2xl py-4 px-4 flex flex-col items-center bg-slate-50/40">
                         <div class="bg-white p-4 border border-slate-200 rounded-xl text-center shadow-sm w-full overflow-hidden">
@@ -638,9 +646,11 @@
                 </button>
             </div>
             </div> {{-- End standard-intake-flow --}}
+            @endif
 
+            @if(empty($activeType) || $activeType === 'Repair Intake')
             {{-- REPAIR INTAKE FLOW --}}
-            <div id="repair-intake-flow" class="hidden space-y-8">
+            <div id="repair-intake-flow" class="{{ ($activeType ?? '') === 'Repair Intake' ? '' : 'hidden' }} space-y-8">
                 {{-- SECTION 1: Pallet Barcode Entry --}}
                 <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-6 space-y-4">
                     <h4 class="text-[15px] font-bold text-[#1e293b] flex items-center gap-2">
@@ -971,6 +981,7 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- Success Screen directly inside Step 2 --}}
             <div id="success-screen" class="hidden mt-12 pt-12 border-t-2 border-dashed border-slate-100 flex flex-col items-center no-print">
@@ -1235,9 +1246,9 @@
 
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 @push('scripts')
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js" defer></script>
     <script>
         const CSRF_TOKEN = "{{ csrf_token() }}";
         const INTAKE_API = "{{ route('admin.items-lot.generate-barcode') }}";
@@ -1248,13 +1259,24 @@
         const PALLET_DETAILS_API = "{{ route('admin.items-lot.pallet-details', ['id' => '__ID__']) }}";
         const JOB_NO_API = "{{ route('admin.items-lot.get-job-number') }}";
         const CREATE_CLIENT_API = "{{ route('admin.items-lot.create-client') }}";
+        const INITIAL_INTAKE_TYPE = @json($activeType ?? '');
     </script>
     <script src="{{ asset('js/admin/intake/item-intake.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake.js')) }}"></script>
+    @if(empty($activeType) || $activeType === 'Data Destruction Intake')
     <script src="{{ asset('js/admin/intake/item-intake-data-destruction.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-data-destruction.js')) }}"></script>
+    @endif
+    @if(empty($activeType) || $activeType === 'eBay Product Intake')
     <script src="{{ asset('js/admin/intake/item-intake-refurb.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-refurb.js')) }}"></script>
+    @endif
+    @if(empty($activeType) || $activeType === 'IT Assets Intake')
     <script src="{{ asset('js/admin/intake/item-intake-it-assets.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-it-assets.js')) }}"></script>
+    @endif
+    @if(empty($activeType) || $activeType === 'Repair Intake')
     <script src="{{ asset('js/admin/intake/item-intake-repair.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-repair.js')) }}"></script>
+    @endif
+    @if(empty($activeType) || $activeType === 'Universal Waste Intake')
     <script src="{{ asset('js/admin/intake/item-intake-universal-waste.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-universal-waste.js')) }}"></script>
+    @endif
     <script>
         $(function () {
             const $pallet = $('#pallet-select');

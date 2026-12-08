@@ -362,9 +362,14 @@ Route::middleware('auth')->group(function () {
             });
 
 
-        // Item Intake - AJAX Based Controller
+        // Item Intake - Dedicated Pages per Intake Type
         Route::controller(ItemIntakeController::class)->prefix('items-lot')->name('items-lot.')->group(function () {
             Route::get('/intake', 'index')->name('intake');
+            Route::get('/intake/refurb', 'refurb')->name('intake.refurb');
+            Route::get('/intake/nist', 'nist')->name('intake.nist');
+            Route::get('/intake/it-assets', 'itAssets')->name('intake.it-assets');
+            Route::get('/intake/repair', 'repair')->name('intake.repair');
+            Route::get('/intake/universal-waste', 'universalWaste')->name('intake.universal-waste');
             Route::get('/generate-barcode', 'generateBarcode')->name('generate-barcode');
             Route::get('/generate-existing-barcode', 'generateExistingBarcode')->name('generate-existing-barcode');
             Route::get('/categories', 'getCategories')->name('categories');
