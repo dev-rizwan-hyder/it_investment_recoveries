@@ -119,8 +119,11 @@
                     <div class="flex gap-3.5">
                         <div class="w-20 h-20 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
                             @if(!empty($item['image_url']))
-                                <img src="{{ $item['image_url'] }}" alt="{{ $item['title'] ?? 'eBay Item' }}"
-                                     loading="lazy" class="w-full h-full object-cover">
+                                @php
+                                    $thumbUrl = preg_replace('/\/s-l\d+\.(jpg|jpeg|png|webp)/i', '/s-l225.$1', $item['image_url']);
+                                @endphp
+                                <img src="{{ $thumbUrl }}" alt="{{ $item['title'] ?? 'eBay Item' }}"
+                                     width="80" height="80" loading="lazy" decoding="async" class="w-full h-full object-cover">
                             @else
                                 <i class="fas fa-image text-slate-300 text-xl"></i>
                             @endif
