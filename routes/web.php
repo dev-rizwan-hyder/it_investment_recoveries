@@ -464,9 +464,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/load-data', 'loadData')->name('load-data');
             Route::get('/stats', 'getStats')->name('stats');
             Route::get('/export-csv', 'exportCsv')->name('export-csv');
+            Route::get('/{id}/view', 'viewPage')->name('view-page');
+            Route::get('/{id}/edit-page', 'editPage')->name('edit-page');
             Route::get('/{id}', 'showItemDetails')->name('details');
             Route::get('/{id}/edit', 'loadEditModal')->name('edit-modal');
-            Route::post('/{id}', 'update')->name('update');
+            Route::put('/{id}', 'update')->name('update');
             Route::put('/bulk-status', 'bulkUpdateStatus')->name('bulk-status');
             Route::post('/{id}/status', 'updateStatus')->name('update-status');
             Route::post('/{id}/quantity', 'updateQuantity')->name('update-quantity');

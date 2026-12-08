@@ -585,10 +585,20 @@ class ItemIntakeManager {
         }
 
         if (this.intakeType === "Data Destruction Intake") {
+            document.getElementById("universal-waste-items-section")?.classList.add("hidden");
+            document.getElementById("standard-item-details-heading")?.classList.remove("hidden");
+            document.getElementById("standard-notes-wrapper")?.classList.remove("hidden");
+            document.getElementById("photo-section")?.classList.remove("hidden");
+            this.uwItems = [];
             if (typeof this.applyDataDestructionUI === "function") {
                 this.applyDataDestructionUI();
             }
         } else if (this.intakeType === "IT Assets Intake" || this.intakeType === "IT Assets") {
+            document.getElementById("universal-waste-items-section")?.classList.add("hidden");
+            document.getElementById("standard-item-details-heading")?.classList.remove("hidden");
+            document.getElementById("standard-notes-wrapper")?.classList.remove("hidden");
+            document.getElementById("photo-section")?.classList.remove("hidden");
+            this.uwItems = [];
             if (typeof this.applyItAssetsUI === "function") {
                 this.applyItAssetsUI();
             }
@@ -600,9 +610,15 @@ class ItemIntakeManager {
             // Standard / Refurb
             const standardFields = document.getElementById("standard-item-fields");
             const ddSection = document.getElementById("data-destruction-items-section");
+            const uwSection = document.getElementById("universal-waste-items-section");
+            document.getElementById("standard-item-details-heading")?.classList.remove("hidden");
+            document.getElementById("standard-notes-wrapper")?.classList.remove("hidden");
+            document.getElementById("photo-section")?.classList.remove("hidden");
             if (standardFields) standardFields.classList.remove("hidden");
             if (ddSection) ddSection.classList.add("hidden");
+            if (uwSection) uwSection.classList.add("hidden");
             this.ddItems = [];
+            this.uwItems = [];
             
             const standardItemName = document.querySelector('input[name="item_name"]');
             const standardBrand = document.querySelector('input[name="brand"]');
@@ -683,7 +699,9 @@ class ItemIntakeManager {
     updateIntakeEmployeeField() {
         const label = document.getElementById("intake-employee-label");
         if (label) {
-            label.textContent = "Intake Employee";
+            label.textContent = (this.intakeType === "Universal Waste Intake" || this.intakeType === "Universal Waste")
+                ? "E-waste Intake Employee"
+                : "Intake Employee";
         }
         this.restoreRememberedEmployee();
     }
@@ -1101,6 +1119,10 @@ class ItemIntakeManager {
             return;
         }
 
+        const isUniversalWaste = (this.intakeType === "Universal Waste Intake" || this.intakeType === "Universal Waste");
+        const uwQtyEls = document.querySelectorAll("#universal-waste-items-list .uw-qty-remaining-text");
+        const uwWeightEls = document.querySelectorAll("#universal-waste-items-list .uw-weight-remaining-text");
+
         if (!this.selectedPalletId) {
             quantityRemainingText.textContent = "Remaining Quantity: --";
             weightRemainingText.textContent = "Remaining Weight: -- lbs";
@@ -1108,11 +1130,24 @@ class ItemIntakeManager {
             summaryWrap.classList.add("hidden");
             quantityRemainingText.classList.remove("text-red-600");
             weightRemainingText.classList.remove("text-red-600");
+            uwQtyEls.forEach((el) => {
+                el.textContent = "Remaining Quantity: --";
+                el.classList.remove("text-red-600");
+            });
+            uwWeightEls.forEach((el) => {
+                el.textContent = "Remaining Weight: -- lbs";
+                el.classList.remove("text-red-600");
+            });
             return;
         }
 
-        const enteredQuantity = Math.max(0, parseInt(quantityInput?.value, 10) || 0);
-        const enteredWeight = Math.max(0, parseFloat(weightInput?.value) || 0);
+        let enteredQuantity = Math.max(0, parseInt(quantityInput?.value, 10) || 0);
+        let enteredWeight = Math.max(0, parseFloat(weightInput?.value) || 0);
+        if (isUniversalWaste && typeof this.getUniversalWasteTotals === "function") {
+            const uwTotals = this.getUniversalWasteTotals();
+            enteredQuantity = uwTotals.totalQty;
+            enteredWeight = uwTotals.totalNetWeight;
+        }
         const remainingQuantityRaw = (this.palletRemaining.quantity || 0) - enteredQuantity;
         const remainingWeightRaw = (this.palletRemaining.weight || 0) - enteredWeight;
         const remainingQuantity = Math.max(0, remainingQuantityRaw);
@@ -1120,16 +1155,27 @@ class ItemIntakeManager {
         const quantityOver = Math.max(0, Math.abs(Math.min(0, remainingQuantityRaw)));
         const weightOver = Math.max(0, Math.abs(Math.min(0, remainingWeightRaw)));
 
-        quantityRemainingText.textContent = quantityOver > 0
+        const qtyMsg = quantityOver > 0
             ? `Remaining Quantity: 0 (over by ${quantityOver})`
             : `Remaining Quantity: ${remainingQuantity}`;
-        weightRemainingText.textContent = weightOver > 0
+        const weightMsg = weightOver > 0
             ? `Remaining Weight: 0.00 lbs (over by ${weightOver.toFixed(2)} lbs)`
             : `Remaining Weight: ${remainingWeight.toFixed(2)} lbs`;
+
+        quantityRemainingText.textContent = qtyMsg;
+        weightRemainingText.textContent = weightMsg;
         summaryText.textContent = `${remainingQuantity} items, ${remainingWeight.toFixed(2)} lbs`;
         quantityRemainingText.classList.toggle("text-red-600", quantityOver > 0);
         weightRemainingText.classList.toggle("text-red-600", weightOver > 0);
-        summaryWrap.classList.remove("hidden");
+        uwQtyEls.forEach((el) => {
+            el.textContent = qtyMsg;
+            el.classList.toggle("text-red-600", quantityOver > 0);
+        });
+        uwWeightEls.forEach((el) => {
+            el.textContent = weightMsg;
+            el.classList.toggle("text-red-600", weightOver > 0);
+        });
+        summaryWrap.classList.toggle("hidden", isUniversalWaste);
     }
 
     validatePalletAmounts() {
@@ -1139,8 +1185,13 @@ class ItemIntakeManager {
 
         const quantityInput = document.querySelector('input[name="quantity"]');
         const weightInput = document.querySelector('input[name="weight"]');
-        const enteredQuantity = Math.max(0, parseInt(quantityInput?.value, 10) || 0);
-        const enteredWeight = Math.max(0, parseFloat(weightInput?.value) || 0);
+        let enteredQuantity = Math.max(0, parseInt(quantityInput?.value, 10) || 0);
+        let enteredWeight = Math.max(0, parseFloat(weightInput?.value) || 0);
+        if ((this.intakeType === "Universal Waste Intake" || this.intakeType === "Universal Waste") && typeof this.getUniversalWasteTotals === "function") {
+            const uwTotals = this.getUniversalWasteTotals();
+            enteredQuantity = uwTotals.totalQty;
+            enteredWeight = uwTotals.totalNetWeight;
+        }
         const remainingQuantity = this.palletRemaining.quantity || 0;
         const remainingWeight = this.palletRemaining.weight || 0;
 
@@ -1189,12 +1240,13 @@ class ItemIntakeManager {
             return text.startsWith('Select ') ? '' : text;
         };
         const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake");
+        const isUniversalWasteIntake = (this.intakeType === "Universal Waste Intake" || this.intakeType === "Universal Waste");
         const selectedMainCategoryText = getSelectedText(document.querySelector('#main-category-select'));
         const formInputs = {
-            item_name: isMultiItemIntake ? "" : document.querySelector('input[name="item_name"]').value,
-            brand: isMultiItemIntake ? "" : document.querySelector('input[name="brand"]').value,
-            model: isMultiItemIntake ? "" : document.querySelector('input[name="model"]').value,
-            serial_number: isMultiItemIntake ? "" : document.querySelector('input[name="serial_number"]').value,
+            item_name: (isMultiItemIntake || isUniversalWasteIntake) ? "" : document.querySelector('input[name="item_name"]').value,
+            brand: (isMultiItemIntake || isUniversalWasteIntake) ? "" : document.querySelector('input[name="brand"]').value,
+            model: (isMultiItemIntake || isUniversalWasteIntake) ? "" : document.querySelector('input[name="model"]').value,
+            serial_number: (isMultiItemIntake || isUniversalWasteIntake) ? "" : document.querySelector('input[name="serial_number"]').value,
             category: (this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product")
                 ? (selectedMainCategoryText || (categoryFinalElement ? categoryFinalElement.value.trim() : '') || 'eBay Product')
                 : (selectedMainCategoryText || (categoryFinalElement ? categoryFinalElement.value.trim() : '')),
@@ -1216,7 +1268,17 @@ class ItemIntakeManager {
             this.addCustomEmployeeToDatalist(formInputs.intake_employee);
         }
 
-        if (!isMultiItemIntake && !(this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product")) {
+        if (isUniversalWasteIntake) {
+            if (!Array.isArray(this.uwItems) || this.uwItems.length === 0) {
+                alert("Please add at least one item.");
+                return;
+            }
+            const missingLoc = this.uwItems.find(it => !(it.putAwayLocation || "").trim());
+            if (missingLoc) {
+                alert("Put-away Location is required for all items.");
+                return;
+            }
+        } else if (!isMultiItemIntake && !(this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product")) {
             if (!formInputs.brand || !formInputs.model || !formInputs.category || !formInputs.condition) {
                 alert("Please fill in all required fields (Brand, Model, Category, Condition)");
                 return;
@@ -1257,7 +1319,46 @@ class ItemIntakeManager {
         }
         formData.append("intake_type", this.intakeType);
         
-        if (isMultiItemIntake) {
+        if (isUniversalWasteIntake) {
+            const uwTotals = typeof this.getUniversalWasteTotals === "function"
+                ? this.getUniversalWasteTotals()
+                : { totalQty: 0, totalGrossWeight: 0, totalTareWeight: 0, totalNetWeight: 0 };
+
+            // Serialize all items for individual database creation
+            const serializedItems = typeof this.serializeUniversalWasteItems === "function"
+                ? this.serializeUniversalWasteItems()
+                : [];
+            formData.append("universal_waste_items_json", JSON.stringify(serializedItems));
+
+            formData.append("item_name", this.uwItems.map(i => (i.name || "").trim()).join(", "));
+            formData.append("brand", this.uwItems.map(i => (i.brand || "").trim()).join(", "));
+            formData.append("model", this.uwItems.map(i => (i.model || "").trim()).join(", "));
+            formData.append("description", this.uwItems.map(i => (i.description || "").trim()).filter(Boolean).join(", "));
+            formData.append("previous_asset_tag", this.uwItems.map(i => (i.previousAssetTag || "").trim()).join(", "));
+            formData.append("manufacture_serial", this.uwItems.map(i => (i.manufactureSerial || "").trim()).join(", "));
+            formData.append("itir_serial", this.uwItems.map(i => (i.serial || "").trim()).join(", "));
+            formData.append("serial_number", this.uwItems.map(i => (i.serial || "").trim()).join(", "));
+            formData.append("estimated_item_count", String(uwTotals.totalQty));
+            formData.append("gross_weight", uwTotals.totalGrossWeight.toFixed(2));
+            formData.append("tare_weight", uwTotals.totalTareWeight.toFixed(2));
+            formData.append("weight", uwTotals.totalNetWeight.toFixed(2));
+            formData.append("quantity", String(uwTotals.totalQty));
+            formData.append("put_away_location", this.uwItems.map(i => (i.putAwayLocation || "").trim()).filter(Boolean).join(", "));
+            formData.append("notes", this.uwItems.map(i => (i.notes || "").trim()).filter(Boolean).join("\n"));
+            formData.append("category", formInputs.category || "Universal Waste");
+            formData.append("condition", formInputs.condition || "Used");
+            formData.append("universal_waste_employee", formInputs.intake_employee);
+            formData.append("intake_employee", formInputs.intake_employee);
+
+            // Add photos individually per item for database storage
+            this.uwItems.forEach((uwItem, itemIdx) => {
+                if (Array.isArray(uwItem.photos)) {
+                    uwItem.photos.forEach((file, photoIdx) => {
+                        formData.append(`photos_item_${itemIdx}`, file);
+                    });
+                }
+            });
+        } else if (isMultiItemIntake) {
             const combinedNames = this.ddItems.map(i => (i.name || '').trim()).join(', ');
             const combinedBrands = this.ddItems.map(i => (i.brand || '').trim()).join(', ');
             const combinedModels = this.ddItems.map(i => (i.model || '').trim()).join(', ');
@@ -1278,56 +1379,58 @@ class ItemIntakeManager {
             formData.append("serial_number", formInputs.serial_number);
         }
 
-        formData.append("category", formInputs.category);
-        const mainCatSelect = document.querySelector('#main-category-select');
-        if (mainCatSelect && mainCatSelect.value) {
-            formData.append("main_category", mainCatSelect.value);
-        }
-        formData.append("sub_category", formInputs.sub_category);
-        formData.append("sub_sub_category", formInputs.sub_sub_category);
-        formData.append("condition", formInputs.condition);
-        if (formInputs.grade !== "" && formInputs.grade !== null) {
-            formData.append("grade", formInputs.grade);
-        }
-        
-        if (formInputs.estimated_value !== "" && formInputs.estimated_value !== null && !isNaN(formInputs.estimated_value)) {
-            formData.append("estimated_value", formInputs.estimated_value);
-        }
-        if (formInputs.weight !== "" && formInputs.weight !== null && !isNaN(formInputs.weight)) {
-            formData.append("weight", formInputs.weight);
-        }
-        if (formInputs.quantity !== "" && formInputs.quantity !== null && !isNaN(formInputs.quantity)) {
-            formData.append("quantity", formInputs.quantity);
-        }
+        if (!isUniversalWasteIntake) {
+            formData.append("category", formInputs.category);
+            const mainCatSelect = document.querySelector('#main-category-select');
+            if (mainCatSelect && mainCatSelect.value) {
+                formData.append("main_category", mainCatSelect.value);
+            }
+            formData.append("sub_category", formInputs.sub_category);
+            formData.append("sub_sub_category", formInputs.sub_sub_category);
+            formData.append("condition", formInputs.condition);
+            if (formInputs.grade !== "" && formInputs.grade !== null) {
+                formData.append("grade", formInputs.grade);
+            }
+            
+            if (formInputs.estimated_value !== "" && formInputs.estimated_value !== null && !isNaN(formInputs.estimated_value)) {
+                formData.append("estimated_value", formInputs.estimated_value);
+            }
+            if (formInputs.weight !== "" && formInputs.weight !== null && !isNaN(formInputs.weight)) {
+                formData.append("weight", formInputs.weight);
+            }
+            if (formInputs.quantity !== "" && formInputs.quantity !== null && !isNaN(formInputs.quantity)) {
+                formData.append("quantity", formInputs.quantity);
+            }
 
-        formData.append("notes", formInputs.notes);
-        formData.append("receiving_employee", formInputs.receiving_employee);
-        formData.append("processing_employee", formInputs.processing_employee);
-        formData.append("intake_employee", formInputs.intake_employee);
+            formData.append("notes", formInputs.notes);
+            formData.append("receiving_employee", formInputs.receiving_employee);
+            formData.append("processing_employee", formInputs.processing_employee);
+            formData.append("intake_employee", formInputs.intake_employee);
 
-        const folderTypeVal = document.querySelector('select[name="folder_type"]')?.value || 'Ebay';
-        const ebayPersonVal = document.querySelector('[name="ebay_person"]')?.value || formInputs.intake_employee || '';
-        const putAwayLocationVal = document.querySelector('input[name="put_away_location"]')?.value || '';
-        const ebayLinkVal = document.querySelector('input[name="ebay_link"]')?.value || '';
-        const websiteLinkVal = document.querySelector('input[name="website_link"]')?.value || '';
-        const socialMedia1Val = document.querySelector('input[name="social_media_1"]')?.value || '';
+            const folderTypeVal = document.querySelector('select[name="folder_type"]')?.value || 'Ebay';
+            const ebayPersonVal = document.querySelector('[name="ebay_person"]')?.value || formInputs.intake_employee || '';
+            const putAwayLocationVal = document.querySelector('input[name="put_away_location"]')?.value || '';
+            const ebayLinkVal = document.querySelector('input[name="ebay_link"]')?.value || '';
+            const websiteLinkVal = document.querySelector('input[name="website_link"]')?.value || '';
+            const socialMedia1Val = document.querySelector('input[name="social_media_1"]')?.value || '';
 
-        formData.append("folder_type", folderTypeVal);
-        formData.append("ebay_person", ebayPersonVal);
-        formData.append("put_away_location", putAwayLocationVal);
-        formData.append("ebay_link", ebayLinkVal);
-        formData.append("website_link", websiteLinkVal);
-        formData.append("social_media_1", socialMedia1Val);
+            formData.append("folder_type", folderTypeVal);
+            formData.append("ebay_person", ebayPersonVal);
+            formData.append("put_away_location", putAwayLocationVal);
+            formData.append("ebay_link", ebayLinkVal);
+            formData.append("website_link", websiteLinkVal);
+            formData.append("social_media_1", socialMedia1Val);
 
-        const parcelLengthVal = document.querySelector('input[name="parcel_length"]')?.value || '';
-        const parcelWidthVal = document.querySelector('input[name="parcel_width"]')?.value || '';
-        const parcelHeightVal = document.querySelector('input[name="parcel_height"]')?.value || '';
-        const parcelWeightVal = document.querySelector('input[name="parcel_weight"]')?.value || '';
+            const parcelLengthVal = document.querySelector('input[name="parcel_length"]')?.value || '';
+            const parcelWidthVal = document.querySelector('input[name="parcel_width"]')?.value || '';
+            const parcelHeightVal = document.querySelector('input[name="parcel_height"]')?.value || '';
+            const parcelWeightVal = document.querySelector('input[name="parcel_weight"]')?.value || '';
 
-        formData.append("parcel_length", parcelLengthVal);
-        formData.append("parcel_width", parcelWidthVal);
-        formData.append("parcel_height", parcelHeightVal);
-        formData.append("parcel_weight", parcelWeightVal);
+            formData.append("parcel_length", parcelLengthVal);
+            formData.append("parcel_width", parcelWidthVal);
+            formData.append("parcel_height", parcelHeightVal);
+            formData.append("parcel_weight", parcelWeightVal);
+        }
 
         if (this.intakeType === "E-commerce Intake") {
             formData.append("ecommerce_employee", formInputs.intake_employee);
@@ -1431,15 +1534,26 @@ class ItemIntakeManager {
                 }
 
                 const isEbayIntake = (this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product");
+                const isUniversalWaste = (this.intakeType === "Universal Waste Intake" || this.intakeType === "Universal Waste");
                 const category = (document.querySelector('#category-final').value.trim() || document.querySelector('#main-category-select option:checked')?.textContent.trim() || '');
                 const condition = document.querySelector('select[name="condition"]').value.trim();
                 
-                if (!isEbayIntake && !category) { alert("Category is required"); return false; }
-                if (!condition) { alert("Condition is required"); return false; }
+                if (!isEbayIntake && !isUniversalWaste && !category) { alert("Category is required"); return false; }
+                if (!isUniversalWaste && !condition) { alert("Condition is required"); return false; }
                 
                 if (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake") {
                     if (this.ddItems.length === 0) {
                         alert("Please add at least one item.");
+                        return false;
+                    }
+                } else if (isUniversalWaste) {
+                    if (!Array.isArray(this.uwItems) || this.uwItems.length === 0) {
+                        alert("Please add at least one item.");
+                        return false;
+                    }
+                    const missingLoc = this.uwItems.find(it => !(it.putAwayLocation || "").trim());
+                    if (missingLoc) {
+                        alert("Put-away Location is required for all items.");
                         return false;
                     }
                 } else if (isEbayIntake) {
@@ -1601,7 +1715,37 @@ class ItemIntakeManager {
         this.latestBarcodeBase64 = barcodeBase64 || "";
 
         const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake");
-        if (isMultiItemIntake) {
+        if (isUniversalWasteIntake) {
+            const uwTotals = typeof this.getUniversalWasteTotals === "function"
+                ? this.getUniversalWasteTotals()
+                : { totalQty: 0, totalGrossWeight: 0, totalTareWeight: 0, totalNetWeight: 0 };
+
+            formData.append("item_name", this.uwItems.map(i => (i.name || "").trim()).join(", "));
+            formData.append("brand", this.uwItems.map(i => (i.brand || "").trim()).join(", "));
+            formData.append("model", this.uwItems.map(i => (i.model || "").trim()).join(", "));
+            formData.append("description", this.uwItems.map(i => (i.description || "").trim()).filter(Boolean).join(", "));
+            formData.append("previous_asset_tag", this.uwItems.map(i => (i.previousAssetTag || "").trim()).join(", "));
+            formData.append("manufacture_serial", this.uwItems.map(i => (i.manufactureSerial || "").trim()).join(", "));
+            formData.append("itir_serial", this.uwItems.map(i => (i.serial || "").trim()).join(", "));
+            formData.append("serial_number", this.uwItems.map(i => (i.serial || "").trim()).join(", "));
+            formData.append("estimated_item_count", String(uwTotals.totalQty));
+            formData.append("gross_weight", uwTotals.totalGrossWeight.toFixed(2));
+            formData.append("tare_weight", uwTotals.totalTareWeight.toFixed(2));
+            formData.append("weight", uwTotals.totalNetWeight.toFixed(2));
+            formData.append("quantity", String(uwTotals.totalQty));
+            formData.append("put_away_location", this.uwItems.map(i => (i.putAwayLocation || "").trim()).filter(Boolean).join(", "));
+            formData.append("notes", this.uwItems.map(i => (i.notes || "").trim()).filter(Boolean).join("\n"));
+            formData.append("category", formInputs.category || "Universal Waste");
+            formData.append("condition", formInputs.condition || "Used");
+            formData.append("universal_waste_employee", formInputs.intake_employee);
+            formData.append("intake_employee", formInputs.intake_employee);
+
+            this.uwItems.forEach((uwItem) => {
+                if (Array.isArray(uwItem.photos)) {
+                    uwItem.photos.forEach((file) => formData.append("photos[]", file));
+                }
+            });
+        } else if (isMultiItemIntake) {
             const labels = this.ddItems.map((item) => {
                 return this.generateProcessingStyleLabel({
                     barcode,

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\UniversalWasteItem;
 use App\Models\Pallet;
 use App\Models\Inventory;
+use App\Store\Models\Category;
 use App\Services\ItemReuseAdjustmentService;
 use App\Services\PalletCompletionService;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class UniversalWasteEntriesController extends Controller
         if ($employees->isEmpty()) {
             $employees = \App\Models\User::orderBy('name')->get();
         }
-        return view('admin.intake.universal-waste-entries', compact('pallets_list', 'employees'));
+        return view('admin.intake.universal-waste.index', compact('pallets_list', 'employees'));
     }
 
     /**
@@ -143,31 +144,132 @@ class UniversalWasteEntriesController extends Controller
     }
 
     /**
-     * Show item details modal
+     * Show view page (not modal)
      */
-    public function showItemDetails($itemId)
+    public function viewPage($itemId)
     {
         try {
             $item = UniversalWasteItem::findOrFail($itemId);
+            
+            // Fetch related items - only new multi-item records (with suffix like -1, -2)
+            // or return single item if it's a legacy record (no suffix)
+            $relatedItems = [];
+            if (!empty($item->barcode)) {
+                // Check if this barcode has a suffix like -1, -2 (new multi-item format)
+                if (preg_match('/-\d+$/', $item->barcode)) {
+                    // Extract parent barcode (remove -1, -2, etc)
+                    $parentBarcode = preg_replace('/-\d+$/', '', $item->barcode);
+                    // Fetch all items with same parent barcode (all items from same form submission)
+                    $relatedItems = UniversalWasteItem::where('barcode', 'like', $parentBarcode . '-%')
+                        ->orderBy('barcode', 'asc')
+                        ->get()
+                        ->toArray();
+                } else {
+                    // Legacy single item - return only this item
+                    $relatedItems = [$item->toArray()];
+                }
+            } else {
+                // No barcode - return only this item
+                $relatedItems = [$item->toArray()];
+            }
+            
+            // Enrich all items with pallet info
+            $pallet = null;
             if (!empty($item->pallet_number)) {
                 $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
+            }
+            
+            foreach ($relatedItems as &$relItem) {
                 if ($pallet) {
-                    if (empty($item->receiving_employee) && !empty($pallet->receiving_employee)) {
-                        $item->receiving_employee = $pallet->receiving_employee;
+                    if (empty($relItem['receiving_employee']) && !empty($pallet->receiving_employee)) {
+                        $relItem['receiving_employee'] = $pallet->receiving_employee;
                     }
-                    if (empty($item->processing_employee) && !empty($pallet->processing_employee)) {
-                        $item->processing_employee = $pallet->processing_employee;
+                    if (empty($relItem['processing_employee']) && !empty($pallet->processing_employee)) {
+                        $relItem['processing_employee'] = $pallet->processing_employee;
                     }
                     $palletIntakeEmp = $pallet->intake_employee ?? $pallet->universal_waste_employee ?? null;
-                    if (empty($item->universal_waste_employee) && empty($item->intake_employee) && !empty($palletIntakeEmp)) {
-                        $item->universal_waste_employee = $palletIntakeEmp;
-                        $item->intake_employee = $palletIntakeEmp;
+                    if (empty($relItem['universal_waste_employee']) && empty($relItem['intake_employee']) && !empty($palletIntakeEmp)) {
+                        $relItem['universal_waste_employee'] = $palletIntakeEmp;
+                        $relItem['intake_employee'] = $palletIntakeEmp;
                     }
                 }
             }
-            return response()->json(['success' => true, 'item' => $item]);
+            
+            // Fetch categories for display
+            $rootCategories = Category::whereNull('parent_id')->orderBy('name')->get();
+            
+            return view('admin.intake.universal-waste.view', [
+                'items' => $relatedItems,
+                'categories' => $rootCategories
+            ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Item not found'], 404);
+            return redirect()->route('admin.universal-waste-entries.index')
+                ->with('error', 'Item not found: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Show edit page (not modal)
+     */
+    public function editPage($itemId)
+    {
+        try {
+            $item = UniversalWasteItem::findOrFail($itemId);
+            
+            // Fetch related items - only new multi-item records (with suffix like -1, -2)
+            // or return single item if it's a legacy record (no suffix)
+            $relatedItems = [];
+            if (!empty($item->barcode)) {
+                // Check if this barcode has a suffix like -1, -2 (new multi-item format)
+                if (preg_match('/-\d+$/', $item->barcode)) {
+                    // Extract parent barcode (remove -1, -2, etc)
+                    $parentBarcode = preg_replace('/-\d+$/', '', $item->barcode);
+                    // Fetch all items with same parent barcode (all items from same form submission)
+                    $relatedItems = UniversalWasteItem::where('barcode', 'like', $parentBarcode . '-%')
+                        ->orderBy('barcode', 'asc')
+                        ->get()
+                        ->toArray();
+                } else {
+                    // Legacy single item - return only this item
+                    $relatedItems = [$item->toArray()];
+                }
+            } else {
+                // No barcode - return only this item
+                $relatedItems = [$item->toArray()];
+            }
+            
+            // Enrich all items with pallet info
+            $pallet = null;
+            if (!empty($item->pallet_number)) {
+                $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
+            }
+            
+            foreach ($relatedItems as &$relItem) {
+                if ($pallet) {
+                    if (empty($relItem['receiving_employee']) && !empty($pallet->receiving_employee)) {
+                        $relItem['receiving_employee'] = $pallet->receiving_employee;
+                    }
+                    if (empty($relItem['processing_employee']) && !empty($pallet->processing_employee)) {
+                        $relItem['processing_employee'] = $pallet->processing_employee;
+                    }
+                    $palletIntakeEmp = $pallet->intake_employee ?? $pallet->universal_waste_employee ?? null;
+                    if (empty($relItem['universal_waste_employee']) && empty($relItem['intake_employee']) && !empty($palletIntakeEmp)) {
+                        $relItem['universal_waste_employee'] = $palletIntakeEmp;
+                        $relItem['intake_employee'] = $palletIntakeEmp;
+                    }
+                }
+            }
+            
+            // Fetch categories for dropdowns
+            $rootCategories = Category::whereNull('parent_id')->orderBy('name')->get();
+            
+            return view('admin.intake.universal-waste.edit', [
+                'items' => $relatedItems,
+                'categories' => $rootCategories
+            ]);
+        } catch (\Exception $e) {
+            return redirect()->route('admin.universal-waste-entries.index')
+                ->with('error', 'Item not found: ' . $e->getMessage());
         }
     }
 
@@ -178,27 +280,57 @@ class UniversalWasteEntriesController extends Controller
     {
         try {
             $item = UniversalWasteItem::findOrFail($itemId);
+            
+            // Fetch related items - only new multi-item records (with suffix like -1, -2)
+            // or return single item if it's a legacy record (no suffix)
+            $relatedItems = [];
+            if (!empty($item->barcode)) {
+                // Check if this barcode has a suffix like -1, -2 (new multi-item format)
+                if (preg_match('/-\d+$/', $item->barcode)) {
+                    // Extract parent barcode (remove -1, -2, etc)
+                    $parentBarcode = preg_replace('/-\d+$/', '', $item->barcode);
+                    // Fetch all items with same parent barcode (all items from same form submission)
+                    $relatedItems = UniversalWasteItem::where('barcode', 'like', $parentBarcode . '-%')
+                        ->orderBy('barcode', 'asc')
+                        ->get()
+                        ->toArray();
+                } else {
+                    // Legacy single item - return only this item
+                    $relatedItems = [$item->toArray()];
+                }
+            } else {
+                // No barcode - return only this item
+                $relatedItems = [$item->toArray()];
+            }
+            
+            // Enrich all items with pallet info
+            $pallet = null;
             if (!empty($item->pallet_number)) {
                 $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
+            }
+            
+            foreach ($relatedItems as &$relItem) {
                 if ($pallet) {
-                    if (empty($item->receiving_employee) && !empty($pallet->receiving_employee)) {
-                        $item->receiving_employee = $pallet->receiving_employee;
+                    if (empty($relItem['receiving_employee']) && !empty($pallet->receiving_employee)) {
+                        $relItem['receiving_employee'] = $pallet->receiving_employee;
                     }
-                    if (empty($item->processing_employee) && !empty($pallet->processing_employee)) {
-                        $item->processing_employee = $pallet->processing_employee;
+                    if (empty($relItem['processing_employee']) && !empty($pallet->processing_employee)) {
+                        $relItem['processing_employee'] = $pallet->processing_employee;
                     }
                     $palletIntakeEmp = $pallet->intake_employee ?? $pallet->universal_waste_employee ?? null;
-                    if (empty($item->universal_waste_employee) && empty($item->intake_employee) && !empty($palletIntakeEmp)) {
-                        $item->universal_waste_employee = $palletIntakeEmp;
-                        $item->intake_employee = $palletIntakeEmp;
+                    if (empty($relItem['universal_waste_employee']) && empty($relItem['intake_employee']) && !empty($palletIntakeEmp)) {
+                        $relItem['universal_waste_employee'] = $palletIntakeEmp;
+                        $relItem['intake_employee'] = $palletIntakeEmp;
                     }
                 }
             }
+            
             $pallets = Pallet::orderBy('barcode_number', 'asc')->get();
 
             return response()->json([
                 'success' => true,
                 'item' => $item,
+                'items' => $relatedItems,
                 'pallets' => $pallets
             ]);
         } catch (\Exception $e) {
@@ -216,10 +348,17 @@ class UniversalWasteEntriesController extends Controller
             $previousPalletNumber = $item->pallet_number;
 
             $validated = $request->validate([
-                'name' => 'required|string|max:255',
-                'brand' => 'nullable|string|max:100',
-                'model' => 'nullable|string|max:100',
-                'serial_number' => 'nullable|string|max:100',
+                'name' => 'required|string',
+                'brand' => 'nullable|string',
+                'model' => 'nullable|string',
+                'description' => 'nullable|string|max:255',
+                'serial_number' => 'nullable|string',
+                'previous_asset_tag' => 'nullable|string|max:255',
+                'manufacture_serial' => 'nullable|string|max:255',
+                'itir_serial' => 'nullable|string|max:255',
+                'estimated_item_count' => 'nullable|integer|min:0',
+                'gross_weight' => 'nullable|numeric|min:0',
+                'tare_weight' => 'nullable|numeric|min:0',
                 'category' => 'required|string',
                 'sub_category' => 'nullable|string|max:255',
                 'sub_sub_category' => 'nullable|string|max:255',
@@ -277,7 +416,14 @@ class UniversalWasteEntriesController extends Controller
                 'name' => $validated['name'],
                 'brand' => $validated['brand'] ?? '',
                 'model' => $validated['model'] ?? '',
+                'description' => $validated['description'] ?? $item->description,
                 'serial_number' => $validated['serial_number'] ?? '',
+                'previous_asset_tag' => $validated['previous_asset_tag'] ?? $item->previous_asset_tag,
+                'manufacture_serial' => $validated['manufacture_serial'] ?? $item->manufacture_serial,
+                'itir_serial' => $validated['itir_serial'] ?? ($validated['serial_number'] ?? $item->itir_serial),
+                'estimated_item_count' => $validated['estimated_item_count'] ?? $item->estimated_item_count,
+                'gross_weight' => $validated['gross_weight'] ?? $item->gross_weight,
+                'tare_weight' => $validated['tare_weight'] ?? $item->tare_weight,
                 'category' => $validated['category'],
                 'sub_category' => $validated['sub_category'] ?? '',
                 'sub_sub_category' => $validated['sub_sub_category'] ?? '',

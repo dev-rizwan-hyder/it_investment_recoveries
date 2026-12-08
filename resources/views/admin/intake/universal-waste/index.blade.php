@@ -146,8 +146,6 @@
     @endif
 </datalist>
 
-@include('admin.intake.modals.universal-waste.item-details-modal')
-@include('admin.intake.modals.universal-waste.edit-item-modal')
 @include('admin.intake.modals.add-to-inventory-modal')
 @include('admin.intake.modals.partials.gallery-modal')
 
