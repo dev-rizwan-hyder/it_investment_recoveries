@@ -71,6 +71,31 @@
     $qty            = (int) ($product['quantity'] ?? 0);
     $allTransferred = $inventoryId && $qty === 0;
 
+    // Determine the new status system
+    $productStatus = 'Received'; // Default status
+    if ($inventoryId) {
+        if ($allTransferred) {
+            $productStatus = 'Completed';
+        } else {
+            $productStatus = 'Processing';
+        }
+    }
+
+    // Status badge styling
+    $statusBadgeClass = match($productStatus) {
+        'Received'   => 'bg-blue-50 text-blue-700 border-blue-200',
+        'Processing' => 'bg-amber-50 text-amber-700 border-amber-200',
+        'Completed'  => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        default      => 'bg-slate-50 text-slate-700 border-slate-200',
+    };
+
+    $statusIconClass = match($productStatus) {
+        'Received'   => 'fa-inbox',
+        'Processing' => 'fa-hourglass-half',
+        'Completed'  => 'fa-circle-check',
+        default      => 'fa-circle-question',
+    };
+
     $cardStyleClass = 'border-slate-200 bg-white hover:border-slate-300';
     if ($markedStatus === 'ebay' || $markedStatus === 'abid') {
         $cardStyleClass = 'border-amber-300 bg-amber-100/55 ring-1 ring-amber-100/30';
@@ -90,17 +115,40 @@
      class="product-card rounded-2xl border p-5 shadow-sm transition-all duration-300 hover:shadow-md {{ $cardStyleClass }}"
      @if($isBlinking) style="animation: blinkRedFolder 0.5s infinite ease-in-out !important; background-color: #dc2626 !important; border-color: #991b1b !important;" @endif>
 
-    {{-- ── Header: title + badges only ── --}}
+    {{-- ── Header: title + badges + status dropdown ── --}}
     <div class="min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-900 text-white px-2.5 py-0.5 text-xs font-black tracking-wide shadow-xs shrink-0" title="Product Number">
+                    REF #{{ $product['product_no'] ?? 'N/A' }}
+                </span>
+
+                <h3 class="min-w-0 break-words text-base font-extrabold text-slate-900 sm:text-lg tracking-tight">
+                    {{ $product['product_name'] }}
+                </h3>
+            </div>
+
+            {{-- Status Dropdown (Top Right) --}}
+            <div class="relative group">
+                <button type="button"
+                        class="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg border text-[11px] font-black uppercase tracking-wide {{ $statusBadgeClass }}">
+                    <i class="fa-solid {{ $statusIconClass }} text-[10px]"></i> {{ $productStatus }}
+                </button>
+                <div class="absolute right-0 top-full mt-1 hidden group-hover:block bg-white border border-slate-200 rounded-lg shadow-lg z-10 min-w-max">
+                    <button type="button" onclick="alert('Status: Received')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 flex items-center gap-2">
+                        <i class="fa-solid fa-inbox text-[10px]"></i> Received
+                    </button>
+                    <button type="button" onclick="alert('Status: Processing')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50 flex items-center gap-2 border-t border-slate-100">
+                        <i class="fa-solid fa-hourglass-half text-[10px]"></i> Processing
+                    </button>
+                    <button type="button" onclick="alert('Status: Completed')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 flex items-center gap-2 border-t border-slate-100">
+                        <i class="fa-solid fa-circle-check text-[10px]"></i> Completed
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <div class="flex flex-wrap items-center gap-2">
-            <span class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-900 text-white px-2.5 py-0.5 text-xs font-black tracking-wide shadow-xs shrink-0" title="Product Number">
-                #{{ $product['product_no'] ?? 'N/A' }}
-            </span>
-
-            <h3 class="min-w-0 break-words text-base font-extrabold text-slate-900 sm:text-lg tracking-tight">
-                {{ $product['product_name'] }}
-            </h3>
-
             @php
                 $folderType = $product['folder_type'];
                 $badgeColorClass = match($folderType) {
@@ -131,30 +179,6 @@
                         <span class="text-[10px] text-emerald-400 font-normal">/</span>
                         <span class="text-[11px] font-semibold text-emerald-600">{{ $product['sub_category'] }}</span>
                     @endif
-                </span>
-            @endif
-
-            @if ($markedStatus === 'ebay' || $markedStatus === 'abid')
-                <span class="inline-flex items-center gap-1 rounded-full border border-amber-250 bg-amber-100/70 px-2.5 py-0.5 text-xs font-bold text-amber-700 shadow-sm">
-                    <i class="fa-solid fa-circle-check"></i> Abid Done
-                </span>
-            @elseif ($markedStatus === 'denver' || $markedStatus === 'moses')
-                <span class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-100/70 px-2.5 py-0.5 text-xs font-bold text-blue-700 shadow-sm">
-                    <i class="fa-solid fa-circle-check"></i> Moses Done
-                </span>
-            @elseif ($markedStatus === 'both' || $markedStatus === true)
-                <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-100/60 px-2.5 py-0.5 text-xs font-bold text-emerald-700 shadow-sm">
-                    <i class="fa-solid fa-circle-check"></i> Both Done
-                </span>
-            @else
-                <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700">
-                    <i class="fa-solid fa-clock"></i> Remaining
-                </span>
-            @endif
-
-            @if ($product['user'] ?? '')
-                <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
-                    <i class="fa-solid fa-user"></i> {{ $product['user'] }}
                 </span>
             @endif
 
@@ -363,67 +387,18 @@
     @endif
 
     {{-- ── Action Buttons (bottom of card) ── --}}
-    @php
-        $toggleBtnLabel = 'Mark as Done';
-        $toggleBtnClass = 'border-slate-200 bg-white text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200';
-        if ($markedStatus === 'ebay' || $markedStatus === 'abid') {
-            $toggleBtnLabel = 'Mark Moses Done';
-            $toggleBtnClass = 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100';
-        } elseif ($markedStatus === 'denver' || $markedStatus === 'moses') {
-            $toggleBtnLabel = 'Mark Both Done';
-            $toggleBtnClass = 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100';
-        } elseif ($markedStatus === 'both' || $markedStatus === true) {
-            $toggleBtnLabel = 'Mark Remaining';
-            $toggleBtnClass = 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100';
-        }
-    @endphp
-
     <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
 
-        {{-- Add to Inventory / All Transferred --}}
-        @if ($allTransferred)
-            <button type="button" disabled
-                    class="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black uppercase tracking-wide cursor-not-allowed">
-                <i class="fas fa-check-double text-[10px]"></i> All Transferred
-            </button>
-        @else
-            <button type="button"
-                    data-folder="{{ $product['folder'] }}"
-                    onclick="openEbayToInventoryModal(this)"
-                    class="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 text-[11px] font-black uppercase tracking-wide hover:bg-blue-600 hover:text-white transition-all btn-add-inventory">
-                <i class="fas fa-plus-circle text-[10px]"></i> + Inventory
-            </button>
-        @endif
-
-        {{-- Sold --}}
-        @if ($product['sold'] ?? false)
-            <button type="button" disabled
-                    class="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black uppercase tracking-wide cursor-not-allowed">
-                <i class="fas fa-check-circle text-[10px]"></i> Sold
-            </button>
-        @else
-            <button type="button"
-                    title="{{ $inventoryId ? 'Mark as Sold' : 'Add to inventory first' }}"
-                    onclick="{{ $inventoryId ? "markProductSold('{$product['folder']}')" : '' }}"
-                    @if(!$inventoryId) disabled @endif
-                    class="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg border text-[11px] font-black uppercase tracking-wide transition-all
-                        {{ $inventoryId
-                            ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-500 hover:text-white'
-                            : 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed' }}">
-                <i class="fas fa-tag text-[10px]"></i> Sold
-            </button>
-        @endif
+        {{-- Add to Inventory --}}
+        <button type="button"
+                data-folder="{{ $product['folder'] }}"
+                onclick="openEbayToInventoryModal(this)"
+                class="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 text-[11px] font-black uppercase tracking-wide hover:bg-blue-600 hover:text-white transition-all btn-add-inventory">
+            <i class="fas fa-plus-circle text-[10px]"></i> + Inventory
+        </button>
 
         {{-- spacer --}}
         <span class="flex-1"></span>
-
-        {{-- Toggle Done --}}
-        <button type="button"
-                title="{{ $toggleBtnLabel }}"
-                onclick="toggleProductMark('{{ $product['folder'] }}')"
-                class="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg border text-[11px] font-black uppercase tracking-wide transition-all {{ $toggleBtnClass }}">
-            <i class="fa-solid fa-check-double text-[10px]"></i> {{ $toggleBtnLabel }}
-        </button>
 
         {{-- Toggle Blinking Red Alert & Issue Email Modal --}}
         <button type="button"
@@ -467,15 +442,6 @@
                 {{ $downloadImages->isEmpty() ? 'disabled' : '' }}>
             <i class="fa-solid fa-download text-[11px]"></i>
         </button>
-
-        {{-- Delete Inventory Record --}}
-        @if ($inventoryId)
-            <button type="button" title="Delete inventory record"
-                    onclick="deleteInventoryRecord('{{ $product['folder'] }}')"
-                    class="w-8 h-8 inline-flex items-center justify-center rounded-lg border bg-rose-50 text-rose-500 border-rose-200 hover:bg-rose-500 hover:text-white transition-all">
-                <i class="fa-solid fa-box-archive text-[11px]"></i>
-            </button>
-        @endif
 
         {{-- Delete Folder --}}
         <button type="button" title="Delete folder"

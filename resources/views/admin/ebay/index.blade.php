@@ -196,17 +196,6 @@
                     </select>
                 </div>
 
-                <!-- User Filter -->
-                <div class="relative w-44">
-                    <select name="user" id="filter-user"
-                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
-                        <option value="">All Persons</option>
-                        <option value="Abid" {{ ($userSearch ?? '') === 'Abid' ? 'selected' : '' }}>Abid</option>
-                        <option value="Junaid" {{ ($userSearch ?? '') === 'Junaid' ? 'selected' : '' }}>Junaid</option>
-                        <option value="Moses" {{ ($userSearch ?? '') === 'Moses' ? 'selected' : '' }}>Moses</option>
-                    </select>
-                </div>
-
                 <!-- Reset Filters -->
                 <button type="button" id="btn-clear-filters" onclick="clearSearchFilters()"
                     class="hidden bg-slate-100 hover:bg-slate-200 text-slate-650 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center border border-slate-200 transition-all shadow-sm">
@@ -268,7 +257,7 @@
                     <!-- Folder Name -->
                     <div class="md:col-span-2">
                         <label for="add_folder_name"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Folder Name <span
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Item Name/ Description <span
                                 class="text-red-500">*</span></label>
                         <input type="text" id="add_folder_name" name="folder_name" required
                             placeholder="Enter folder/product name"
@@ -586,7 +575,7 @@
                     <!-- Folder Name -->
                     <div class="md:col-span-2">
                         <label for="edit_folder_name"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Folder Name <span
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Item Name/ Description <span
                                 class="text-red-500">*</span></label>
                         <input type="text" id="edit_folder_name" name="folder_name" required
                             placeholder="Enter folder/product name"
@@ -921,7 +910,7 @@
                     <!-- Folder Name -->
                     <div class="md:col-span-2 space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold uppercase text-slate-400">Folder Name</label>
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Item Name/ Description </label>
                             <div id="view_folder_name" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 break-words"></div>
                         </div>
                     </div>
@@ -2624,37 +2613,6 @@ Issue Details:
                 }
             };
 
-            window.toggleProductMark = async (folder) => {
-                try {
-                    const response = await fetch(`/admin/ebay-products/${folder}/toggle-mark`, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'X-HTTP-Method-Override': 'PATCH',
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
-
-                    const data = await response.json();
-
-                    if (response.ok && data.success) {
-                        // Replace updated card instantly!
-                        const card = document.getElementById(`product-card-${folder}`);
-                        if (card && data.html) {
-                            card.outerHTML = data.html;
-                        }
-
-                        // Update stats
-                        updateStatsDOM(data.stats);
-                    } else {
-                        alert('Failed to update product status.');
-                    }
-                } catch (err) {
-                    alert('An error occurred while toggling the Done state.');
-                }
-            };
-
             window.deleteProductFolder = async (folder) => {
                 if (!confirm(
                         'Are you sure you want to delete this folder and all images permanently? This action is irreversible.'
@@ -2702,66 +2660,6 @@ Issue Details:
                 }
             };
 
-            window.markProductSold = async (folder) => {
-                if (!confirm('Mark this item as sold? The inventory quantity will be set to 0.')) return;
-
-                try {
-                    const response = await fetch(`/admin/ebay-products/${encodeURIComponent(folder)}/mark-sold`, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
-
-                    const data = await response.json();
-
-                    if (response.ok && data.success) {
-                        const card = document.getElementById(`product-card-${folder}`);
-                        if (card && data.html) {
-                            card.outerHTML = data.html;
-                        }
-                        updateStatsDOM(data.stats);
-                        window.showNotification(data.message || 'Item marked as sold.', 'success');
-                    } else {
-                        window.showNotification(data.message || 'Failed to mark as sold.', 'error');
-                    }
-                } catch (err) {
-                    window.showNotification('An error occurred while marking as sold.', 'error');
-                }
-            };
-
-            window.deleteInventoryRecord = async (folder) => {
-                if (!confirm('Delete the linked inventory record? This cannot be undone. The product folder will remain.')) return;
-
-                try {
-                    const response = await fetch(`/admin/ebay-products/${encodeURIComponent(folder)}/inventory`, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'X-HTTP-Method-Override': 'DELETE',
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
-
-                    const data = await response.json();
-
-                    if (response.ok && data.success) {
-                        const card = document.getElementById(`product-card-${folder}`);
-                        if (card && data.html) {
-                            card.outerHTML = data.html;
-                        }
-                        updateStatsDOM(data.stats);
-                        window.showNotification(data.message || 'Inventory record deleted.', 'success');
-                    } else {
-                        window.showNotification(data.message || 'Failed to delete inventory record.', 'error');
-                    }
-                } catch (err) {
-                    window.showNotification('An error occurred during deletion.', 'error');
-                }
-            };
 
             window.downloadProductImages = (encodedImages) => {
                 try {

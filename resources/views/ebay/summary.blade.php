@@ -110,7 +110,7 @@
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
-                    <label for="folder_name" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Folder Name</label>
+                    <label for="folder_name" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Item Name/ Description </label>
                     <input id="folder_name" name="folder_name" type="text" value="{{ old('folder_name') }}" required class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100">
                 </div>
 
@@ -213,7 +213,7 @@
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
-                    <label for="edit_folder_name" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Folder Name</label>
+                    <label for="edit_folder_name" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Item Name/ Description </label>
                     <input id="edit_folder_name" name="folder_name" type="text" required class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100">
                 </div>
 
