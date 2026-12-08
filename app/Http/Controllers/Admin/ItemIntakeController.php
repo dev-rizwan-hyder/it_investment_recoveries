@@ -981,21 +981,18 @@ class ItemIntakeController extends Controller
 
         $totals = ['records' => 0, 'quantity' => 0, 'weight' => 0.0];
 
-        $sources = [
-            'ecommerce_items' => 'pallet_number',
-            'refurbishing_items' => 'pallet_number',
-            'universal_waste_items' => 'pallet_number',
-            'data_destruction_items' => 'pallet_number',
-            'it_assets_items' => 'pallet_number',
-            'repair_entries' => 'pallet_info',
+        $schemaCache = [
+            'ecommerce_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
+            'refurbishing_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
+            'universal_waste_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
+            'data_destruction_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
+            'it_assets_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
+            'repair_entries' => ['barcode' => 'pallet_info', 'pallet_id' => false, 'weight' => false, 'deleted_at' => true],
         ];
 
-        foreach ($sources as $table => $barcodeCol) {
-            if (!DB::getSchemaBuilder()->hasTable($table)) {
-                continue;
-            }
-
-            $weightExpr = DB::getSchemaBuilder()->hasColumn($table, 'weight')
+        foreach ($schemaCache as $table => $meta) {
+            $barcodeCol = $meta['barcode'];
+            $weightExpr = $meta['weight']
                 ? 'COALESCE(SUM(weight), 0) as weight'
                 : '0.0 as weight';
 
@@ -1005,11 +1002,11 @@ class ItemIntakeController extends Controller
                 ->selectRaw('COALESCE(SUM(quantity), 0) as quantity')
                 ->selectRaw($weightExpr);
 
-            if (DB::getSchemaBuilder()->hasColumn($table, 'deleted_at')) {
+            if ($meta['deleted_at']) {
                 $query->whereNull('deleted_at');
             }
 
-            if ($palletId && DB::getSchemaBuilder()->hasColumn($table, 'pallet_id')) {
+            if ($palletId && $meta['pallet_id']) {
                 $query->where(function ($q) use ($palletId, $barcode, $barcodeCol) {
                     $q->where('pallet_id', $palletId);
                     // Also include legacy items (no pallet_id) that match by barcode

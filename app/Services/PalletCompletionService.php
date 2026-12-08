@@ -92,22 +92,26 @@ class PalletCompletionService
         $intakeScrapQuantity = 0;
         $intakeScrapWeight = 0.0;
 
-        foreach (self::$knownTables as $table => $barcodeCol) {
-            if (!DB::getSchemaBuilder()->hasTable($table)) {
-                continue;
-            }
+        $tableMeta = [
+            'ecommerce_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
+            'refurbishing_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
+            'universal_waste_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
+            'data_destruction_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
+            'it_assets_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
+            'repair_entries' => ['barcode' => 'pallet_info', 'pallet_id' => false, 'has_metrics' => false],
+        ];
+
+        foreach ($tableMeta as $table => $meta) {
+            $barcodeCol = $meta['barcode'];
+            $hasPalletId = $meta['pallet_id'];
+            $hasMetrics = $meta['has_metrics'];
 
             $query = DB::table($table)
-                ->whereNull('deleted_at');
-
-            if (DB::getSchemaBuilder()->hasColumn($table, 'status')) {
-                $query->where(function ($sq) {
+                ->whereNull('deleted_at')
+                ->where(function ($sq) {
                     $sq->whereNull('status')
                        ->orWhere('status', '!=', 'Draft');
                 });
-            }
-
-            $hasPalletId = DB::getSchemaBuilder()->hasColumn($table, 'pallet_id');
 
             $query->where(function ($q) use ($pallet, $barcode, $barcodeCol, $hasPalletId) {
                     $hasCondition = false;
@@ -127,11 +131,11 @@ class PalletCompletionService
                     }
                 });
 
-            $weightExpr = DB::getSchemaBuilder()->hasColumn($table, 'weight') ? 'COALESCE(SUM(weight), 0)' : '0.0';
-            $reuseQtyExpr = DB::getSchemaBuilder()->hasColumn($table, 'reuse_quantity') ? 'COALESCE(SUM(reuse_quantity), 0)' : '0';
-            $scrapQtyExpr = DB::getSchemaBuilder()->hasColumn($table, 'scrap_quantity') ? 'COALESCE(SUM(scrap_quantity), 0)' : '0';
-            $reuseWeightExpr = DB::getSchemaBuilder()->hasColumn($table, 'reuse_weight') ? 'COALESCE(SUM(reuse_weight), 0)' : '0.0';
-            $scrapWeightExpr = DB::getSchemaBuilder()->hasColumn($table, 'scrap_weight') ? 'COALESCE(SUM(scrap_weight), 0)' : '0.0';
+            $weightExpr = $hasMetrics ? 'COALESCE(SUM(weight), 0)' : '0.0';
+            $reuseQtyExpr = $hasMetrics ? 'COALESCE(SUM(reuse_quantity), 0)' : '0';
+            $scrapQtyExpr = $hasMetrics ? 'COALESCE(SUM(scrap_quantity), 0)' : '0';
+            $reuseWeightExpr = $hasMetrics ? 'COALESCE(SUM(reuse_weight), 0)' : '0.0';
+            $scrapWeightExpr = $hasMetrics ? 'COALESCE(SUM(scrap_weight), 0)' : '0.0';
 
             $row = $query->selectRaw("
                 COALESCE(SUM(quantity), 0) as total_quantity,

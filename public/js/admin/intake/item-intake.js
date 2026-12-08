@@ -1341,12 +1341,6 @@ class ItemIntakeManager {
             formData.append("data_destruction_employee", formInputs.intake_employee);
         }
         
-        if (this.accumulatedFiles && this.accumulatedFiles.length > 0) {
-            for (let i = 0; i < this.accumulatedFiles.length; i++) {
-                formData.append("photos[]", this.accumulatedFiles[i]);
-            }
-        }
-
         if (isDraft) {
             formData.append("is_draft", "1");
             formData.append("status", "Draft");
@@ -1354,15 +1348,68 @@ class ItemIntakeManager {
 
         this.showLoading(isDraft ? "Saving item as draft..." : "Saving item...");
 
-        fetch(SAVE_API, {
-            method: "POST",
-            headers: {
-                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-                "Accept": "application/json",
-                "X-Requested-With": "XMLHttpRequest",
-            },
-            body: formData,
-        })
+        const compressImageIfLarge = (file) => {
+            if (!file || !file.type || !file.type.startsWith("image/") || file.size <= 250 * 1024) {
+                return Promise.resolve(file);
+            }
+            return new Promise((resolve) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    const maxDim = 1400;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.max(1, Math.round((h / w) * maxDim));
+                            w = maxDim;
+                        } else {
+                            w = Math.max(1, Math.round((w / h) * maxDim));
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext("2d");
+                    if (!ctx) return resolve(file);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(
+                        (blob) => {
+                            if (!blob || blob.size >= file.size) return resolve(file);
+                            const baseName = (file.name || "photo").replace(/\.[^.]+$/, "");
+                            resolve(new File([blob], baseName + ".jpg", { type: "image/jpeg" }));
+                        },
+                        "image/jpeg",
+                        0.8
+                    );
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(file);
+                };
+                img.src = url;
+            });
+        };
+
+        const filesPromise = (this.accumulatedFiles && this.accumulatedFiles.length > 0)
+            ? Promise.all(this.accumulatedFiles.map(compressImageIfLarge))
+            : Promise.resolve([]);
+
+        filesPromise
+            .then((compressedFiles) => {
+                compressedFiles.forEach((file) => formData.append("photos[]", file));
+                return fetch(SAVE_API, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    body: formData,
+                });
+            })
             .then((response) => response.json())
             .then((data) => {
                 this.hideLoading();
