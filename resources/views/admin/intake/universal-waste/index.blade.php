@@ -156,6 +156,7 @@
     const storageUrl = "/universal-waste";
 </script>
 <script src="{{ asset('js/admin/intake/universal-waste-entries.js') }}?v={{ @filemtime(public_path('js/admin/intake/universal-waste-entries.js')) }}"></script>
+<script src="{{ asset('js/admin/intake/universal-waste-intake.js') }}?v={{ @filemtime(public_path('js/admin/intake/universal-waste-intake.js')) }}"></script>
 @endpush
 
 @endsection

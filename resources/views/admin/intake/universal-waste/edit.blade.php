@@ -221,7 +221,13 @@
                 <div class="bg-white rounded-lg p-3.5 border border-emerald-100 shadow-sm">
                     <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Total Quantity</p>
                     <p class="text-2xl font-black text-emerald-600" id="total-qty">
-                        {{ collect($items)->sum(function($item) { return (int)($item['estimated_item_count'] ?? $item['quantity'] ?? 0); }) }}
+                        @php
+                            $totalQty = 0;
+                            foreach($items as $item) {
+                                $totalQty += (int)($item['estimated_item_count'] ?? $item['quantity'] ?? 0);
+                            }
+                            echo $totalQty;
+                        @endphp
                     </p>
                     <p class="text-xs text-slate-500 mt-1">PCS</p>
                 </div>
@@ -229,7 +235,13 @@
                 <div class="bg-white rounded-lg p-3.5 border border-blue-100 shadow-sm">
                     <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Reuse Quantity</p>
                     <p class="text-2xl font-black text-blue-600" id="reuse-qty">
-                        {{ collect($items)->sum(function($item) { return (int)($item['reuse_quantity'] ?? 0); }) }}
+                        @php
+                            $reuseQty = 0;
+                            foreach($items as $item) {
+                                $reuseQty += (int)($item['reuse_quantity'] ?? 0);
+                            }
+                            echo $reuseQty;
+                        @endphp
                     </p>
                     <p class="text-xs text-slate-500 mt-1">PCS</p>
                 </div>
@@ -237,7 +249,13 @@
                 <div class="bg-white rounded-lg p-3.5 border border-orange-100 shadow-sm">
                     <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Scrap Quantity</p>
                     <p class="text-2xl font-black text-orange-600" id="scrap-qty">
-                        {{ collect($items)->sum(function($item) { return (int)($item['scrap_quantity'] ?? 0); }) }}
+                        @php
+                            $scrapQty = 0;
+                            foreach($items as $item) {
+                                $scrapQty += (int)($item['scrap_quantity'] ?? 0);
+                            }
+                            echo $scrapQty;
+                        @endphp
                     </p>
                     <p class="text-xs text-slate-500 mt-1">PCS</p>
                 </div>
@@ -245,12 +263,7 @@
                 <div class="bg-white rounded-lg p-3.5 border border-purple-100 shadow-sm">
                     <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Net Available</p>
                     <p class="text-2xl font-black text-purple-600" id="net-available">
-                        @php
-                            $totalQty = collect($items)->sum(function($item) { return (int)($item['estimated_item_count'] ?? $item['quantity'] ?? 0); });
-                            $reuseQty = collect($items)->sum(function($item) { return (int)($item['reuse_quantity'] ?? 0); });
-                            $scrapQty = collect($items)->sum(function($item) { return (int)($item['scrap_quantity'] ?? 0); });
-                            echo max(0, $totalQty - $reuseQty - $scrapQty);
-                        @endphp
+                        @php echo max(0, $totalQty - $reuseQty - $scrapQty); @endphp
                     </p>
                     <p class="text-xs text-slate-500 mt-1">PCS</p>
                 </div>
@@ -260,7 +273,13 @@
                 <div class="bg-white rounded-lg p-3.5 border border-emerald-100 shadow-sm">
                     <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Total Weight</p>
                     <p class="text-2xl font-black text-emerald-600" id="total-weight">
-                        {{ number_format(collect($items)->sum(function($item) { return (float)($item['weight'] ?? 0); }), 2) }}
+                        @php
+                            $totalWeight = 0;
+                            foreach($items as $item) {
+                                $totalWeight += (float)($item['weight'] ?? 0);
+                            }
+                            echo number_format($totalWeight, 2);
+                        @endphp
                     </p>
                     <p class="text-xs text-slate-500 mt-1">Lbs</p>
                 </div>
@@ -268,7 +287,13 @@
                 <div class="bg-white rounded-lg p-3.5 border border-blue-100 shadow-sm">
                     <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Reuse Weight</p>
                     <p class="text-2xl font-black text-blue-600" id="reuse-weight">
-                        {{ number_format(collect($items)->sum(function($item) { return (float)($item['reuse_weight'] ?? 0); }), 2) }}
+                        @php
+                            $reuseWeight = 0;
+                            foreach($items as $item) {
+                                $reuseWeight += (float)($item['reuse_weight'] ?? 0);
+                            }
+                            echo number_format($reuseWeight, 2);
+                        @endphp
                     </p>
                     <p class="text-xs text-slate-500 mt-1">Lbs</p>
                 </div>
@@ -276,7 +301,13 @@
                 <div class="bg-white rounded-lg p-3.5 border border-orange-100 shadow-sm">
                     <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Scrap Weight</p>
                     <p class="text-2xl font-black text-orange-600" id="scrap-weight">
-                        {{ number_format(collect($items)->sum(function($item) { return (float)($item['scrap_weight'] ?? 0); }), 2) }}
+                        @php
+                            $scrapWeight = 0;
+                            foreach($items as $item) {
+                                $scrapWeight += (float)($item['scrap_weight'] ?? 0);
+                            }
+                            echo number_format($scrapWeight, 2);
+                        @endphp
                     </p>
                     <p class="text-xs text-slate-500 mt-1">Lbs</p>
                 </div>
@@ -284,12 +315,7 @@
                 <div class="bg-white rounded-lg p-3.5 border border-purple-100 shadow-sm">
                     <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Net Weight</p>
                     <p class="text-2xl font-black text-purple-600" id="net-weight">
-                        @php
-                            $totalWeight = collect($items)->sum(function($item) { return (float)($item['weight'] ?? 0); });
-                            $reuseWeight = collect($items)->sum(function($item) { return (float)($item['reuse_weight'] ?? 0); });
-                            $scrapWeight = collect($items)->sum(function($item) { return (float)($item['scrap_weight'] ?? 0); });
-                            echo number_format(max(0, $totalWeight - $reuseWeight - $scrapWeight), 2);
-                        @endphp
+                        @php echo number_format(max(0, $totalWeight - $reuseWeight - $scrapWeight), 2); @endphp
                     </p>
                     <p class="text-xs text-slate-500 mt-1">Lbs</p>
                 </div>
@@ -316,6 +342,8 @@
     </form>
 </div>
 
+@push('scripts')
+<script src="{{ asset('js/admin/intake/universal-waste-intake.js') }}?v={{ @filemtime(public_path('js/admin/intake/universal-waste-intake.js')) }}"></script>
 <script>
 // Categories data - passed from controller
 const categoriesData = {!! json_encode($categories->map(function($cat) {
@@ -544,4 +572,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+@endpush
+
 @endsection

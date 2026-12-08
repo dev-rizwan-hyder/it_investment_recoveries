@@ -195,8 +195,10 @@ class UniversalWasteEntriesController extends Controller
                 }
             }
             
-            // Fetch categories for display
-            $rootCategories = Category::whereNull('parent_id')->orderBy('name')->get();
+            // Cache categories for 1 hour to avoid repeated queries
+            $rootCategories = \Cache::remember('universal_waste_categories', 3600, function () {
+                return Category::whereNull('parent_id')->orderBy('name')->with('children.children')->get();
+            });
             
             return view('admin.intake.universal-waste.view', [
                 'items' => $relatedItems,
@@ -260,8 +262,10 @@ class UniversalWasteEntriesController extends Controller
                 }
             }
             
-            // Fetch categories for dropdowns
-            $rootCategories = Category::whereNull('parent_id')->orderBy('name')->get();
+            // Cache categories for 1 hour to avoid repeated queries
+            $rootCategories = \Cache::remember('universal_waste_categories', 3600, function () {
+                return Category::whereNull('parent_id')->orderBy('name')->with('children.children')->get();
+            });
             
             return view('admin.intake.universal-waste.edit', [
                 'items' => $relatedItems,
