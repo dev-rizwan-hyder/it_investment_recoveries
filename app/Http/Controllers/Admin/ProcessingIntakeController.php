@@ -225,6 +225,75 @@ class ProcessingIntakeController extends Controller
         ]);
     }
 
+    public function showPalletPage($id)
+    {
+        $pallet = Pallet::with('client')->findOrFail($id);
+        $barcodeGenerator = new BarcodeGeneratorSVG();
+        $barcodeSvg = $this->generateBarcodeSvg($barcodeGenerator, $pallet->barcode_number);
+
+        $relatedModels = Pallet::with('client')
+            ->where('barcode_number', $pallet->barcode_number)
+            ->when($pallet->client_id, function ($query) use ($pallet) {
+                $query->where('client_id', $pallet->client_id);
+            })
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $palletIds = $relatedModels->pluck('id')->all();
+        $aggregates = $this->intakeAggregatesForPalletIds($palletIds);
+        $allBarcodePhotos = $this->collectAllPhotosForBarcode($pallet->barcode_number);
+
+        $relatedPallets = $relatedModels->map(function ($relatedPallet) use ($aggregates) {
+            $aggregate = $this->intakeAggregateForPallet($aggregates, $relatedPallet);
+            $breakdown = $this->processingBreakdown($relatedPallet, $aggregate);
+            return [
+                'pallet' => $relatedPallet,
+                'photos' => $this->normalizePhotos($relatedPallet->photos_paths),
+                'breakdown' => $breakdown,
+            ];
+        })->values();
+
+        $allAggregated = $this->combinedAggregateForPallets($relatedModels, $aggregates);
+        $totals = $this->processingTotals($relatedModels, $allAggregated);
+        $palletAggregate = $this->intakeAggregateForPallet($aggregates, $pallet);
+        $breakdown = $this->processingBreakdown($pallet, $palletAggregate);
+        $palletOwnPhotos = $this->normalizePhotos($pallet->photos_paths);
+
+        return view('admin.intake.processing-show', [
+            'pallet' => $pallet,
+            'barcodeSvg' => $barcodeSvg,
+            'breakdown' => $breakdown,
+            'totals' => $totals,
+            'relatedPallets' => $relatedPallets,
+            'palletOwnPhotos' => $palletOwnPhotos,
+            'allBarcodePhotos' => $allBarcodePhotos,
+        ]);
+    }
+
+    public function editPalletPage($id)
+    {
+        $pallet = Pallet::with('client')->findOrFail($id);
+        $aggregates = $this->intakeAggregatesForPalletIds([$pallet->id]);
+        $palletAggregate = $this->intakeAggregateForPallet($aggregates, $pallet);
+        $breakdown = $this->processingBreakdown($pallet, $palletAggregate);
+        $clients = \App\Models\Client::select(['id', 'name', 'company'])->orderBy('name')->get();
+        $employees = \App\Models\Employee::select(['id', 'name'])->where('is_resigned', 0)->orderBy('name')->get();
+        if ($employees->isEmpty()) {
+            $employees = \App\Models\User::select(['id', 'name'])->orderBy('name')->get();
+        }
+        $marketingRefs = ['No reference', 'Facebook', 'Google', 'Referral', 'Trade Show'];
+        $photos = $this->normalizePhotos($pallet->photos_paths);
+
+        return view('admin.intake.processing-edit', [
+            'pallet' => $pallet,
+            'breakdown' => $breakdown,
+            'clients' => $clients,
+            'employees' => $employees,
+            'marketingRefs' => $marketingRefs,
+            'photos' => $photos,
+        ]);
+    }
+
     public function updateStatus(Request $request, $id)
     {
         $pallet = Pallet::with('client')->findOrFail($id);
@@ -330,13 +399,19 @@ class ProcessingIntakeController extends Controller
 
         \Illuminate\Support\Facades\Cache::forget('processing_intake_stats');
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Pallet updated successfully!',
-            'net_weight' => $netWeight,
-            'net_items' => $netItems,
-            'photos_paths' => $photoPaths,
-        ]);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pallet updated successfully!',
+                'net_weight' => $netWeight,
+                'net_items' => $netItems,
+                'photos_paths' => $photoPaths,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.processing-intake.index')
+            ->with('success', 'Pallet updated successfully!');
     }
 
     public function deletePallet($id)

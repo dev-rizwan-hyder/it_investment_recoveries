@@ -18,6 +18,13 @@
             </a>
         </div>
 
+        @if(session('success'))
+            <div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-bold text-emerald-700 flex items-center gap-2">
+                <i class="fas fa-check-circle"></i>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
         {{-- Stats Grid - Exactly matching the image/JS logic --}}
         <div id="statsContainer" class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-10">
             {{-- Stats injected via AJAX here --}}
@@ -115,8 +122,6 @@
     </datalist>
 
     {{-- MODALS --}}
-    @include('admin.partials.view-modal')
-    @include('admin.partials.edit-modal')
     @include('admin.partials.image-gallery-modal')
 @endsection
 
@@ -128,6 +133,8 @@
 
             // We use the url() helper to get the correct base path automatically
             getPalletDetails: "{{ url('admin/processing-intake') }}/ID/details",
+            viewPalletPage: "{{ url('admin/processing-intake') }}/ID/view",
+            editPalletPage: "{{ url('admin/processing-intake') }}/ID/edit",
             updateStatus: "{{ url('admin/processing-intake') }}/ID/update-status",
             updatePallet: "{{ url('admin/processing-intake') }}/ID/update",
             deletePallet: "{{ url('admin/processing-intake') }}/ID/delete",

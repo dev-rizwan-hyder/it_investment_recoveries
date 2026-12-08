@@ -1,0 +1,178 @@
+@extends('layouts.admin')
+
+@section('content')
+<div class="w-full p-6 bg-[#f8fafc] min-h-screen">
+    <div class="max-w-5xl mx-auto space-y-6">
+        {{-- Header --}}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+            <div>
+                <nav class="flex items-center text-[11px] font-bold uppercase tracking-widest text-blue-600 mb-1.5">
+                    <a href="{{ route('admin.processing-intake.index') }}" class="hover:underline">Processing Intake</a>
+                    <span class="mx-2 text-slate-300">/</span>
+                    <span class="text-slate-500">Edit Pallet</span>
+                </nav>
+                <h1 class="text-2xl font-extrabold text-slate-900">
+                    Edit Pallet #{{ $pallet->barcode_number }} <span class="text-sm font-bold text-slate-400">(ID: {{ $pallet->id }})</span>
+                </h1>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="{{ route('admin.processing-intake.view-pallet', $pallet->id) }}" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold transition-all">
+                    View Details
+                </a>
+                <a href="{{ route('admin.processing-intake.index') }}" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold transition-all">
+                    &larr; Back to List
+                </a>
+            </div>
+        </div>
+
+        @if ($errors->any())
+            <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm font-semibold">
+                <ul class="list-disc pl-5 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('admin.processing-intake.update-pallet', $pallet->id) }}" enctype="multipart/form-data" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+            @csrf
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label for="editStatus" class="block text-xs font-bold text-slate-700 mb-1.5">Status</label>
+                    <select id="editStatus" name="editStatus" class="w-full rounded-xl border border-slate-200 p-3 text-sm font-semibold bg-white">
+                        @php $currStatus = $pallet->status === 'pending' || empty($pallet->status) ? 'Received' : $pallet->status; @endphp
+                        @foreach(['Draft', 'Received', 'Processing', 'Completed'] as $st)
+                            <option value="{{ $st }}" {{ $currStatus === $st ? 'selected' : '' }}>{{ $st }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="editIntakeDate" class="block text-xs font-bold text-slate-700 mb-1.5">Intake Date</label>
+                    <input type="date" id="editIntakeDate" name="editIntakeDate" value="{{ $pallet->created_at ? $pallet->created_at->format('Y-m-d') : '' }}" class="w-full rounded-xl border border-slate-200 p-3 text-sm font-semibold bg-white">
+                </div>
+
+                <div>
+                    <label for="editVendor" class="block text-xs font-bold text-slate-700 mb-1.5">Client / Vendor</label>
+                    <select id="editVendor" name="editVendor" class="w-full rounded-xl border border-slate-200 p-3 text-sm font-semibold bg-white">
+                        <option value="">-- Select Client --</option>
+                        @foreach($clients as $client)
+                            <option value="{{ $client->id }}" {{ (int)$pallet->client_id === (int)$client->id ? 'selected' : '' }}>
+                                {{ $client->name }}{{ $client->company ? ' — ' . $client->company : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            {{-- Weights & Quantities --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                <div>
+                    <label for="editGrossWeight" class="block text-xs font-bold text-slate-700 mb-1.5">Gross Weight (lbs)</label>
+                    <input type="number" step="0.01" min="0" id="editGrossWeight" name="editGrossWeight" value="{{ $pallet->gross_weight ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
+                </div>
+                <div>
+                    <label for="editTareWeight" class="block text-xs font-bold text-slate-700 mb-1.5">Tare Weight (lbs)</label>
+                    <input type="number" step="0.01" min="0" id="editTareWeight" name="editTareWeight" value="{{ $pallet->tare_weight ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
+                </div>
+                <div>
+                    <label for="editReuseWeight" class="block text-xs font-bold text-slate-700 mb-1.5">E-waste Scrap Wt (lbs)</label>
+                    <input type="number" step="0.01" min="0" id="editReuseWeight" name="editReuseWeight" value="{{ $pallet->reuse_weight ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
+                </div>
+                <div>
+                    <label for="editEstimatedCount" class="block text-xs font-bold text-slate-700 mb-1.5">Total Items</label>
+                    <input type="number" min="0" id="editEstimatedCount" name="editEstimatedCount" value="{{ $pallet->estimated_count ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
+                </div>
+                <div>
+                    <label for="editReuseQuantity" class="block text-xs font-bold text-slate-700 mb-1.5">E-waste Scrap Qty</label>
+                    <input type="number" min="0" id="editReuseQuantity" name="editReuseQuantity" value="{{ $pallet->reuse_quantity ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
+                </div>
+            </div>
+
+            {{-- Metadata --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label for="editLocation" class="block text-xs font-bold text-slate-700 mb-1.5">Put-Away Location</label>
+                    <input type="text" id="editLocation" name="editLocation" value="{{ $pallet->put_away_location }}" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">
+                </div>
+                <div>
+                    <label for="editJobNo" class="block text-xs font-bold text-slate-700 mb-1.5">Job No</label>
+                    <input type="text" id="editJobNo" name="editJobNo" value="{{ $pallet->job_no }}" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">
+                </div>
+                <div>
+                    <label for="editMarketingReference" class="block text-xs font-bold text-slate-700 mb-1.5">Marketing Reference</label>
+                    <select id="editMarketingReference" name="editMarketingReference" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">
+                        @foreach($marketingRefs as $ref)
+                            <option value="{{ $ref }}" {{ ($pallet->marketing_reference ?? 'No reference') === $ref ? 'selected' : '' }}>{{ $ref }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="editReceivingEmployee" class="block text-xs font-bold text-slate-700 mb-1.5">Receiving Employee</label>
+                    <input type="text" list="employeesList" id="editReceivingEmployee" name="editReceivingEmployee" value="{{ $pallet->receiving_employee }}" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">
+                </div>
+                <div>
+                    <label for="editProcessingEmployee" class="block text-xs font-bold text-slate-700 mb-1.5">Processing Employee</label>
+                    <input type="text" list="employeesList" id="editProcessingEmployee" name="editProcessingEmployee" value="{{ $pallet->processing_employee }}" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">
+                </div>
+            </div>
+
+            <datalist id="employeesList">
+                @foreach($employees as $emp)
+                    <option value="{{ $emp->name }}"></option>
+                @endforeach
+            </datalist>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="editDescription" class="block text-xs font-bold text-slate-700 mb-1.5">Material Description</label>
+                    <textarea id="editDescription" name="editDescription" rows="3" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">{{ $pallet->description }}</textarea>
+                </div>
+                <div>
+                    <label for="editNotes" class="block text-xs font-bold text-slate-700 mb-1.5">Internal Notes</label>
+                    <textarea id="editNotes" name="editNotes" rows="3" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">{{ $pallet->notes }}</textarea>
+                </div>
+            </div>
+
+            {{-- Existing Photos --}}
+            @if(!empty($photos))
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2">Existing Photos (check to delete)</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                        @foreach($photos as $photo)
+                            @php
+                                $src = (str_starts_with($photo, 'data:') || str_starts_with($photo, 'http') || str_starts_with($photo, '/')) ? $photo : asset($photo);
+                            @endphp
+                            <label class="relative block border border-slate-200 rounded-xl overflow-hidden cursor-pointer group">
+                                <img src="{{ $src }}" alt="Pallet photo" class="w-full h-24 object-cover">
+                                <div class="p-1.5 bg-slate-50 flex items-center gap-1.5 text-[11px] font-bold text-rose-600">
+                                    <input type="checkbox" name="photos_to_delete[]" value="{{ $photo }}" class="rounded border-slate-300">
+                                    <span>Delete</span>
+                                </div>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            {{-- Upload New Photos --}}
+            <div>
+                <label for="new_photos" class="block text-xs font-bold text-slate-700 mb-1.5">Add New Photos</label>
+                <input type="file" id="new_photos" name="new_photos[]" multiple accept="image/*" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm bg-slate-50">
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                <a href="{{ route('admin.processing-intake.index') }}" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50">Cancel</a>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm cursor-pointer">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection

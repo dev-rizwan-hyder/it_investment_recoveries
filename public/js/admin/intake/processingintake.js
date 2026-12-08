@@ -621,6 +621,12 @@ function viewPallet(id) {
         return;
     }
 
+    const url = (API_ROUTES.viewPalletPage || "/admin/processing-intake/ID/view").replace("ID", id);
+    window.location.href = url;
+}
+
+function viewPalletLegacy(id) {
+
     if (!API_ROUTES.getPalletDetails) {
         console.error("Route getPalletDetails is missing in API_ROUTES");
         return;
@@ -763,6 +769,12 @@ function viewPallet(id) {
  */
 
 function editPallet(id) {
+    if (!id) return;
+    const url = (API_ROUTES.editPalletPage || "/admin/processing-intake/ID/edit").replace("ID", id);
+    window.location.href = url;
+}
+
+function editPalletLegacy(id) {
     if (!id) return;
     const url = API_ROUTES.getPalletDetails.replace("ID", id);
 

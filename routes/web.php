@@ -352,6 +352,8 @@ Route::middleware('auth')->group(function () {
 
                 // This creates: /admin/processing-intake/{id}/details
                 Route::get('/{id}/details', 'getPalletDetails')->name('.get-pallet-details');
+                Route::get('/{id}/view', 'showPalletPage')->name('.view-pallet');
+                Route::get('/{id}/edit', 'editPalletPage')->name('.edit-pallet');
 
                 Route::post('/{id}/update-status', 'updateStatus')->name('.update-status');
                 Route::post('/{id}/update', 'updatePallet')->name('.update-pallet');
