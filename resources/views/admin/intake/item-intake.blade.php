@@ -1262,7 +1262,7 @@
         const INITIAL_INTAKE_TYPE = @json($activeType ?? '');
     </script>
     <script src="{{ asset('js/admin/intake/item-intake.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake.js')) }}"></script>
-    @if(empty($activeType) || $activeType === 'Data Destruction Intake')
+    @if(empty($activeType) || in_array($activeType, ['Data Destruction Intake', 'IT Assets Intake'], true))
     <script src="{{ asset('js/admin/intake/item-intake-data-destruction.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-data-destruction.js')) }}"></script>
     @endif
     @if(empty($activeType) || $activeType === 'eBay Product Intake')
@@ -1279,6 +1279,31 @@
     @endif
     <script>
         $(function () {
+            if (window.itemIntakeManager && typeof INITIAL_INTAKE_TYPE !== 'undefined' && INITIAL_INTAKE_TYPE) {
+                const mgr = window.itemIntakeManager;
+                if (INITIAL_INTAKE_TYPE === 'Repair Intake') {
+                    const list = document.getElementById('repair-items-list');
+                    if (list && list.children.length === 0 && typeof mgr.initRepairIntake === 'function') {
+                        mgr.initRepairIntake();
+                    }
+                } else if (INITIAL_INTAKE_TYPE === 'Data Destruction Intake') {
+                    const list = document.getElementById('data-destruction-items-list');
+                    if (list && list.children.length === 0 && typeof mgr.applyDataDestructionUI === 'function') {
+                        mgr.applyDataDestructionUI();
+                    }
+                } else if (INITIAL_INTAKE_TYPE === 'IT Assets Intake') {
+                    const list = document.getElementById('data-destruction-items-list');
+                    if (list && list.children.length === 0 && typeof mgr.applyItAssetsUI === 'function') {
+                        mgr.applyItAssetsUI();
+                    }
+                } else if (INITIAL_INTAKE_TYPE === 'Universal Waste Intake') {
+                    const list = document.getElementById('universal-waste-items-list');
+                    if (list && list.children.length === 0 && typeof mgr.applyUniversalWasteUI === 'function') {
+                        mgr.applyUniversalWasteUI();
+                    }
+                }
+            }
+
             const $pallet = $('#pallet-select');
             if ($pallet.length) {
                 if ($pallet.hasClass('select2-hidden-accessible')) {

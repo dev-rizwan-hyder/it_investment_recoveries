@@ -2464,26 +2464,6 @@ function setupPhotoPreview() {
     }
 }
 
-(function autoLoadIntakeParts() {
-    const requiredParts = [
-        { id: 'script-intake-refurb', src: '/js/admin/intake/item-intake-refurb.js', method: 'applyRefurbUI' },
-        { id: 'script-intake-dd', src: '/js/admin/intake/item-intake-data-destruction.js', method: 'applyDataDestructionUI' },
-        { id: 'script-intake-it', src: '/js/admin/intake/item-intake-it-assets.js', method: 'applyItAssetsUI' },
-        { id: 'script-intake-repair', src: '/js/admin/intake/item-intake-repair.js', method: 'initRepairIntake' },
-        { id: 'script-intake-uw', src: '/js/admin/intake/item-intake-universal-waste.js', method: 'applyUniversalWasteUI' }
-    ];
-
-    requiredParts.forEach(part => {
-        if (typeof ItemIntakeManager.prototype[part.method] !== 'function' && !document.getElementById(part.id)) {
-            const script = document.createElement('script');
-            script.id = part.id;
-            script.src = part.src;
-            script.async = false;
-            document.head.appendChild(script);
-        }
-    });
-})();
-
 document.addEventListener('DOMContentLoaded', function() {
     try {
         window.itemIntakeManager = new ItemIntakeManager();
