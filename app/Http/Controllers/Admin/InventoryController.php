@@ -1195,6 +1195,34 @@ class InventoryController extends Controller
     /**
      * Get all active eBay listings for the popup modal, ordered newest added on top.
      */
+    public function ebayListingsPage(Request $request)
+    {
+        $response = $this->getEbayListings($request);
+        $data = json_decode($response->getContent(), true) ?: [];
+
+        $items = $data['items'] ?? [];
+        $search = trim((string) $request->get('search', ''));
+        if ($search !== '' && !empty($items)) {
+            $needle = strtolower($search);
+            $items = array_values(array_filter($items, function ($item) use ($needle) {
+                return str_contains(strtolower((string) ($item['title'] ?? '')), $needle)
+                    || str_contains(strtolower((string) ($item['itemId'] ?? '')), $needle);
+            }));
+        }
+
+        return view('admin.inventory.ebay-listings', [
+            'items' => $items,
+            'totalCount' => $data['total_count'] ?? count($items),
+            'syncedCount' => $data['synced_count'] ?? 0,
+            'unsyncedCount' => $data['unsynced_count'] ?? 0,
+            'seller' => $data['seller'] ?? (config('services.ebay.seller_username') ?: env('EBAY_SELLER_USERNAME', 'systematictrade')),
+            'environment' => $data['environment'] ?? 'Production',
+            'notice' => $data['notice'] ?? null,
+            'errorMessage' => ($data['success'] ?? true) ? null : ($data['message'] ?? 'Failed to load eBay listings.'),
+            'search' => $search,
+        ]);
+    }
+
     public function getEbayListings(Request $request)
     {
         set_time_limit(180);
@@ -1215,6 +1243,7 @@ class InventoryController extends Controller
 
         $forceReload = $request->boolean('refresh') || $request->boolean('reload') || $request->boolean('force');
         $cacheKey = 'ebay_listings_v3_' . md5($seller . $baseUrl);
+        $diskCachePath = storage_path('app/ebay_listings_' . md5($seller . $baseUrl) . '.json');
         $apiErrors = [];
 
         if ($forceReload) {
@@ -1223,6 +1252,14 @@ class InventoryController extends Controller
             $cachedData = \Illuminate\Support\Facades\Cache::get($cacheKey);
             if ($cachedData && !empty($cachedData['items'])) {
                 return response()->json($cachedData);
+            }
+
+            if (is_file($diskCachePath) && (time() - filemtime($diskCachePath)) < 21600) {
+                $diskData = json_decode((string) @file_get_contents($diskCachePath), true);
+                if (is_array($diskData) && !empty($diskData['items'])) {
+                    \Illuminate\Support\Facades\Cache::put($cacheKey, $diskData, 7200);
+                    return response()->json($diskData);
+                }
             }
         }
 
@@ -1358,8 +1395,9 @@ class InventoryController extends Controller
                 'environment' => $isSandbox ? 'Sandbox' : 'Production',
             ];
 
-            // Cache successful results for 2 hours (can be refreshed on demand with refresh=1)
+            // Cache successful results for 2 hours + persist to storage/app so deploys don't wipe it
             \Illuminate\Support\Facades\Cache::put($cacheKey, $responseData, 7200);
+            @file_put_contents($diskCachePath, json_encode($responseData));
 
             return response()->json($responseData);
         } catch (\Throwable $e) {
@@ -2000,45 +2038,61 @@ class InventoryController extends Controller
                 $endTimeFrom = $now->copy()->subDays(1)->toIso8601String();
                 $endTimeTo = $now->copy()->addDays(119)->toIso8601String();
 
-                for ($page = 1; $page <= 10; $page++) {
-                    $sellerListXml = '<?xml version="1.0" encoding="utf-8"?>'
+                $buildSellerListXml = function (int $pageNum) use ($endTimeFrom, $endTimeTo): string {
+                    return '<?xml version="1.0" encoding="utf-8"?>'
                         . '<GetSellerListRequest xmlns="urn:ebay:apis:eBLBaseComponents">'
                         . '  <DetailLevel>ReturnAll</DetailLevel>'
                         . '  <EndTimeFrom>' . $endTimeFrom . '</EndTimeFrom>'
                         . '  <EndTimeTo>' . $endTimeTo . '</EndTimeTo>'
                         . '  <Pagination>'
                         . '    <EntriesPerPage>200</EntriesPerPage>'
-                        . '    <PageNumber>' . $page . '</PageNumber>'
+                        . '    <PageNumber>' . $pageNum . '</PageNumber>'
                         . '  </Pagination>'
                         . '</GetSellerListRequest>';
+                };
 
-                    $sResp = Http::timeout(25)->retry(1, 300)->withHeaders([
-                        'X-EBAY-API-CALL-NAME' => 'GetSellerList',
-                        'X-EBAY-API-SITEID' => '0',
-                        'X-EBAY-API-COMPATIBILITY-LEVEL' => '1115',
-                        'X-EBAY-API-IAF-TOKEN' => $userToken,
-                    ])->withBody($sellerListXml, 'text/xml')->post($tradingEndpoint);
+                $sResp = Http::timeout(20)->retry(1, 300)->withHeaders([
+                    'X-EBAY-API-CALL-NAME' => 'GetSellerList',
+                    'X-EBAY-API-SITEID' => '0',
+                    'X-EBAY-API-COMPATIBILITY-LEVEL' => '1115',
+                    'X-EBAY-API-IAF-TOKEN' => $userToken,
+                ])->withBody($buildSellerListXml(1), 'text/xml')->post($tradingEndpoint);
 
-                    if ($sResp->successful()) {
-                        $sXml = @simplexml_load_string($sResp->body());
-                        if ($sXml && isset($sXml->ItemArray->Item)) {
-                            foreach ($sXml->ItemArray->Item as $itemNode) {
-                                $parseTradingItem($itemNode);
-                            }
-
-                            $totalPages = (int) ($sXml->PaginationResult->TotalNumberOfPages ?? 1);
-                            if ($page >= $totalPages) {
-                                break;
-                            }
-                        } else {
-                            if ($sXml && isset($sXml->Errors)) {
-                                $errMsg = (string) ($sXml->Errors->LongMessage ?? $sXml->Errors->ShortMessage ?? 'Unknown error');
-                                $diagnostics[] = 'eBay Trading API GetSellerList: ' . $errMsg;
-                            }
-                            break;
+                if ($sResp->successful()) {
+                    $sXml = @simplexml_load_string($sResp->body());
+                    if ($sXml && isset($sXml->ItemArray->Item)) {
+                        foreach ($sXml->ItemArray->Item as $itemNode) {
+                            $parseTradingItem($itemNode);
                         }
-                    } else {
-                        break;
+
+                        $totalPages = min(10, (int) ($sXml->PaginationResult->TotalNumberOfPages ?? 1));
+                        if ($totalPages > 1) {
+                            $remainingPages = range(2, $totalPages);
+                            $poolResponses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($remainingPages, $tradingEndpoint, $userToken, $buildSellerListXml) {
+                                return array_map(function ($pageNum) use ($pool, $tradingEndpoint, $userToken, $buildSellerListXml) {
+                                    return $pool->timeout(20)->withHeaders([
+                                        'X-EBAY-API-CALL-NAME' => 'GetSellerList',
+                                        'X-EBAY-API-SITEID' => '0',
+                                        'X-EBAY-API-COMPATIBILITY-LEVEL' => '1115',
+                                        'X-EBAY-API-IAF-TOKEN' => $userToken,
+                                    ])->withBody($buildSellerListXml($pageNum), 'text/xml')->post($tradingEndpoint);
+                                }, $remainingPages);
+                            });
+
+                            foreach ($poolResponses as $pResp) {
+                                if ($pResp instanceof \Illuminate\Http\Client\Response && $pResp->successful()) {
+                                    $pXml = @simplexml_load_string($pResp->body());
+                                    if ($pXml && isset($pXml->ItemArray->Item)) {
+                                        foreach ($pXml->ItemArray->Item as $itemNode) {
+                                            $parseTradingItem($itemNode);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } elseif ($sXml && isset($sXml->Errors)) {
+                        $errMsg = (string) ($sXml->Errors->LongMessage ?? $sXml->Errors->ShortMessage ?? 'Unknown error');
+                        $diagnostics[] = 'eBay Trading API GetSellerList: ' . $errMsg;
                     }
                 }
             } catch (\Throwable $e) {

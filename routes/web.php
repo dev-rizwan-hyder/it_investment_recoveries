@@ -536,6 +536,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/export-csv', 'exportCsv')->name('export-csv');
             Route::post('/remove-bg', 'removeBackground')->name('remove-bg');
             Route::post('/fetch-ebay', 'fetchFromEbay')->name('fetch-ebay');
+            Route::get('/ebay-listings-page', 'ebayListingsPage')->name('ebay-listings-page');
             Route::get('/ebay-listings', 'getEbayListings')->name('ebay-listings');
             Route::post('/sync-single-ebay', 'syncSingleEbayItem')->name('sync-single-ebay');
             Route::post('/match-ebay-quantities', 'matchSyncedEbayQuantities')->name('match-ebay-quantities');

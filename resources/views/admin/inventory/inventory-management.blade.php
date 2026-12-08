@@ -186,10 +186,10 @@
                 <i class="fas fa-download mr-2 opacity-50"></i> Export CSV
             </button>
             <div class="ml-auto flex items-center gap-2">
-                <button id="fetch-ebay-btn" type="button"
+                <a id="fetch-ebay-btn" href="{{ route('admin.inventory.ebay-listings-page') }}"
                     class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-5 py-2.5 rounded-lg font-bold text-[12px] flex items-center gap-2 shadow-md transition-all active:scale-95">
                     <i class="fas fa-store"></i> Fetch from eBay
-                </button>
+                </a>
                 <button id="match-ebay-qty-btn" type="button" onclick="matchAllEbayQuantities()"
                     class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white px-5 py-2.5 rounded-lg font-bold text-[12px] flex items-center gap-2 shadow-md transition-all active:scale-95"
                     title="Match and update all synced products quantity with current eBay quantity">
