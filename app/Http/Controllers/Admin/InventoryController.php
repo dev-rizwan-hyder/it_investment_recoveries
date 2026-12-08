@@ -1206,15 +1206,41 @@ class InventoryController extends Controller
             $needle = strtolower($search);
             $items = array_values(array_filter($items, function ($item) use ($needle) {
                 return str_contains(strtolower((string) ($item['title'] ?? '')), $needle)
-                    || str_contains(strtolower((string) ($item['itemId'] ?? '')), $needle);
+                    || str_contains(strtolower((string) ($item['itemId'] ?? '')), $needle)
+                    || str_contains(strtolower((string) ($item['category'] ?? '')), $needle)
+                    || str_contains(strtolower((string) ($item['condition'] ?? '')), $needle);
             }));
         }
 
+        $totalFiltered = count($items);
+        $allSyncedCount = count(array_filter($items, fn($i) => !empty($i['is_synced'])));
+        $allUnsyncedCount = $totalFiltered - $allSyncedCount;
+
+        $perPage = 50;
+        $currentPage = max(1, (int) $request->get('page', 1));
+        $lastPage = max(1, (int) ceil($totalFiltered / $perPage));
+        if ($currentPage > $lastPage) {
+            $currentPage = $lastPage;
+        }
+        $pagedItems = array_slice($items, ($currentPage - 1) * $perPage, $perPage);
+
+        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+            $pagedItems,
+            $totalFiltered,
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->except('refresh'),
+            ]
+        );
+
         return view('admin.inventory.ebay-listings', [
-            'items' => $items,
-            'totalCount' => $data['total_count'] ?? count($items),
-            'syncedCount' => $data['synced_count'] ?? 0,
-            'unsyncedCount' => $data['unsynced_count'] ?? 0,
+            'items' => $pagedItems,
+            'paginator' => $paginator,
+            'totalCount' => $totalFiltered,
+            'syncedCount' => $allSyncedCount,
+            'unsyncedCount' => $allUnsyncedCount,
             'seller' => $data['seller'] ?? (config('services.ebay.seller_username') ?: env('EBAY_SELLER_USERNAME', 'systematictrade')),
             'environment' => $data['environment'] ?? 'Production',
             'notice' => $data['notice'] ?? null,

@@ -182,6 +182,19 @@
                 </div>
             @endforeach
         </div>
+
+        @if(isset($paginator) && $paginator->hasPages())
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs font-semibold text-slate-600">
+                    Showing <span class="font-bold text-slate-800">{{ $paginator->firstItem() }}</span>
+                    to <span class="font-bold text-slate-800">{{ $paginator->lastItem() }}</span>
+                    of <span class="font-bold text-slate-800">{{ $paginator->total() }}</span> listings (50 per page)
+                </div>
+                <div>
+                    {{ $paginator->links() }}
+                </div>
+            </div>
+        @endif
     @elseif(empty($errorMessage))
         <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
             <i class="fas fa-box-open text-3xl text-slate-300"></i>
