@@ -831,7 +831,66 @@
                     </div>
 
                     <div id="repair-items-list" class="space-y-4">
-                        {{-- Populated dynamically by JS --}}
+                        <div class="repair-item-row p-5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl relative group" data-index="0">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
+                                <div class="space-y-1.5">
+                                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name</label>
+                                    <input type="text" class="repair-item-name form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Laptop" value="">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Brand</label>
+                                    <input type="text" class="repair-item-brand form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Dell" value="">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model</label>
+                                    <input type="text" class="repair-item-model form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Latitude" value="">
+                                </div>
+                            </div>
+                            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
+                                <div class="space-y-1.5">
+                                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" class="repair-item-previous-asset-tag form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. AT123456" value="">
+                                        <button type="button" class="generate-repair-serial-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="0" data-field="previousAssetTag" title="Generate (fills N/A)">
+                                            <i class="fas fa-magic text-[11px]"></i> Gen
+                                        </button>
+                                        <button type="button" class="scan-repair-serial-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="0" data-field="previousAssetTag" title="Scan Barcode">
+                                            <i class="fas fa-camera text-[11px]"></i> Scan
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Manufacture Serial Number</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" class="repair-item-manufacture-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. MSN789012" value="">
+                                        <button type="button" class="generate-repair-serial-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="0" data-field="manufactureSerial" title="Generate (fills N/A)">
+                                            <i class="fas fa-magic text-[11px]"></i> Gen
+                                        </button>
+                                        <button type="button" class="scan-repair-serial-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="0" data-field="manufactureSerial" title="Scan Barcode">
+                                            <i class="fas fa-camera text-[11px]"></i> Scan
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 space-y-1.5 pr-6">
+                                <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">ITIR Asset Serial Number</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" class="repair-item-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. ABC123XYZ" value="">
+                                    <button type="button" class="generate-repair-serial-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="0" data-field="serial" title="Generate Random Serial Number">
+                                        <i class="fas fa-magic text-[11px]"></i> Gen
+                                    </button>
+                                    <button type="button" class="scan-repair-serial-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="0" data-field="serial" title="Scan Barcode">
+                                        <i class="fas fa-camera text-[11px]"></i> Scan
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-slate-400">SEQ #1</span>
+                                <button type="button" class="print-repair-serial-btn bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm" data-index="0">
+                                    <i class="fas fa-print text-xs"></i> Print Serial Label
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <button type="button" id="add-repair-item-btn" class="w-full md:w-auto bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-6 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm">
