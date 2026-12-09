@@ -72,8 +72,15 @@
     $allTransferred = $inventoryId && $qty === 0;
 
     // Determine the new status system
-    $productStatus = 'Received'; // Default status
-    if ($inventoryId) {
+    // Priority: explicit status field > blinking > inventory_id logic > default "Received"
+    $productStatus = $product['status'] ?? 'Received'; // Use explicit status from metadata if available
+    
+    // If marked with blinking red alert, status overrides to "Remaining"
+    if ($isBlinking) {
+        $productStatus = 'Remaining';
+    }
+    // Otherwise if no explicit status, check inventory status
+    elseif (empty($product['status']) && $inventoryId) {
         if ($allTransferred) {
             $productStatus = 'Completed';
         } else {
@@ -84,6 +91,7 @@
     // Status badge styling
     $statusBadgeClass = match($productStatus) {
         'Received'   => 'bg-blue-50 text-blue-700 border-blue-200',
+        'Remaining'  => 'bg-red-50 text-red-700 border-red-200',
         'Processing' => 'bg-amber-50 text-amber-700 border-amber-200',
         'Completed'  => 'bg-emerald-50 text-emerald-700 border-emerald-200',
         default      => 'bg-slate-50 text-slate-700 border-slate-200',
@@ -91,6 +99,7 @@
 
     $statusIconClass = match($productStatus) {
         'Received'   => 'fa-inbox',
+        'Remaining'  => 'fa-exclamation-circle',
         'Processing' => 'fa-hourglass-half',
         'Completed'  => 'fa-circle-check',
         default      => 'fa-circle-question',
@@ -135,13 +144,13 @@
                     <i class="fa-solid {{ $statusIconClass }} text-[10px]"></i> {{ $productStatus }}
                 </button>
                 <div class="absolute right-0 top-full mt-1 hidden group-hover:block bg-white border border-slate-200 rounded-lg shadow-lg z-10 min-w-max">
-                    <button type="button" onclick="alert('Status: Received')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 flex items-center gap-2">
+                    <button type="button" onclick="updateProductStatus('{{ $product['folder'] }}', 'Received')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 flex items-center gap-2">
                         <i class="fa-solid fa-inbox text-[10px]"></i> Received
                     </button>
-                    <button type="button" onclick="alert('Status: Processing')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50 flex items-center gap-2 border-t border-slate-100">
+                    <button type="button" onclick="updateProductStatus('{{ $product['folder'] }}', 'Processing')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50 flex items-center gap-2 border-t border-slate-100">
                         <i class="fa-solid fa-hourglass-half text-[10px]"></i> Processing
                     </button>
-                    <button type="button" onclick="alert('Status: Completed')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 flex items-center gap-2 border-t border-slate-100">
+                    <button type="button" onclick="updateProductStatus('{{ $product['folder'] }}', 'Completed')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 flex items-center gap-2 border-t border-slate-100">
                         <i class="fa-solid fa-circle-check text-[10px]"></i> Completed
                     </button>
                 </div>

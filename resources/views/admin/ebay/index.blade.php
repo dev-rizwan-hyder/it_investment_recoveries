@@ -1158,7 +1158,6 @@
 
 @push('scripts')
     <script>
-        // Global Notification Toast fallback helper
         window.showNotification = window.showNotification || function(message, type = 'info') {
             const isError = type === 'error';
             const bgClass = isError ? 'bg-red-600' : 'bg-emerald-600';
@@ -1173,6 +1172,47 @@
                 notification.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => notification.remove(), 300);
             }, 3000);
+        };
+
+        // Update Product Status via AJAX
+        window.updateProductStatus = async function(folder, newStatus) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+            try {
+                const response = await fetch(`/admin/ebay-products/${encodeURIComponent(folder)}/update-status`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': token,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        status: newStatus
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    // Update the card HTML
+                    const currentCard = document.getElementById(`product-card-${folder}`);
+                    if (currentCard && data.html) {
+                        currentCard.outerHTML = data.html;
+                    }
+                    
+                    if (window.showNotification) {
+                        showNotification(`Status updated to ${newStatus}`, 'success');
+                    }
+                } else {
+                    throw new Error(data.message || 'Failed to update status');
+                }
+            } catch (err) {
+                console.error('Status update error:', err);
+                if (window.showNotification) {
+                    showNotification('Failed to update status', 'error');
+                }
+            }
         };
 
         // Set baseUrl for barcode generation fallback if needed

@@ -707,6 +707,8 @@ class EbayProductController extends Controller
             'social_media_3' => trim($data['social_media_3'] ?? ''),
             'product_no' => self::getNextProductNo(),
             'images' => $images,
+            'status' => 'Received', // Default status for new eBay product listings
+            'blinking' => false, // No alert by default
             'created_at' => $createdAt,
             'updated_at' => $createdAt,
         ];
@@ -821,6 +823,43 @@ class EbayProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Product updated successfully.',
+            'product' => $product,
+            'html' => view('admin.ebay.partials.product-card', ['product' => $product])->render(),
+            'stats' => $this->fastStats(),
+        ]);
+    }
+
+    public function updateStatus(Request $request, string $folder)
+    {
+        $folderPath = $this->basePath() . DIRECTORY_SEPARATOR . basename($folder);
+        if (!File::isDirectory($folderPath)) {
+            return response()->json(['success' => false, 'message' => 'Folder not found.'], 404);
+        }
+
+        $status = $request->input('status');
+        if (!in_array($status, ['Received', 'Processing', 'Completed', 'Remaining'])) {
+            return response()->json(['success' => false, 'message' => 'Invalid status value.'], 400);
+        }
+
+        $metadataPath = $folderPath . DIRECTORY_SEPARATOR . 'metadata.json';
+        $metadata = [];
+        if (File::isFile($metadataPath)) {
+            $metadata = json_decode(File::get($metadataPath), true) ?: [];
+        }
+
+        // Update status in metadata
+        $metadata['status'] = $status;
+        $metadata['updated_at'] = $this->denverNow()->toIso8601String();
+
+        $this->writeMetadata($folderPath, $metadata);
+
+        $product = $this->productFromDirectory($folderPath);
+
+        $this->clearStatsCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Status updated to {$status}.",
             'product' => $product,
             'html' => view('admin.ebay.partials.product-card', ['product' => $product])->render(),
             'stats' => $this->fastStats(),
@@ -1872,6 +1911,7 @@ class EbayProductController extends Controller
             'social_media_3' => $metadata['social_media_3'] ?? '',
             'images' => $images->all(),
             'inventory_id' => $metadata['inventory_id'] ?? null,
+            'status' => $metadata['status'] ?? 'Received', // Default to 'Received' if not set
             'sold'         => (bool) ($metadata['sold'] ?? false),
             'sold_at'      => $metadata['sold_at'] ?? null,
             'created_at' => $createdAt,

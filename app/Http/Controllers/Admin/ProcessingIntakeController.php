@@ -627,7 +627,7 @@ class ProcessingIntakeController extends Controller
         return [
             ['table' => 'ecommerce_items', 'label' => 'Refurb/E-commerce', 'metric' => 'refurb', 'barcode_col' => 'pallet_number'],
             ['table' => 'refurbishing_items', 'label' => 'Refurb/E-commerce', 'metric' => 'refurb', 'barcode_col' => 'pallet_number'],
-            ['table' => 'data_destruction_items', 'label' => 'Nist / Destruction', 'metric' => 'nist', 'barcode_col' => 'pallet_number'],
+            ['table' => 'data_destruction_items', 'label' => 'Nist / Data', 'metric' => 'nist', 'barcode_col' => 'pallet_number'],
             ['table' => 'it_assets_items', 'label' => 'IT Assets', 'metric' => 'it_assets', 'barcode_col' => 'pallet_number'],
             ['table' => 'repair_entries', 'label' => 'Repair', 'metric' => 'repair', 'barcode_col' => 'pallet_info'],
             ['table' => 'universal_waste_items', 'label' => 'E-waste Recycling', 'metric' => 'ewaste', 'barcode_col' => 'pallet_number'],
@@ -1718,8 +1718,8 @@ class ProcessingIntakeController extends Controller
 
         $columns = [
             'Barcode #', 'Job No', 'Client', 'Company', 'Status',
-            'Total Items', 'Remaining Items', 'Refurb/E-commerce Qty', 'Nist / Destruction Qty', 'IT Assets Qty', 'Repair Qty', 'E-waste Recycling Qty',
-            'Total Weight (lbs)', 'Remaining Weight (lbs)', 'Refurb/E-commerce Wt (lbs)', 'Nist / Destruction Wt (lbs)', 'IT Assets Wt (lbs)', 'Repair Wt (lbs)', 'E-waste Recycling Wt (lbs)',
+            'Total Items', 'Remaining Items', 'Refurb/E-commerce Qty', 'Nist / Data Qty', 'IT Assets Qty', 'Repair Qty', 'E-waste Recycling Qty',
+            'Total Weight (lbs)', 'Remaining Weight (lbs)', 'Refurb/E-commerce Wt (lbs)', 'Nist / Data Wt (lbs)', 'IT Assets Wt (lbs)', 'Repair Wt (lbs)', 'E-waste Recycling Wt (lbs)',
             'Put Away Location', 'Marketing Reference', 'Receiving Employee', 'Processing Employee', 'Notes', 'Created At'
         ];
 

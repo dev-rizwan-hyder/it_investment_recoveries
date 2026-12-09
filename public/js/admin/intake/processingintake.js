@@ -688,7 +688,7 @@ function viewPalletLegacy(id) {
                         ${renderMetricCell("Total Items", pallet.estimated_count || 0)}
                         ${renderMetricCell("Remain Items", breakdown.remaining_quantity)}
                         ${renderMetricCell("Refurb/E-commerce Items", breakdown.refurb_quantity)}
-                        ${renderMetricCell("Nist / Destruction Items", breakdown.nist_quantity)}
+                        ${renderMetricCell("Nist / Data Items", breakdown.nist_quantity)}
                         ${renderMetricCell("IT Assets Items", breakdown.it_assets_quantity)}
                         ${renderMetricCell("Repair Items", breakdown.repair_quantity)}
                         ${renderMetricCell("E-waste Recycling Items", breakdown.ewaste_quantity)}
@@ -697,7 +697,7 @@ function viewPalletLegacy(id) {
                         ${renderMetricCell("Total Weight", numberFormat(breakdown.total_weight, 2) + " lbs")}
                         ${renderMetricCell("Remain Weight", numberFormat(breakdown.remaining_weight, 2) + " lbs")}
                         ${renderMetricCell("Refurb/E-commerce Weight", numberFormat(breakdown.refurb_weight, 2) + " lbs")}
-                        ${renderMetricCell("Nist / Destruction Weight", numberFormat(breakdown.nist_weight, 2) + " lbs")}
+                        ${renderMetricCell("Nist / Data Weight", numberFormat(breakdown.nist_weight, 2) + " lbs")}
                         ${renderMetricCell("IT Assets Weight", numberFormat(breakdown.it_assets_weight, 2) + " lbs")}
                         ${renderMetricCell("Repair Weight", numberFormat(breakdown.repair_weight, 2) + " lbs")}
                         ${renderMetricCell("E-waste Recycling Weight", numberFormat(breakdown.ewaste_weight, 2) + " lbs")}
@@ -1334,14 +1334,14 @@ function generateReceiptTemplate(pallet) {
                             <th>Total Qty</th>
                             <th>Remain Qty</th>
                             <th>Refurb/E-commerce Qty</th>
-                            <th>Nist / Destruction Qty</th>
+                            <th>Nist / Data Qty</th>
                             <th>IT Assets Qty</th>
                             <th>Repair Qty</th>
                             <th>E-waste Recycling Qty</th>
                             <th>Total Wt</th>
                             <th>Remain Wt</th>
                             <th>Refurb/E-commerce Wt</th>
-                            <th>Nist / Destruction Wt</th>
+                            <th>Nist / Data Wt</th>
                             <th>IT Assets Wt</th>
                             <th>Repair Wt</th>
                             <th>E-waste Recycling Wt</th>
@@ -2101,7 +2101,7 @@ function renderQuantityBreakdown(breakdown) {
             ${renderBreakdownLine("Total Qty", numberFormat(breakdown.total_quantity), "text-slate-900")}
             ${renderBreakdownLine("Remain Qty", numberFormat(breakdown.remaining_quantity), "text-emerald-700")}
             ${renderBreakdownLine("Refurb/E-commerce Qty", numberFormat(breakdown.refurb_quantity), "text-purple-600")}
-            ${renderBreakdownLine("Nist / Destruction Qty", numberFormat(breakdown.nist_quantity), "text-blue-600")}
+            ${renderBreakdownLine("Nist / Data Qty", numberFormat(breakdown.nist_quantity), "text-blue-600")}
             ${renderBreakdownLine("IT Assets Qty", numberFormat(breakdown.it_assets_quantity), "text-orange-600")}
             ${renderBreakdownLine("Repair Qty", numberFormat(breakdown.repair_quantity), "text-rose-600")}
             ${renderBreakdownLine("E-waste Recycling Qty", numberFormat(breakdown.ewaste_quantity), "text-amber-700")}
@@ -2115,7 +2115,7 @@ function renderWeightBreakdown(breakdown) {
             ${renderBreakdownLine("Total Wt", `${numberFormat(breakdown.total_weight, 1)} lbs`, "text-slate-900")}
             ${renderBreakdownLine("Remain Wt", `${numberFormat(breakdown.remaining_weight, 1)} lbs`, "text-emerald-700")}
             ${renderBreakdownLine("Refurb/E-commerce Wt", `${numberFormat(breakdown.refurb_weight, 1)} lbs`, "text-purple-600")}
-            ${renderBreakdownLine("Nist / Destruction Wt", `${numberFormat(breakdown.nist_weight, 1)} lbs`, "text-blue-600")}
+            ${renderBreakdownLine("Nist / Data Wt", `${numberFormat(breakdown.nist_weight, 1)} lbs`, "text-blue-600")}
             ${renderBreakdownLine("IT Assets Wt", `${numberFormat(breakdown.it_assets_weight, 1)} lbs`, "text-orange-600")}
             ${renderBreakdownLine("Repair Wt", `${numberFormat(breakdown.repair_weight, 1)} lbs`, "text-rose-600")}
             ${renderBreakdownLine("E-waste Recycling Wt", `${numberFormat(breakdown.ewaste_weight, 1)} lbs`, "text-amber-700")}

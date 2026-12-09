@@ -582,6 +582,16 @@ class DataDestructionEntries {
                                 <input type="number" min="0" value="${netQuantity}" data-action="updateQuantity" data-item-id="${item.id}" data-reuse-quantity="${this.toInt(item.reuse_quantity)}" data-scrap-quantity="${this.toInt(item.scrap_quantity)}" data-transferred-quantity="${this.toInt(item.transferred_quantity)}" class="w-20 rounded-md border border-slate-200 p-1 text-center text-sm font-bold text-slate-800">
                             </dd>
                         </div>
+                        <div class="min-w-0">
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Location</dt>
+                            <dd class="mt-1 font-bold text-slate-700">${this.escapeHtml(item.item_placement || '-')}</dd>
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Condition</dt>
+                            <dd class="mt-1">
+                                ${this.getConditionBadge(item.condition)}
+                            </dd>
+                        </div>
                     </dl>
                 </div>
 
@@ -793,18 +803,8 @@ class DataDestructionEntries {
     }
 
     showItemDetails(itemId) {
-        $.ajax({
-            url: `${baseUrl}/${itemId}`,
-            type: 'GET',
-            headers: { 'X-CSRF-TOKEN': csrfToken },
-            success: (response) => {
-                if (response.success) {
-                    this.selectedItem = response.item;
-                    this.renderDetailsModal(response.item);
-                    $('#destructionItemDetailsModal').removeClass('hidden');
-                }
-            }
-        });
+        // Navigate to the view page instead of opening modal
+        window.location.href = `${baseUrl}/${itemId}`;
     }
 
     renderDetailsModal(item) {
@@ -1118,29 +1118,10 @@ class DataDestructionEntries {
     }
 
     editItem(itemId) {
-        closeDestructionItemDetailsModal();
-        
-        // Reset new photos array when opening edit modal
-        this.newPhotosFiles = [];
-        $('#destruction-edit-photos').val('');
-        $('#destruction-edit-new-photos-preview').empty();
-        
-        $.ajax({
-            url: `${baseUrl}/${itemId}/edit`,
-            type: 'GET',
-            headers: { 'X-CSRF-TOKEN': csrfToken },
-            success: (response) => {
-                if (response.success) {
-                    this.selectedItem = response.item;
-                    this.renderEditModal(response.item, response.pallets);
-                    $('#destructionEditItemModal').removeClass('hidden');
-                }
-            },
-            error: (err) => {
-                console.error('Error loading edit form:', err);
-                alert('Failed to load edit form: ' + (err.responseJSON?.message || 'Internal Server Error'));
-            }
-        });
+        // Navigate to the edit page instead of opening modal
+        window.location.href = `${baseUrl}/${itemId}/edit-page`;
+    }
+    renderEditModal(item, pallets) {
     }
 
     renderEditModal(item, pallets) {
@@ -1278,6 +1259,21 @@ class DataDestructionEntries {
              .replace(/>/g, "&gt;")
              .replace(/"/g, "&quot;")
              .replace(/'/g, "&#039;");
+    }
+
+    getConditionBadge(condition) {
+        const conditionMap = {
+            'New': { bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-700' },
+            'Used': { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700' },
+            'Refurbished': { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-700' },
+            'Poor': { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-700' },
+            'Damaged': { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-700' },
+        };
+
+        const style = conditionMap[condition] || { bg: 'bg-slate-50', border: 'border-slate-200', text: 'text-slate-700' };
+        const displayCondition = condition || 'Unknown';
+
+        return `<span class="inline-flex items-center rounded-md border ${style.border} ${style.bg} px-2 py-0.5 text-[9px] font-black uppercase ${style.text}">${this.escapeHtml(displayCondition)}</span>`;
     }
 
     renderEditDdItems() {

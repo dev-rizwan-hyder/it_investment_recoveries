@@ -493,8 +493,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/load-data', 'loadData')->name('load-data');
             Route::get('/stats', 'getStats')->name('stats');
             Route::get('/export-csv', 'exportCsv')->name('export-csv');
-            Route::get('/{id}', 'showItemDetails')->name('details');
+            Route::get('/generate-barcode', 'generateInventoryBarcode')->name('generate-barcode');
+            Route::get('/{id}', 'show')->name('show');
+            Route::get('/{id}/edit-page', 'editPage')->name('edit-page');
+            Route::get('/{id}/details', 'showItemDetails')->name('details');
             Route::get('/{id}/edit', 'loadEditModal')->name('edit-modal');
+            Route::get('/{id}/prepare-inventory', 'prepareToInventory')->name('prepare-inventory');
             Route::post('/{id}', 'update')->name('update');
             Route::put('/bulk-status', 'bulkUpdateStatus')->name('bulk-status');
             Route::post('/{id}/status', 'updateStatus')->name('update-status');
@@ -502,8 +506,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/{id}/delete-photo', 'deletePhoto')->name('delete-photo');
             Route::delete('/bulk-delete', 'bulkDelete')->name('bulk-delete');
             Route::delete('/{id}', 'delete')->name('delete');
-            Route::get('/{id}/prepare-inventory', 'prepareToInventory')->name('prepare-inventory');
-            Route::get('/generate-barcode', 'generateInventoryBarcode')->name('generate-barcode');
             Route::post('/{id}/save-inventory', 'saveToInventory')->name('save-inventory');
         });
 
@@ -664,6 +666,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/image-search', 'imageSearch')->name('image-search');
             Route::patch('/{folder}', 'update')->name('update');
             Route::patch('/{folder}/toggle-mark', 'toggleMark')->name('toggle-mark');
+            Route::post('/{folder}/update-status', 'updateStatus')->name('update-status');
             Route::match(['post', 'patch'], '/{folder}/toggle-blink', 'toggleBlink')->name('toggle-blink');
             Route::post('/{folder}/send-issue-alert', 'sendIssueAlert')->name('send-issue-alert');
             Route::post('/{folder}/mark-sold', 'markAsSold')->name('mark-sold');
