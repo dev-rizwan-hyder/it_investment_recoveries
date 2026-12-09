@@ -1804,6 +1804,11 @@ class EbayProductController extends Controller
                     'parcel_width' => $product['parcel_width'] ?? '',
                     'parcel_height' => $product['parcel_height'] ?? '',
                     'parcel_weight' => $product['parcel_weight'] ?? '',
+                    'ebay_link' => $inv->ebay_link ?? ($product['ebay_link'] ?? ''),
+                    'website_link' => $inv->website_link ?? ($product['website_link'] ?? ''),
+                    'social_media_1' => $inv->social_media_1 ?? ($product['social_media_1'] ?? ''),
+                    'social_media_2' => $inv->social_media_2 ?? ($product['social_media_2'] ?? ''),
+                    'social_media_3' => $inv->social_media_3 ?? ($product['social_media_3'] ?? ''),
                 ];
             })
             ->values()

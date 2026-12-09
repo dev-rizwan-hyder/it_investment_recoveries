@@ -98,6 +98,31 @@
                         <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Serial Number</label>
                         <input type="text" id="edit-serial-number" placeholder="Enter serial number" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
                     </div>
+
+                    <!-- E-commerce Links Section -->
+                    <div class="mt-3 pt-3 border-t border-slate-200/50 space-y-2.5">
+                        <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">E-commerce Links</p>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">eBay Link</label>
+                            <input type="url" id="edit-ebay-link" placeholder="https://ebay.com/..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
+                        </div>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Website Link</label>
+                            <input type="url" id="edit-website-link" placeholder="https://website.com/..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
+                        </div>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Social Media 1</label>
+                            <input type="url" id="edit-social-media-1" placeholder="https://..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
+                        </div>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Social Media 2</label>
+                            <input type="url" id="edit-social-media-2" placeholder="https://..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
+                        </div>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Social Media 3</label>
+                            <input type="url" id="edit-social-media-3" placeholder="https://..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
+                        </div>
+                    </div>
                 </div>
 
                 <!-- COLUMN 2: Category, Stock & Parcel Dimensions (4 Cols) -->

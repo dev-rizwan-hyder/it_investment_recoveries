@@ -49,6 +49,11 @@ class RefurbishingItem extends Model
         'item_placement',
         'photos_paths',
         'status',
+        'ebay_link',
+        'website_link',
+        'social_media_1',
+        'social_media_2',
+        'social_media_3',
     ];
 
     protected $casts = [

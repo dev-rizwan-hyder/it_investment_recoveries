@@ -47,7 +47,12 @@ class Inventory extends Model
         'device_specs',
         'operating_system',
         'put_away_location',
-        'repair_photos', 
+        'repair_photos',
+        'ebay_link',
+        'website_link',
+        'social_media_1',
+        'social_media_2',
+        'social_media_3',
     ];
 
     protected $casts = [

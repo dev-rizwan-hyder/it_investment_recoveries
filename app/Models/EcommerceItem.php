@@ -48,7 +48,12 @@ class EcommerceItem extends Model
         'pallet_id',
         'item_placement',
         'status', 
-        'photos_paths'
+        'photos_paths',
+        'ebay_link',
+        'website_link',
+        'social_media_1',
+        'social_media_2',
+        'social_media_3',
     ];
 
     protected $casts = [
