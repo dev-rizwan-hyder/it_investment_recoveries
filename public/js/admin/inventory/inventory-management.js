@@ -557,16 +557,16 @@ class InventoryManager {
                     </select>
                     <div class="inline-flex items-center justify-end gap-1.5 shrink-0">
                         ${syncButtonHtml}
-                        <button data-action="showDetails" data-item-id="${item.id}"
+                        <a href="${baseUrl}/${item.id}"
                             class="w-8 h-8 shrink-0 bg-slate-50 hover:bg-slate-700 text-slate-500 hover:text-white border border-slate-200 rounded-lg transition-all flex items-center justify-center shadow-xs active:scale-95"
                             title="View Details">
                             <i class="fas fa-eye text-[11px]"></i>
-                        </button>
-                        <button data-action="editItem" data-item-id="${item.id}"
+                        </a>
+                        <a href="${baseUrl}/${item.id}/edit"
                             class="w-8 h-8 shrink-0 bg-teal-50 hover:bg-teal-600 text-teal-600 hover:text-white border border-teal-200 rounded-lg transition-all flex items-center justify-center shadow-xs active:scale-95"
                             title="Edit Item">
                             <i class="fas fa-pen text-[11px]"></i>
-                        </button>
+                        </a>
                         <button data-action="deleteItem" data-item-id="${item.id}"
                             class="w-8 h-8 shrink-0 bg-rose-50 hover:bg-rose-600 text-rose-500 hover:text-white border border-rose-200 rounded-lg transition-all flex items-center justify-center shadow-xs active:scale-95"
                             title="Delete Item">
