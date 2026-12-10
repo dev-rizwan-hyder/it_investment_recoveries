@@ -57,10 +57,14 @@
             color: #cbd5e1 !important;
         }
         html[data-sidebar-tone="dark"] #main-sidebar > div:first-child {
-            background: rgba(255, 255, 255, 0.96) !important;
-            margin: 10px 10px 4px 10px;
-            border-radius: 12px;
-            border-bottom: none !important;
+            background: transparent !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar > div:first-child > div:first-child {
+            display: none !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar > div:first-child img {
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.55));
         }
         html[data-sidebar-tone="dark"] #main-sidebar > div:nth-child(2) {
             background: transparent !important;
