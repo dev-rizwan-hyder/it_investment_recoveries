@@ -23,6 +23,36 @@ class EbayProductController extends Controller
     private const TEMP_DIR = 'ebay-product-temp';
     private const BASE_DIR = 'ebay-product';
 
+    /**
+     * Show a single product on a full page (view only).
+     */
+    public function show(string $folder)
+    {
+        $product = $this->productFromDirectory($this->basePath() . DIRECTORY_SEPARATOR . basename($folder));
+        
+        if (!$product) {
+            abort(404, 'Product not found');
+        }
+
+        return view('admin.ebay.show', ['product' => $product]);
+    }
+
+    /**
+     * Show edit page for a product.
+     */
+    public function editPage(string $folder)
+    {
+        $product = $this->productFromDirectory($this->basePath() . DIRECTORY_SEPARATOR . basename($folder));
+        
+        if (!$product) {
+            abort(404, 'Product not found');
+        }
+
+        $categories = Category::all();
+
+        return view('admin.ebay.edit', ['product' => $product, 'categories' => $categories]);
+    }
+
     public function index(Request $request)
     {
         $search = trim($request->string('search')->toString());
@@ -677,6 +707,8 @@ class EbayProductController extends Controller
             'social_media_3' => trim($data['social_media_3'] ?? ''),
             'product_no' => self::getNextProductNo(),
             'images' => $images,
+            'status' => 'Received', // Default status for new eBay product listings
+            'blinking' => false, // No alert by default
             'created_at' => $createdAt,
             'updated_at' => $createdAt,
         ];
@@ -791,6 +823,43 @@ class EbayProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Product updated successfully.',
+            'product' => $product,
+            'html' => view('admin.ebay.partials.product-card', ['product' => $product])->render(),
+            'stats' => $this->fastStats(),
+        ]);
+    }
+
+    public function updateStatus(Request $request, string $folder)
+    {
+        $folderPath = $this->basePath() . DIRECTORY_SEPARATOR . basename($folder);
+        if (!File::isDirectory($folderPath)) {
+            return response()->json(['success' => false, 'message' => 'Folder not found.'], 404);
+        }
+
+        $status = $request->input('status');
+        if (!in_array($status, ['Received', 'Processing', 'Completed', 'Remaining'])) {
+            return response()->json(['success' => false, 'message' => 'Invalid status value.'], 400);
+        }
+
+        $metadataPath = $folderPath . DIRECTORY_SEPARATOR . 'metadata.json';
+        $metadata = [];
+        if (File::isFile($metadataPath)) {
+            $metadata = json_decode(File::get($metadataPath), true) ?: [];
+        }
+
+        // Update status in metadata
+        $metadata['status'] = $status;
+        $metadata['updated_at'] = $this->denverNow()->toIso8601String();
+
+        $this->writeMetadata($folderPath, $metadata);
+
+        $product = $this->productFromDirectory($folderPath);
+
+        $this->clearStatsCache();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Status updated to {$status}.",
             'product' => $product,
             'html' => view('admin.ebay.partials.product-card', ['product' => $product])->render(),
             'stats' => $this->fastStats(),
@@ -1735,6 +1804,11 @@ class EbayProductController extends Controller
                     'parcel_width' => $product['parcel_width'] ?? '',
                     'parcel_height' => $product['parcel_height'] ?? '',
                     'parcel_weight' => $product['parcel_weight'] ?? '',
+                    'ebay_link' => $inv->ebay_link ?? ($product['ebay_link'] ?? ''),
+                    'website_link' => $inv->website_link ?? ($product['website_link'] ?? ''),
+                    'social_media_1' => $inv->social_media_1 ?? ($product['social_media_1'] ?? ''),
+                    'social_media_2' => $inv->social_media_2 ?? ($product['social_media_2'] ?? ''),
+                    'social_media_3' => $inv->social_media_3 ?? ($product['social_media_3'] ?? ''),
                 ];
             })
             ->values()
@@ -1842,6 +1916,7 @@ class EbayProductController extends Controller
             'social_media_3' => $metadata['social_media_3'] ?? '',
             'images' => $images->all(),
             'inventory_id' => $metadata['inventory_id'] ?? null,
+            'status' => $metadata['status'] ?? 'Received', // Default to 'Received' if not set
             'sold'         => (bool) ($metadata['sold'] ?? false),
             'sold_at'      => $metadata['sold_at'] ?? null,
             'created_at' => $createdAt,

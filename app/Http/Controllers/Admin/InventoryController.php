@@ -319,6 +319,11 @@ class InventoryController extends Controller
                 'brand' => 'nullable|string|max:255',
                 'model' => 'nullable|string|max:255',
                 'serial_number' => 'nullable|string|max:255',
+                'ebay_link' => 'nullable|string|url|max:500',
+                'website_link' => 'nullable|string|url|max:500',
+                'social_media_1' => 'nullable|string|url|max:500',
+                'social_media_2' => 'nullable|string|url|max:500',
+                'social_media_3' => 'nullable|string|url|max:500',
                 'category' => 'required|string|max:255',
                 'technician' => 'nullable|string|max:255',
                 'customer_phone' => 'nullable|string|max:255',
@@ -477,11 +482,117 @@ class InventoryController extends Controller
 
             $oldQuantity = (int) $item->quantity;
             $oldReuseQty = (int) ($item->reuse_quantity ?? 0);
+            $oldLotInfo = $item->lot_info;
 
             $item->update($validated);
 
             $newQuantity = (int) $item->quantity;
             $newReuseQty = (int) ($item->reuse_quantity ?? 0);
+
+            // If a Refurb/E-commerce item is now linked, update its status to Completed
+            $newLotInfo = $validated['lot_info'] ?? null;
+            if ($newLotInfo && strpos($newLotInfo, 'Refurb/E-commerce Product #') !== false) {
+                // Extract the product number from lot_info
+                preg_match('/Refurb\/E-commerce Product #(.+)/', $newLotInfo, $matches);
+                if (!empty($matches[1])) {
+                    $productNo = trim($matches[1]);
+                    
+                    \Log::info("Attempting to link product: Product #$productNo to Inventory #{$item->id}");
+                    
+                    // Update the product metadata file on disk to mark it as Completed
+                    try {
+                        $basePath = public_path('ebay-product');
+                        \Log::info("Base path: $basePath");
+                        
+                        if (!is_dir($basePath)) {
+                            \Log::warning("Base path does not exist: $basePath");
+                        } else {
+                            $productFolders = glob($basePath . '/*', GLOB_ONLYDIR);
+                            \Log::info("Found " . count($productFolders) . " product folders");
+                            
+                            $found = false;
+                            foreach ($productFolders as $folderPath) {
+                                $metadataPath = $folderPath . '/metadata.json';
+                                if (is_file($metadataPath)) {
+                                    $metadata = json_decode(file_get_contents($metadataPath), true);
+                                    $currentProductNo = $metadata['product_no'] ?? null;
+                                    
+                                    if ($currentProductNo === $productNo || (string)$currentProductNo === (string)$productNo) {
+                                        \Log::info("Found matching product! Folder: " . basename($folderPath) . ", Product #: $currentProductNo");
+                                        $metadata['status'] = 'Completed';
+                                        $metadata['inventory_id'] = $item->id;
+                                        file_put_contents($metadataPath, json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+                                        
+                                        // Verify it was written
+                                        $verify = json_decode(file_get_contents($metadataPath), true);
+                                        \Log::info("Metadata updated. New status: " . $verify['status'] . ", Inventory ID: " . $verify['inventory_id']);
+                                        
+                                        // Clear the EbayProductController cache so the UI updates immediately
+                                        \Illuminate\Support\Facades\Cache::forget('ebay_products_stats');
+                                        \Illuminate\Support\Facades\Cache::forget('ebay_products_disk_index');
+                                        \Log::info("Caches cleared");
+                                        
+                                        $found = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            
+                            if (!$found) {
+                                \Log::warning("Product #$productNo not found in any folder");
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        \Log::error("Failed to update product metadata for product_no {$productNo}: " . $e->getMessage());
+                    }
+                }
+            }
+
+            // If the lot_info was removed (item is being unlinked), revert status back
+            if ($oldLotInfo && strpos($oldLotInfo, 'Refurb/E-commerce Product #') !== false && !$newLotInfo) {
+                preg_match('/Refurb\/E-commerce Product #(.+)/', $oldLotInfo, $matches);
+                if (!empty($matches[1])) {
+                    $productNo = trim($matches[1]);
+                    
+                    \Log::info("Attempting to unlink product: Product #$productNo from Inventory #{$item->id}");
+                    
+                    // Revert the product metadata file on disk
+                    try {
+                        $basePath = public_path('ebay-product');
+                        $productFolders = glob($basePath . '/*', GLOB_ONLYDIR);
+                        
+                        $found = false;
+                        foreach ($productFolders as $folderPath) {
+                            $metadataPath = $folderPath . '/metadata.json';
+                            if (is_file($metadataPath)) {
+                                $metadata = json_decode(file_get_contents($metadataPath), true);
+                                $currentProductNo = $metadata['product_no'] ?? null;
+                                
+                                if ($currentProductNo === $productNo || (string)$currentProductNo === (string)$productNo) {
+                                    \Log::info("Found product to unlink. Folder: " . basename($folderPath));
+                                    $metadata['status'] = 'Received';
+                                    $metadata['inventory_id'] = null;
+                                    file_put_contents($metadataPath, json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+                                    
+                                    // Clear the EbayProductController cache so the UI updates immediately
+                                    \Illuminate\Support\Facades\Cache::forget('ebay_products_stats');
+                                    \Illuminate\Support\Facades\Cache::forget('ebay_products_disk_index');
+                                    \Log::info("Product unlinked and caches cleared");
+                                    
+                                    $found = true;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        if (!$found) {
+                            \Log::warning("Product #$productNo not found when unlinking");
+                        }
+                    } catch (\Throwable $e) {
+                        \Log::error("Failed to revert product metadata for product_no {$productNo}: " . $e->getMessage());
+                    }
+                }
+            }
 
             // If quantity or reuse quantity changed, directly synchronize to eBay
             if ($oldQuantity !== $newQuantity || $oldReuseQty !== $newReuseQty) {

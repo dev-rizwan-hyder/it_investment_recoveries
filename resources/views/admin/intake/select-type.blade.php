@@ -46,7 +46,7 @@
                         <div class="w-12 h-12 md:w-16 md:h-16 bg-[#f8fafc] rounded-2xl flex items-center justify-center mx-auto mb-4 md:mb-6">
                             <i class="fas fa-eraser text-[#ef4444] text-xl md:text-2xl"></i>
                         </div>
-                        <h4 class="text-[14px] md:text-[16px] font-bold text-[#1e293b] mb-1">Nist / Destruction Intake</h4>
+                        <h4 class="text-[14px] md:text-[16px] font-bold text-[#1e293b] mb-1">Nist / Data Intake</h4>
                         <p class="text-[11px] md:text-[12px] text-[#94a3b8] font-medium leading-relaxed">Items for data wiping &amp; shredding.</p>
                     </a>
 

@@ -1018,6 +1018,14 @@ class ItemIntakeController extends Controller
                     $itemData['estimated_item_count'] = $request->filled('estimated_item_count') ? (int) $request->input('estimated_item_count') : $enteredQuantity;
                     $itemData['gross_weight'] = $request->filled('gross_weight') ? (float) $request->input('gross_weight') : null;
                     $itemData['tare_weight'] = $request->filled('tare_weight') ? (float) $request->input('tare_weight') : null;
+                } elseif (in_array($request->intake_type, ['Data Destruction Intake', 'Data Destruction', 'IT Assets Intake', 'IT Assets'], true) || $targetModel === DataDestructionItem::class || $targetModel === ItAssetsItem::class) {
+                    // Data Destruction and IT Assets items - save the serial numbers
+                    $itemData['previous_asset_tag'] = mb_substr((string) ($request->input('previous_asset_tag') ?? ''), 0, 255) ?: null;
+                    $itemData['manufacture_serial'] = mb_substr((string) ($request->input('manufacture_serial') ?? ''), 0, 255) ?: null;
+                    $itemData['itir_serial'] = mb_substr((string) ($request->input('itir_serial') ?? $request->input('serial_number') ?? ''), 0, 255) ?: null;
+                    if ($savedAsDraft) {
+                        $itemData['status'] = 'Draft';
+                    }
                 } elseif ($savedAsDraft) {
                     $itemData['status'] = 'Draft';
                 }

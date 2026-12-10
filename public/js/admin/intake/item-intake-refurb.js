@@ -43,7 +43,7 @@
         if (brandWrapper) brandWrapper.classList.add("hidden");
         if (modelWrapper) modelWrapper.classList.add("hidden");
         if (intakeEmployeeWrapper) intakeEmployeeWrapper.classList.remove("hidden");
-        if (itemNameLabel) itemNameLabel.textContent = "Description *";
+        if (itemNameLabel) itemNameLabel.textContent = "Item Name/ Description *";
         if (cameraBtnWrapper) cameraBtnWrapper.classList.remove("hidden");
     };
 

@@ -24,7 +24,7 @@
                 ['icon' => 'fa-microchip', 'label' => 'Processing Intake', 'route' => 'admin.processing-intake.index'],
                 ['icon' => 'fa-boxes', 'label' => 'Items / Lot/ Repair Intake', 'route' => 'admin.items-lot.intake'],
                 ['icon' => 'fa-box-open', 'label' => 'Refurb / E-commerce Intake', 'route' => 'admin.ebay-products.index'],
-                ['icon' => 'fa-eraser', 'label' => 'Nist / Destruction Intake', 'route' => 'admin.data-destruction-entries.index'],
+                ['icon' => 'fa-eraser', 'label' => 'Nist / Data Intake', 'route' => 'admin.data-destruction-entries.index'],
                 ['icon' => 'fa-desktop', 'label' => 'IT Assets Intake', 'route' => 'admin.it-assets-entries.index'],
                 ['icon' => 'fa-wrench', 'label' => 'Repair Intake', 'route' => 'admin.repair-intake.index'],
                 ['icon' => 'fa-dumpster', 'label' => 'Universal Waste Intake', 'route' => 'admin.universal-waste-entries.index'],

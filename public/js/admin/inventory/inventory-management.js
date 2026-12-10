@@ -542,6 +542,11 @@ class InventoryManager {
                     ${detail("Put Away", item.put_away_location || "-")}
                     ${detail("Net Qty", netQuantity)}
                     ${detail("Weight", item.weight != null ? item.weight : "-")}
+                    ${detail("eBay Link", item.ebay_link ? `<a href="${this.escapeHtml(item.ebay_link)}" target="_blank" class="text-blue-600 hover:underline truncate">${new URL(item.ebay_link).hostname}</a>` : "-")}
+                    ${detail("Website Link", item.website_link ? `<a href="${this.escapeHtml(item.website_link)}" target="_blank" class="text-blue-600 hover:underline truncate">${new URL(item.website_link).hostname}</a>` : "-")}
+                    ${detail("Social Media 1", item.social_media_1 ? `<a href="${this.escapeHtml(item.social_media_1)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
+                    ${detail("Social Media 2", item.social_media_2 ? `<a href="${this.escapeHtml(item.social_media_2)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
+                    ${detail("Social Media 3", item.social_media_3 ? `<a href="${this.escapeHtml(item.social_media_3)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
                 </div>
 
                 <div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
@@ -1909,6 +1914,18 @@ class InventoryManager {
         $("#detail-put-away-location").text(item.put_away_location || "-");
         $("#detail-serial-number").text(item.serial_number || "-");
 
+        // E-commerce Links
+        const ebayLinkHtml = item.ebay_link ? `<a href="${this.escapeHtml(item.ebay_link)}" target="_blank" class="text-blue-600 hover:underline">${this.escapeHtml(item.ebay_link)}</a>` : "-";
+        const websiteLinkHtml = item.website_link ? `<a href="${this.escapeHtml(item.website_link)}" target="_blank" class="text-blue-600 hover:underline">${this.escapeHtml(item.website_link)}</a>` : "-";
+        const socialMedia1Html = item.social_media_1 ? `<a href="${this.escapeHtml(item.social_media_1)}" target="_blank" class="text-blue-600 hover:underline">${this.escapeHtml(item.social_media_1)}</a>` : "-";
+        const socialMedia2Html = item.social_media_2 ? `<a href="${this.escapeHtml(item.social_media_2)}" target="_blank" class="text-blue-600 hover:underline">${this.escapeHtml(item.social_media_2)}</a>` : "-";
+        const socialMedia3Html = item.social_media_3 ? `<a href="${this.escapeHtml(item.social_media_3)}" target="_blank" class="text-blue-600 hover:underline">${this.escapeHtml(item.social_media_3)}</a>` : "-";
+        $("#detail-ebay-link").html(ebayLinkHtml);
+        $("#detail-website-link").html(websiteLinkHtml);
+        $("#detail-social-media-1").html(socialMedia1Html);
+        $("#detail-social-media-2").html(socialMedia2Html);
+        $("#detail-social-media-3").html(socialMedia3Html);
+
         // Column 2: Category, Stock & Parcel Dimensions
         $("#detail-category").text(item.category || "-");
         $("#detail-sub-category").text(item.sub_category || "-");
@@ -2113,6 +2130,13 @@ class InventoryManager {
         if (product.serial_number) $("#edit-serial-number").val(product.serial_number);
         if (product.location) $("#edit-put-away-location").val(product.location);
 
+        // E-commerce Links from the linked refurb/e-commerce item
+        if (product.ebay_link) $("#edit-ebay-link").val(product.ebay_link);
+        if (product.website_link) $("#edit-website-link").val(product.website_link);
+        if (product.social_media_1) $("#edit-social-media-1").val(product.social_media_1);
+        if (product.social_media_2) $("#edit-social-media-2").val(product.social_media_2);
+        if (product.social_media_3) $("#edit-social-media-3").val(product.social_media_3);
+
         // Parcel dimensions from the linked refurb/e-commerce item
         $("#edit-parcel-length").val(product.parcel_length || "");
         $("#edit-parcel-width").val(product.parcel_width || "");
@@ -2136,6 +2160,11 @@ class InventoryManager {
         $("#edit-name").val(item.name || "");
         $("#edit-name-label").text(item.name || "");
         $("#edit-serial-number").val(item.serial_number || "");
+        $("#edit-ebay-link").val(item.ebay_link || "");
+        $("#edit-website-link").val(item.website_link || "");
+        $("#edit-social-media-1").val(item.social_media_1 || "");
+        $("#edit-social-media-2").val(item.social_media_2 || "");
+        $("#edit-social-media-3").val(item.social_media_3 || "");
         this.selectedItem.reuse_quantity = parseInt(item.reuse_quantity, 10) || 0;
         $("#edit-customer-phone").val(item.customer_phone || "");
         $("#edit-customer-email").val(item.customer_email || "");
@@ -2344,6 +2373,11 @@ class InventoryManager {
         const formData = new FormData();
         formData.append("name", $("#edit-name").val());
         formData.append("serial_number", $("#edit-serial-number").val());
+        formData.append("ebay_link", $("#edit-ebay-link").val());
+        formData.append("website_link", $("#edit-website-link").val());
+        formData.append("social_media_1", $("#edit-social-media-1").val());
+        formData.append("social_media_2", $("#edit-social-media-2").val());
+        formData.append("social_media_3", $("#edit-social-media-3").val());
         formData.append("brand_category", $("#edit-brand-category").val());
         formData.append("customer_phone", $("#edit-customer-phone").val());
         formData.append("customer_email", $("#edit-customer-email").val());

@@ -59,7 +59,7 @@
                         <div class="w-12 h-12 md:w-16 md:h-16 bg-[#f8fafc] rounded-2xl flex items-center justify-center mx-auto mb-4 md:mb-6">
                             <i class="fas fa-eraser text-[#ef4444] text-xl md:text-2xl"></i>
                         </div>
-                        <h4 class="text-[14px] md:text-[16px] font-bold text-[#1e293b] mb-1">Nist / Destruction Intake</h4>
+                        <h4 class="text-[14px] md:text-[16px] font-bold text-[#1e293b] mb-1">Nist / Data Intake</h4>
                         <p class="text-[11px] md:text-[12px] text-[#94a3b8] font-medium leading-relaxed">Items for data wiping & shredding.</p>
                     </div>
 
@@ -322,7 +322,7 @@
             <div id="data-destruction-items-section" class="hidden space-y-6 mb-6">
                 <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                     <h4 class="text-[15px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                        <i id="dd-items-header-icon" class="fas fa-list text-red-500"></i> <span id="dd-items-header-text">Nist / Destruction Items</span>
+                        <i id="dd-items-header-icon" class="fas fa-list text-red-500"></i> <span id="dd-items-header-text">Nist / Data Items</span>
                     </h4>
                     <span class="bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-black" id="dd-items-count-badge">1 Item</span>
                 </div>
@@ -396,7 +396,7 @@
 
                     {{-- 3. Description * --}}
                     <div id="item-name-wrapper" class="space-y-1 md:space-y-2 col-span-1 md:col-span-1 lg:col-span-2">
-                        <label id="item-name-label" class="text-[12px] md:text-[13px] font-bold text-[#475569]">Description *</label>
+                        <label id="item-name-label" class="text-[12px] md:text-[13px] font-bold text-[#475569]">Item Name/ Description *</label>
                         <input type="text" name="item_name" class="form-input w-full p-3 border border-[#e2e8f0] rounded-xl text-[14px] outline-none focus:border-[#2563eb] focus:bg-white bg-slate-50 transition-all" placeholder="Product description / title">
                     </div>
 

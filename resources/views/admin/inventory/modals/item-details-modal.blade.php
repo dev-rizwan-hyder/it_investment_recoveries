@@ -98,6 +98,31 @@
                         <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Serial Number</label>
                         <div id="detail-serial-number" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 min-h-[30px] flex items-center break-words">-</div>
                     </div>
+
+                    <!-- E-commerce Links Section -->
+                    <div class="mt-3 pt-3 border-t border-slate-200/50 space-y-2.5">
+                        <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">E-commerce Links</p>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">eBay Link</label>
+                            <div id="detail-ebay-link" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-600 min-h-[30px] flex items-center break-all">-</div>
+                        </div>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Website Link</label>
+                            <div id="detail-website-link" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-600 min-h-[30px] flex items-center break-all">-</div>
+                        </div>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Social Media 1</label>
+                            <div id="detail-social-media-1" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-600 min-h-[30px] flex items-center break-all">-</div>
+                        </div>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Social Media 2</label>
+                            <div id="detail-social-media-2" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-600 min-h-[30px] flex items-center break-all">-</div>
+                        </div>
+                        <div class="space-y-0.5">
+                            <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Social Media 3</label>
+                            <div id="detail-social-media-3" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-600 min-h-[30px] flex items-center break-all">-</div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- COLUMN 2: Category, Stock & Parcel Dimensions (4 Cols) -->

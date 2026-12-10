@@ -24,7 +24,7 @@ class DataDestructionEntriesController extends Controller
         if ($employees->isEmpty()) {
             $employees = \App\Models\User::orderBy('name')->get();
         }
-        return view('admin.intake.data-destruction-entries', compact('pallets_list', 'employees'));
+        return view('admin.intake.data-destruction.index', compact('pallets_list', 'employees'));
     }
 
     /**
@@ -147,6 +147,77 @@ class DataDestructionEntriesController extends Controller
     }
 
     /**
+     * Display single item in view page
+     */
+    public function show($id)
+    {
+        try {
+            $item = DataDestructionItem::findOrFail($id);
+            
+            // Populate employee fields from pallet if empty
+            if (!empty($item->pallet_number)) {
+                $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
+                if ($pallet) {
+                    if (empty($item->receiving_employee) && !empty($pallet->receiving_employee)) {
+                        $item->receiving_employee = $pallet->receiving_employee;
+                    }
+                    if (empty($item->processing_employee) && !empty($pallet->processing_employee)) {
+                        $item->processing_employee = $pallet->processing_employee;
+                    }
+                    $palletIntakeEmp = $pallet->intake_employee ?? $pallet->data_destruction_employee ?? null;
+                    if (empty($item->data_destruction_employee) && empty($item->intake_employee) && !empty($palletIntakeEmp)) {
+                        $item->data_destruction_employee = $palletIntakeEmp;
+                        $item->intake_employee = $palletIntakeEmp;
+                    }
+                }
+            }
+
+            return view('admin.intake.data-destruction.show', compact('item'));
+        } catch (\Exception $e) {
+            return redirect()->route('admin.data-destruction-entries.index')->with('error', 'Item not found');
+        }
+    }
+
+    /**
+     * Display edit form page
+     */
+    public function editPage($id)
+    {
+        try {
+            $item = DataDestructionItem::findOrFail($id);
+            $categories = \App\Store\Models\Category::whereNull('parent_id')->orderBy('name')->get();
+            $subCategories = \App\Store\Models\Category::whereNotNull('parent_id')->orderBy('name')->get();
+            $pallets = Pallet::orderBy('barcode_number', 'asc')->get();
+            $employees = \App\Models\Employee::where('is_resigned', 0)->orderBy('name')->get();
+            if ($employees->isEmpty()) {
+                $employees = \App\Models\User::orderBy('name')->get();
+            }
+
+            // Populate employee fields from pallet if empty
+            if (!empty($item->pallet_number)) {
+                $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
+                if ($pallet) {
+                    if (empty($item->receiving_employee) && !empty($pallet->receiving_employee)) {
+                        $item->receiving_employee = $pallet->receiving_employee;
+                    }
+                    if (empty($item->processing_employee) && !empty($pallet->processing_employee)) {
+                        $item->processing_employee = $pallet->processing_employee;
+                    }
+                    $palletIntakeEmp = $pallet->intake_employee ?? $pallet->data_destruction_employee ?? null;
+                    if (empty($item->data_destruction_employee) && empty($item->intake_employee) && !empty($palletIntakeEmp)) {
+                        $item->data_destruction_employee = $palletIntakeEmp;
+                        $item->intake_employee = $palletIntakeEmp;
+                    }
+                }
+            }
+
+            return view('admin.intake.data-destruction.edit', compact('item', 'categories', 'subCategories', 'pallets', 'employees'));
+        } catch (\Exception $e) {
+            return redirect()->route('admin.data-destruction-entries.index')->with('error', 'Item not found');
+        }
+    }
+
+    /**
      * Show item details modal
      */
     public function showItemDetails($itemId)
@@ -220,142 +291,112 @@ class DataDestructionEntriesController extends Controller
             $previousPalletNumber = $item->pallet_number;
 
             $validated = $request->validate([
-                'name' => 'required|string',
+                'items' => 'nullable|array',
+                'items.*.name' => 'nullable|string',
+                'items.*.brand' => 'nullable|string',
+                'items.*.model' => 'nullable|string',
+                'items.*.serial_number' => 'nullable|string',
+                'items.*.previous_asset_tag' => 'nullable|string',
+                'items.*.manufacture_serial' => 'nullable|string',
+                'name' => 'nullable|string',
                 'brand' => 'nullable|string',
                 'model' => 'nullable|string',
                 'serial_number' => 'nullable|string',
-                'category' => 'required|string',
-                'sub_category' => 'nullable|string|max:255',
-                'sub_sub_category' => 'nullable|string|max:255',
+                'previous_asset_tag' => 'nullable|string',
+                'manufacture_serial' => 'nullable|string',
                 'category_id' => 'nullable|integer',
                 'sub_category_id' => 'nullable|integer',
                 'sub_sub_category_id' => 'nullable|integer',
                 'condition' => 'nullable|string',
-                'estimated_value' => 'required|numeric|min:0',
+                'total_value' => 'nullable|numeric|min:0',
                 'weight' => 'nullable|numeric|min:0',
-                'reuse_weight' => 'nullable|numeric|min:0',
                 'scrap_weight' => 'nullable|numeric|min:0',
-                'quantity' => 'required|integer|min:0',
-                'reuse_quantity' => 'nullable|integer|min:0',
+                'reuse_weight' => 'nullable|numeric|min:0',
+                'quantity' => 'nullable|integer|min:0',
                 'scrap_quantity' => 'nullable|integer|min:0',
-                'pallet_number' => 'nullable|string',
+                'reuse_quantity' => 'nullable|integer|min:0',
                 'item_placement' => 'nullable|string',
+                'pallet_number' => 'nullable|string',
                 'receiving_employee' => 'nullable|string|max:255',
-                'processing_employee' => 'nullable|string|max:255',
-                'data_destruction_employee' => 'nullable|string|max:255',
                 'intake_employee' => 'nullable|string|max:255',
+                'universal_waste_employee' => 'nullable|string|max:255',
+                'nist_data_processing_employee' => 'nullable|string|max:255',
                 'notes' => 'nullable|string',
             ]);
 
-            $normalized = ItemReuseAdjustmentService::normalize([
-                'quantity' => $validated['quantity'],
-                'reuse_quantity' => $validated['reuse_quantity'] ?? 0,
-                'scrap_quantity' => $validated['scrap_quantity'] ?? 0,
-                'transferred_quantity' => $item->transferred_quantity ?? 0,
-                'weight' => $validated['weight'] ?? 0,
-                'reuse_weight' => $validated['reuse_weight'] ?? 0,
-                'scrap_weight' => $validated['scrap_weight'] ?? 0,
-            ]);
+            // Convert array-based items back to comma-separated strings
+            // Handle both array-based items (from edit page form) and top-level fields (from modal)
+            if (!empty($validated['items'])) {
+                $names = collect($validated['items'])->pluck('name')->filter()->map('trim')->toArray();
+                $brands = collect($validated['items'])->pluck('brand')->filter()->map('trim')->toArray();
+                $models = collect($validated['items'])->pluck('model')->filter()->map('trim')->toArray();
+                $serials = collect($validated['items'])->pluck('serial_number')->filter()->map('trim')->toArray();
+                $prevAssetTags = collect($validated['items'])->pluck('previous_asset_tag')->filter()->map('trim')->toArray();
+                $mfgSerials = collect($validated['items'])->pluck('manufacture_serial')->filter()->map('trim')->toArray();
+            } else {
+                // Modal form submission - top-level fields (already comma-separated)
+                $names = [$validated['name'] ?? ''];
+                $brands = [$validated['brand'] ?? ''];
+                $models = [$validated['model'] ?? ''];
+                $serials = [$validated['serial_number'] ?? ''];
+                $prevAssetTags = [$validated['previous_asset_tag'] ?? ''];
+                $mfgSerials = [$validated['manufacture_serial'] ?? ''];
+            }
+
             $sanitizedPalletNumber = trim((string) ($validated['pallet_number'] ?? ''));
             if (in_array(strtolower($sanitizedPalletNumber), ['', 'undefined', 'null'], true)) {
                 $sanitizedPalletNumber = $item->pallet_number;
             }
 
-            // Handle file uploads during update (saving directly to DB as base64 data URIs)
-            $newPhotos = [];
-            if ($request->hasFile('photos')) {
-                foreach ($request->file('photos') as $photo) {
-                    if ($photo->isValid()) {
-                        $mimeType = $photo->getMimeType() ?: $photo->getClientMimeType();
-                        $base64Data = base64_encode(file_get_contents($photo->getRealPath()));
-                        $dataUri = 'data:' . $mimeType . ';base64,' . $base64Data;
-                        $newPhotos[] = $dataUri;
-                    }
-                }
-            }
-            $existingPhotos = $item->photos_paths ?? [];
-            if (!is_array($existingPhotos)) {
-                $existingPhotos = [];
-            }
-            $updatedPhotos = array_merge($existingPhotos, $newPhotos);
-
-            // Determine status based on net quantity
-            $newStatus = $item->status;
-            
-            // Calculate net quantity: quantity - reuse - scrap - transferred
-            $netQuantity = (int)$normalized['quantity'] - ((int)($normalized['reuse_quantity'] ?? 0) + (int)($normalized['scrap_quantity'] ?? 0) + (int)($normalized['transferred_quantity'] ?? 0));
-            
-            // Debug logging
-            \Log::info('DataDestruction Update:', [
-                'item_id' => $itemId,
-                'quantity' => $normalized['quantity'],
-                'reuse_quantity' => $normalized['reuse_quantity'],
-                'scrap_quantity' => $normalized['scrap_quantity'],
-                'transferred_quantity' => $normalized['transferred_quantity'],
-                'net_quantity' => $netQuantity,
-                'current_status' => $item->status,
-            ]);
-            
-            // Check if net quantity is 0 or less
-            if ($netQuantity <= 0) {
-                $newStatus = 'Completed';
-                \Log::info('Status changed to Completed because net quantity is <= 0');
-            } else {
-                \Log::info('Status NOT changed. Net quantity is: ' . $netQuantity);
-            }
-
-            $destEmpVal = $validated['data_destruction_employee'] ?? $request->data_destruction_employee ?? $validated['intake_employee'] ?? $request->intake_employee;
-
             $item->update([
-                'name' => $validated['name'],
-                'brand' => $validated['brand'] ?? '',
-                'model' => $validated['model'] ?? '',
-                'serial_number' => $validated['serial_number'] ?? '',
-                'category' => $validated['category'],
-                'sub_category' => $validated['sub_category'] ?? '',
-                'sub_sub_category' => $validated['sub_sub_category'] ?? '',
+                'name' => implode(', ', $names),
+                'brand' => implode(', ', $brands),
+                'model' => implode(', ', $models),
+                'serial_number' => implode(', ', $serials),
+                'previous_asset_tag' => implode(', ', $prevAssetTags),
+                'manufacture_serial' => implode(', ', $mfgSerials),
                 'category_id' => $validated['category_id'] ?? null,
                 'sub_category_id' => $validated['sub_category_id'] ?? null,
                 'sub_sub_category_id' => $validated['sub_sub_category_id'] ?? null,
                 'condition' => $validated['condition'] ?? $item->condition,
-                'estimated_value' => $validated['estimated_value'],
-                'weight' => $normalized['weight'],
-                'reuse_weight' => $normalized['reuse_weight'],
-                'scrap_weight' => $normalized['scrap_weight'] ?? 0,
-                'quantity' => $normalized['quantity'],
-                'reuse_quantity' => $normalized['reuse_quantity'],
-                'scrap_quantity' => $normalized['scrap_quantity'] ?? 0,
-                'transferred_quantity' => $normalized['transferred_quantity'],
-                'pallet_number' => $sanitizedPalletNumber,
+                'estimated_value' => $validated['total_value'] ?? 0,
+                'weight' => $validated['weight'] ?? 0,
+                'scrap_weight' => $validated['scrap_weight'] ?? 0,
+                'reuse_weight' => $validated['reuse_weight'] ?? 0,
+                'quantity' => $validated['quantity'] ?? $item->quantity,
+                'scrap_quantity' => $validated['scrap_quantity'] ?? 0,
+                'reuse_quantity' => $validated['reuse_quantity'] ?? 0,
                 'item_placement' => $validated['item_placement'] ?? '',
-                'receiving_employee' => $validated['receiving_employee'] ?? $request->receiving_employee,
-                'processing_employee' => $validated['processing_employee'] ?? $request->processing_employee,
-                'data_destruction_employee' => $destEmpVal,
-                'intake_employee' => $destEmpVal,
-                'status' => $newStatus,
+                'pallet_number' => $sanitizedPalletNumber,
+                'receiving_employee' => $validated['receiving_employee'] ?? $item->receiving_employee,
+                'intake_employee' => $validated['intake_employee'] ?? $item->intake_employee,
+                'universal_waste_employee' => $validated['universal_waste_employee'] ?? $item->universal_waste_employee,
+                'nist_data_processing_employee' => $validated['nist_data_processing_employee'] ?? $item->nist_data_processing_employee,
                 'notes' => $validated['notes'] ?? '',
-                'photos_paths' => $updatedPhotos,
             ]);
             
-            // Force refresh and verify the update
             $item->refresh();
-            \Log::info('DataDestruction After Update:', [
-                'item_id' => $item->id,
-                'status_in_db' => $item->status,
-                'quantity_in_db' => $item->quantity,
-                'expected_status' => $newStatus,
-            ]);
 
             app(PalletCompletionService::class)->syncForPallet($previousPalletNumber);
             app(PalletCompletionService::class)->syncForPallet($sanitizedPalletNumber);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Data Destruction item updated successfully!',
-                'item' => $item->fresh()
-            ]);
+            // Check if it's an AJAX request
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Data Destruction item updated successfully!',
+                    'redirect' => route('admin.data-destruction-entries.show', ['id' => $item->id])
+                ]);
+            }
+
+            // For regular form submission, redirect to view page
+            return redirect()->route('admin.data-destruction-entries.show', ['id' => $item->id])
+                ->with('success', 'Data Destruction item updated successfully!');
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            }
+            return back()->with('error', $e->getMessage());
         }
     }
 

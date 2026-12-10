@@ -556,7 +556,7 @@ class ItemIntakeManager {
         this.currentStep = 2;
         
         const typeDisplay = document.getElementById("active-type-display");
-        if (typeDisplay) typeDisplay.textContent = (this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product" || this.intakeType === "Refurbished Intake" || this.intakeType === "Refurbished/ECommerce intake" || this.intakeType === "Refurb/E-commerce Intake") ? "Refurb/E-commerce Intake" : (this.intakeType === "Data Destruction Intake" ? "Nist / Destruction Intake" : this.intakeType);
+        if (typeDisplay) typeDisplay.textContent = (this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product" || this.intakeType === "Refurbished Intake" || this.intakeType === "Refurbished/ECommerce intake" || this.intakeType === "Refurb/E-commerce Intake") ? "Refurb/E-commerce Intake" : (this.intakeType === "Data Destruction Intake" ? "Nist / Data Intake" : this.intakeType);
 
         const standardFlow = document.getElementById("standard-intake-flow");
         const repairFlow = document.getElementById("repair-intake-flow");
@@ -1374,6 +1374,8 @@ class ItemIntakeManager {
             const combinedModels = this.ddItems.map(i => (i.model || '').trim()).join(', ');
             const combinedDescriptions = this.ddItems.map(i => (i.description || '').trim()).join(', ');
             const combinedSerials = this.ddItems.map(i => (i.serial || '').trim()).join(', ');
+            const combinedPreviousAssetTags = this.ddItems.map(i => (i.previousAssetTag || '').trim()).join(', ');
+            const combinedMfgSerials = this.ddItems.map(i => (i.manufactureSerial || '').trim()).join(', ');
 
             formData.append("item_name", combinedNames);
             formData.append("brand", combinedBrands);
@@ -1382,6 +1384,8 @@ class ItemIntakeManager {
                 formData.append("description", combinedDescriptions);
             }
             formData.append("serial_number", combinedSerials);
+            formData.append("previous_asset_tag", combinedPreviousAssetTags);
+            formData.append("manufacture_serial", combinedMfgSerials);
         } else {
             formData.append("item_name", formInputs.item_name);
             formData.append("brand", formInputs.brand || "N/A");
