@@ -346,7 +346,6 @@
 
     {{-- MODALS --}}
     @include('admin.intake.modals.partials.gallery-modal')
-    @include('admin.inventory.modals.item-details-modal')
 
     {{-- Sync Success Modal --}}
     <div id="syncSuccessModal" class="hidden fixed inset-0 z-[150] flex items-center justify-center p-4">

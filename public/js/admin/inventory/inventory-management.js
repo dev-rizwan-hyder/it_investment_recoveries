@@ -1634,20 +1634,7 @@ class InventoryManager {
     }
 
     showItemDetails(itemId) {
-        $.ajax({
-            url: `${baseUrl}/${itemId}`,
-            type: "GET",
-            headers: { "X-CSRF-TOKEN": csrfToken },
-            success: (response) => {
-                if (response.success) {
-                    this.selectedItem = response.item;
-                    if (response.client_name) response.item.client_name = response.client_name;
-                    const createUrl = response.create_invoice_url || `/admin/sales/invoices/create?inventory_id=${itemId}`;
-                    this.populateDetailsModal(response.item, response.invoice, createUrl);
-                    $("#itemDetailsModal").removeClass("hidden");
-                }
-            },
-        });
+        window.location.href = `${baseUrl}/${itemId}`;
     }
 
     async syncIndividualItem(itemId) {

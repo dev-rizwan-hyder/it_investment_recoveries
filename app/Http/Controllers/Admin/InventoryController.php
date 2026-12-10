@@ -175,7 +175,7 @@ class InventoryController extends Controller
     /**
      * Show item details (AJAX)
      */
-    public function show($id)
+    public function show(Request $request, $id)
     {
         try {
             $item = Inventory::with('shippingRates')->findOrFail($id);
@@ -232,6 +232,19 @@ class InventoryController extends Controller
                 ?: $clientPallet?->client?->company
                 ?: '';
 
+            if (!$request->expectsJson() && !$request->ajax()) {
+                $shippingRate = $item->shippingRates->sortByDesc('id')->first();
+
+                return view('admin.inventory.show', compact(
+                    'item',
+                    'clientName',
+                    'invoiceData',
+                    'createInvoiceUrl',
+                    'storeProductUrl',
+                    'shippingRate'
+                ));
+            }
+
             return response()->json([
                 'success' => true,
                 'item' => $item,
@@ -242,6 +255,9 @@ class InventoryController extends Controller
                 'store_product_url' => $storeProductUrl,
             ]);
         } catch (\Exception $e) {
+            if (!$request->expectsJson() && !$request->ajax()) {
+                return redirect()->route('admin.inventory.index')->with('error', $e->getMessage());
+            }
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
