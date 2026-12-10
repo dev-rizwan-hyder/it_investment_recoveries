@@ -623,8 +623,10 @@ Route::middleware('auth')->group(function () {
 
         // Sales & Finance
         Route::get('/clients', [ClientController::class, 'index'])->name('clients');
+        Route::get('/clients/create', [ClientController::class, 'create'])->name('clients.create');
         Route::post('/clients', [ClientController::class, 'store'])->name('clients.store');
         Route::delete('/clients/bulk-delete', [ClientController::class, 'bulkDelete'])->name('clients.bulk-delete');
+        Route::get('/clients/{client}/edit', [ClientController::class, 'edit'])->name('clients.edit');
         Route::get('/clients/{client}', [ClientController::class, 'show'])->name('clients.show');
         Route::put('/clients/{client}', [ClientController::class, 'update'])->name('clients.update');
         Route::delete('/clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');

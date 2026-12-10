@@ -104,9 +104,9 @@
             >
                 <i class="fas fa-trash-alt"></i> Delete Selected (<span x-text="selectedClients.length"></span>)
             </button>
-            <button @click="openCreate()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-bold shadow-sm transition-all">
-                + Add Client
-            </button>
+            <a href="{{ route('admin.clients.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-bold shadow-sm transition-all inline-flex items-center gap-1.5">
+                <i class="fas fa-plus text-xs"></i> Add Client
+            </a>
         </div>
     </div>
 
@@ -160,8 +160,8 @@
                     <td class="px-6 py-4 text-sm text-slate-600">{{ $client->company ?? '-' }}</td>
                     <td class="px-6 py-4 text-xs text-slate-500">{{ $client->email }}<br>{{ $client->phone }}</td>
                     <td class="px-6 py-4 text-right flex justify-end gap-3">
-                        <button @click="openView({{ $client->id }})" title="View" class="text-slate-400 hover:text-blue-500"><i class="far fa-eye"></i></button>
-                        <button @click="openEdit({{ $client->toJson() }})" title="Edit" class="text-slate-400 hover:text-indigo-600"><i class="far fa-edit"></i></button>
+                        <a href="{{ route('admin.clients.show', $client->id) }}" title="View" class="text-slate-400 hover:text-blue-500"><i class="far fa-eye"></i></a>
+                        <a href="{{ route('admin.clients.edit', $client->id) }}" title="Edit" class="text-slate-400 hover:text-indigo-600"><i class="far fa-edit"></i></a>
                         <form action="{{ route('admin.clients.destroy', $client->id) }}" method="POST" onsubmit="return confirm('Move client to trash?')">
                             @csrf @method('DELETE')
                             <button type="submit" title="Delete to Trash" class="text-slate-400 hover:text-red-500"><i class="far fa-trash-alt"></i></button>
