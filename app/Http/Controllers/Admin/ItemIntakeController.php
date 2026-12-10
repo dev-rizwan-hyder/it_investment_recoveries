@@ -374,6 +374,8 @@ class ItemIntakeController extends Controller
             'repair_items.*.brand' => 'nullable|string|max:255',
             'repair_items.*.model' => 'nullable|string|max:255',
             'repair_items.*.serial' => 'nullable|string|max:255',
+            'repair_items.*.previous_asset_tag' => 'nullable|string|max:255',
+            'repair_items.*.manufacture_serial' => 'nullable|string|max:255',
             'photos.*' => 'nullable|file|max:20480',
         ];
 
@@ -461,6 +463,8 @@ class ItemIntakeController extends Controller
                 $brand = trim($item['brand'] ?? '');
                 $model = trim($item['model'] ?? '');
                 $serial = trim($item['serial'] ?? '');
+                $previousAssetTag = trim($item['previous_asset_tag'] ?? '');
+                $manufactureSerial = trim($item['manufacture_serial'] ?? '');
                 $barcode = 'REP-' . mt_rand(1000000000, 9999999999);
                 $desc = trim($devName . ($brand ? ' - ' . $brand : '') . ($model ? ' ' . $model : ''));
 
@@ -469,6 +473,8 @@ class ItemIntakeController extends Controller
                     'brand' => $brand,
                     'model' => $model,
                     'serial' => $serial,
+                    'previousAssetTag' => $previousAssetTag,
+                    'manufactureSerial' => $manufactureSerial,
                     'barcode' => $barcode,
                 ];
 
@@ -482,8 +488,16 @@ class ItemIntakeController extends Controller
             $primaryBrand = implode(', ', array_unique($brands));
             $primarySerial = implode(', ', $serials);
             $primaryDescription = implode('; ', $descriptions);
+            // Truncate description to fit in VARCHAR(255) column
+            if (strlen($primaryDescription) > 255) {
+                $primaryDescription = substr($primaryDescription, 0, 252) . '...';
+            }
             $primaryBarcode = $structuredItems[0]['barcode'];
             $itemsCount = count($structuredItems);
+
+            // Extract first item's asset tag and serial for direct column storage
+            $firstPreviousAssetTag = $structuredItems[0]['previousAssetTag'] ?? null;
+            $firstManufactureSerial = $structuredItems[0]['manufactureSerial'] ?? null;
 
             $repair = RepairEntry::create([
                 'user_id' => $client->id,
@@ -494,6 +508,8 @@ class ItemIntakeController extends Controller
                 'brand_category' => $primaryBrand ?: null,
                 'item_description' => $primaryDescription ?: ($primaryDeviceType ?: 'Repair Item'),
                 'serial_number' => $primarySerial ?: null,
+                'previous_asset_tag_sn' => $firstPreviousAssetTag,
+                'manufacture_serial_number' => $firstManufactureSerial,
                 'technician' => $technician,
                 'status' => $status,
                 'repair_status' => $status,
@@ -1020,8 +1036,8 @@ class ItemIntakeController extends Controller
                     $itemData['tare_weight'] = $request->filled('tare_weight') ? (float) $request->input('tare_weight') : null;
                 } elseif (in_array($request->intake_type, ['Data Destruction Intake', 'Data Destruction', 'IT Assets Intake', 'IT Assets'], true) || $targetModel === DataDestructionItem::class || $targetModel === ItAssetsItem::class) {
                     // Data Destruction and IT Assets items - save the serial numbers
-                    $itemData['previous_asset_tag'] = mb_substr((string) ($request->input('previous_asset_tag') ?? ''), 0, 255) ?: null;
-                    $itemData['manufacture_serial'] = mb_substr((string) ($request->input('manufacture_serial') ?? ''), 0, 255) ?: null;
+                    $itemData['previous_asset_tag_sn'] = mb_substr((string) ($request->input('previous_asset_tag_sn') ?? $request->input('previous_asset_tag') ?? ''), 0, 255) ?: null;
+                    $itemData['manufacture_serial_number'] = mb_substr((string) ($request->input('manufacture_serial_number') ?? $request->input('manufacture_serial') ?? ''), 0, 255) ?: null;
                     $itemData['itir_serial'] = mb_substr((string) ($request->input('itir_serial') ?? $request->input('serial_number') ?? ''), 0, 255) ?: null;
                     if ($savedAsDraft) {
                         $itemData['status'] = 'Draft';

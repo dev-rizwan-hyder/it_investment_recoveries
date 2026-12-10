@@ -311,7 +311,7 @@
 
         if (receivingEmpInput) {
             receivingEmpInput.addEventListener("focus", openReceivingDropdown);
-            receivingEmpInput.addEventEventListener("click", openReceivingDropdown);
+            receivingEmpInput.addEventListener("click", openReceivingDropdown);
             receivingEmpInput.addEventListener("input", openReceivingDropdown);
             receivingEmpInput.addEventListener("blur", () => {
                 setTimeout(() => {
@@ -409,7 +409,7 @@
     };
 
     ItemIntakeManager.prototype.renderRepairItems = function () {
-        const container = document.getElementById("repair-items-list");
+        const container = document.getElementById("repair-items-container");
         if (!container) return;
 
         const badge = document.getElementById("repair-items-count-badge");
@@ -652,7 +652,7 @@
                 statusEl.textContent = "Scanned: " + code;
                 this.repairItems[itemIndex][field] = code.trim();
                 
-                const container = document.getElementById("repair-items-list");
+                const container = document.getElementById("repair-items-container");
                 if (container) {
                     const row = container.querySelector(`.repair-item-row[data-index="${itemIndex}"]`);
                     if (row) {

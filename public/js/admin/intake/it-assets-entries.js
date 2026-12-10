@@ -86,12 +86,12 @@ class ItAssetsEntries {
 
         $(document).on('click', '[data-action="showDetails"]', (e) => {
             const itemId = $(e.currentTarget).data('item-id');
-            this.showItemDetails(itemId);
+            window.location.href = `${baseUrl}/${itemId}`;
         });
 
         $(document).on('click', '[data-action="editItem"]', (e) => {
             const itemId = $(e.currentTarget).data('item-id');
-            this.editItem(itemId);
+            window.location.href = `${baseUrl}/${itemId}/edit-page`;
         });
 
         $(document).on('click', '[data-action="deleteItem"]', (e) => {
@@ -740,8 +740,8 @@ class ItAssetsEntries {
         const models = item.model ? item.model.split(',').map(s => s.trim()) : [];
         const descriptions = item.description ? item.description.split(',').map(s => s.trim()) : [];
         const serials = item.serial_number ? item.serial_number.split(',').map(s => s.trim()) : [];
-        const previousAssetTags = item.previous_asset_tag ? item.previous_asset_tag.split(',').map(s => s.trim()) : [];
-        const manufactureSerials = item.manufacture_serial ? item.manufacture_serial.split(',').map(s => s.trim()) : [];
+        const previousAssetTags = item.previous_asset_tag_sn ? item.previous_asset_tag_sn.split(',').map(s => s.trim()) : [];
+        const manufactureSerials = item.manufacture_serial_number ? item.manufacture_serial_number.split(',').map(s => s.trim()) : [];
         const maxLen = Math.max(names.length, brands.length, models.length, descriptions.length, serials.length, previousAssetTags.length, manufactureSerials.length, 1);
 
         const getItemVal = (arr, index, defaultVal = 'N/A') => {
@@ -815,8 +815,8 @@ class ItAssetsEntries {
         const models = item.model ? item.model.split(',').map(s => s.trim()) : [];
         const descriptions = item.description ? item.description.split(',').map(s => s.trim()) : [];
         const serials = item.serial_number ? item.serial_number.split(',').map(s => s.trim()) : [];
-        const previousAssetTags = item.previous_asset_tag ? item.previous_asset_tag.split(',').map(s => s.trim()) : [];
-        const manufactureSerials = item.manufacture_serial ? item.manufacture_serial.split(',').map(s => s.trim()) : [];
+        const previousAssetTags = item.previous_asset_tag_sn ? item.previous_asset_tag_sn.split(',').map(s => s.trim()) : [];
+        const manufactureSerials = item.manufacture_serial_number ? item.manufacture_serial_number.split(',').map(s => s.trim()) : [];
         const maxLen = Math.max(names.length, brands.length, models.length, serials.length, previousAssetTags.length, manufactureSerials.length, 1);
         
         const getItemVal = (arr, index, defaultVal = '') => {
@@ -838,6 +838,7 @@ class ItAssetsEntries {
                 manufactureSerial: manufactureSerials[i] || ''
             });
         }
+        console.log('Loaded editDdItems:', this.editDdItems);
         this.renderEditDdItems();
 
         $('#it-assets-edit-category').val(item.category || '');
@@ -997,13 +998,38 @@ class ItAssetsEntries {
 
         container.querySelectorAll(".p-4").forEach(row => {
             const idx = parseInt(row.dataset.index, 10);
-            row.querySelector(".edit-item-name")?.addEventListener("input", (e) => this.editDdItems[idx].name = e.target.value);
-            row.querySelector(".edit-item-brand")?.addEventListener("input", (e) => this.editDdItems[idx].brand = e.target.value);
-            row.querySelector(".edit-item-model")?.addEventListener("input", (e) => this.editDdItems[idx].model = e.target.value);
-            row.querySelector(".edit-item-description")?.addEventListener("input", (e) => this.editDdItems[idx].description = e.target.value);
-            row.querySelector(".edit-item-previous-asset-tag")?.addEventListener("input", (e) => this.editDdItems[idx].previousAssetTag = e.target.value);
-            row.querySelector(".edit-item-manufacture-serial")?.addEventListener("input", (e) => this.editDdItems[idx].manufactureSerial = e.target.value);
-            row.querySelector(".edit-item-serial")?.addEventListener("input", (e) => this.editDdItems[idx].serial = e.target.value);
+            
+            const nameInput = row.querySelector(".edit-item-name");
+            const brandInput = row.querySelector(".edit-item-brand");
+            const modelInput = row.querySelector(".edit-item-model");
+            const descriptionInput = row.querySelector(".edit-item-description");
+            const prevAssetInput = row.querySelector(".edit-item-previous-asset-tag");
+            const mfgSerialInput = row.querySelector(".edit-item-manufacture-serial");
+            const serialInput = row.querySelector(".edit-item-serial");
+            
+            nameInput?.addEventListener("input", (e) => {
+                this.editDdItems[idx].name = e.target.value;
+            });
+            brandInput?.addEventListener("input", (e) => {
+                this.editDdItems[idx].brand = e.target.value;
+            });
+            modelInput?.addEventListener("input", (e) => {
+                this.editDdItems[idx].model = e.target.value;
+            });
+            descriptionInput?.addEventListener("input", (e) => {
+                this.editDdItems[idx].description = e.target.value;
+            });
+            prevAssetInput?.addEventListener("input", (e) => {
+                console.log('Previous Asset Tag Updated:', e.target.value, 'for index:', idx);
+                this.editDdItems[idx].previousAssetTag = e.target.value;
+            });
+            mfgSerialInput?.addEventListener("input", (e) => {
+                console.log('Manufacture Serial Updated:', e.target.value, 'for index:', idx);
+                this.editDdItems[idx].manufactureSerial = e.target.value;
+            });
+            serialInput?.addEventListener("input", (e) => {
+                this.editDdItems[idx].serial = e.target.value;
+            });
         });
 
         // Gen button handlers
@@ -1050,16 +1076,58 @@ class ItAssetsEntries {
     }
 
     submitEditForm() {
+        console.log('=== FORM SUBMISSION DEBUG ===');
+        
         const formData = new FormData();
         const itemId = $('#it-assets-edit-item-id').val();
+        
+        // Read values directly from DOM instead of relying on editDdItems
+        const container = document.getElementById("it-assets-edit-items-list");
+        const rows = container.querySelectorAll(".p-4[data-index]");
+        
+        const previousAssetTags = [];
+        const manufactureSerials = [];
+        const names = [];
+        const brands = [];
+        const models = [];
+        const descriptions = [];
+        const serials = [];
+        
+        rows.forEach((row) => {
+            const prevAssetInput = row.querySelector(".edit-item-previous-asset-tag");
+            const mfgSerialInput = row.querySelector(".edit-item-manufacture-serial");
+            const nameInput = row.querySelector(".edit-item-name");
+            const brandInput = row.querySelector(".edit-item-brand");
+            const modelInput = row.querySelector(".edit-item-model");
+            const descInput = row.querySelector(".edit-item-description");
+            const serialInput = row.querySelector(".edit-item-serial");
+            
+            previousAssetTags.push(prevAssetInput?.value || '');
+            manufactureSerials.push(mfgSerialInput?.value || '');
+            names.push(nameInput?.value || '');
+            brands.push(brandInput?.value || '');
+            models.push(modelInput?.value || '');
+            descriptions.push(descInput?.value || '');
+            serials.push(serialInput?.value || '');
+        });
+        
+        console.log('Previous Asset Tags from DOM:', previousAssetTags);
+        console.log('Manufacture Serials from DOM:', manufactureSerials);
 
-        formData.append('name', this.editDdItems.map(i => (i.name || '').trim()).join(', '));
-        formData.append('brand', this.editDdItems.map(i => (i.brand || '').trim()).join(', '));
-        formData.append('model', this.editDdItems.map(i => (i.model || '').trim()).join(', '));
-        formData.append('description', this.editDdItems.map(i => (i.description || '').trim()).join(', '));
-        formData.append('serial_number', this.editDdItems.map(i => (i.serial || '').trim()).join(', '));
-        formData.append('previous_asset_tag', this.editDdItems.map(i => (i.previousAssetTag || '').trim()).join(', '));
-        formData.append('manufacture_serial', this.editDdItems.map(i => (i.manufactureSerial || '').trim()).join(', '));
+        formData.append('name', names.map(n => n.trim()).filter(Boolean).join(', '));
+        formData.append('brand', brands.map(b => b.trim()).filter(Boolean).join(', '));
+        formData.append('model', models.map(m => m.trim()).filter(Boolean).join(', '));
+        formData.append('description', descriptions.map(d => d.trim()).filter(Boolean).join(', '));
+        formData.append('serial_number', serials.map(s => s.trim()).filter(Boolean).join(', '));
+        
+        const previousAssetTagValue = previousAssetTags.map(p => p.trim()).filter(Boolean).join(', ');
+        const manufactureSerialsValue = manufactureSerials.map(m => m.trim()).filter(Boolean).join(', ');
+        
+        console.log('Previous Asset Tag Value to send:', previousAssetTagValue);
+        console.log('Manufacture Serial Value to send:', manufactureSerialsValue);
+        
+        formData.append('previous_asset_tag_sn', previousAssetTagValue);
+        formData.append('manufacture_serial_number', manufactureSerialsValue);
         formData.append('category', $('#it-assets-edit-category').val());
         formData.append('sub_category', $('#it-assets-edit-sub-category').val());
         formData.append('condition', $('#it-assets-edit-condition').val());
@@ -1095,6 +1163,10 @@ class ItAssetsEntries {
                     this.loadStats();
                     alert(response.message || 'IT Assets item updated!');
                 }
+            },
+            error: (err) => {
+                console.error('Error saving item:', err);
+                alert('Error saving item: ' + (err.responseJSON?.message || err.statusText));
             }
         });
     }
@@ -1317,8 +1389,8 @@ class ItAssetsEntries {
         const serialVal = item.serial_number ? item.serial_number.split(',')[0].trim() : '';
         const serialBarcode = serialVal || item.barcode || 'N/A';
         const barcodeImageSrc = `https://bwipjs-api.metafloor.com/?bcid=code128&text=${encodeURIComponent(serialBarcode)}&scale=2&height=12&includetext=false`;
-        const prevAssetTag = item.previous_asset_tag ? item.previous_asset_tag.split(',')[0].trim() : 'N/A';
-        const mfgSerial = item.manufacture_serial ? item.manufacture_serial.split(',')[0].trim() : 'N/A';
+        const prevAssetTag = item.previous_asset_tag_sn ? item.previous_asset_tag_sn.split(',')[0].trim() : 'N/A';
+        const mfgSerial = item.manufacture_serial_number ? item.manufacture_serial_number.split(',')[0].trim() : 'N/A';
         const html = `
             <section class="recycling-print-label">
                 <div class="label-head">

@@ -28,6 +28,77 @@ class ItAssetsEntriesController extends Controller
     }
 
     /**
+     * Display single item in view page
+     */
+    public function show($id)
+    {
+        try {
+            $item = ItAssetsItem::findOrFail($id);
+            
+            // Populate employee fields from pallet if empty
+            if (!empty($item->pallet_number)) {
+                $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
+                if ($pallet) {
+                    if (empty($item->receiving_employee) && !empty($pallet->receiving_employee)) {
+                        $item->receiving_employee = $pallet->receiving_employee;
+                    }
+                    if (empty($item->processing_employee) && !empty($pallet->processing_employee)) {
+                        $item->processing_employee = $pallet->processing_employee;
+                    }
+                    $palletIntakeEmp = $pallet->intake_employee ?? $pallet->it_assets_employee ?? null;
+                    if (empty($item->it_assets_employee) && empty($item->intake_employee) && !empty($palletIntakeEmp)) {
+                        $item->it_assets_employee = $palletIntakeEmp;
+                        $item->intake_employee = $palletIntakeEmp;
+                    }
+                }
+            }
+
+            return view('admin.intake.it-assets.show', compact('item'));
+        } catch (\Exception $e) {
+            return redirect()->route('admin.it-assets-entries.index')->with('error', 'Item not found');
+        }
+    }
+
+    /**
+     * Display edit form page
+     */
+    public function editPage($id)
+    {
+        try {
+            $item = ItAssetsItem::findOrFail($id);
+            $categories = \App\Store\Models\Category::whereNull('parent_id')->orderBy('name')->get();
+            $subCategories = \App\Store\Models\Category::whereNotNull('parent_id')->orderBy('name')->get();
+            $pallets = Pallet::orderBy('barcode_number', 'asc')->get();
+            $employees = \App\Models\Employee::where('is_resigned', 0)->orderBy('name')->get();
+            if ($employees->isEmpty()) {
+                $employees = \App\Models\User::orderBy('name')->get();
+            }
+
+            // Populate employee fields from pallet if empty
+            if (!empty($item->pallet_number)) {
+                $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
+                if ($pallet) {
+                    if (empty($item->receiving_employee) && !empty($pallet->receiving_employee)) {
+                        $item->receiving_employee = $pallet->receiving_employee;
+                    }
+                    if (empty($item->processing_employee) && !empty($pallet->processing_employee)) {
+                        $item->processing_employee = $pallet->processing_employee;
+                    }
+                    $palletIntakeEmp = $pallet->intake_employee ?? $pallet->it_assets_employee ?? null;
+                    if (empty($item->it_assets_employee) && empty($item->intake_employee) && !empty($palletIntakeEmp)) {
+                        $item->it_assets_employee = $palletIntakeEmp;
+                        $item->intake_employee = $palletIntakeEmp;
+                    }
+                }
+            }
+
+            return view('admin.intake.it-assets.edit', compact('item', 'categories', 'subCategories', 'pallets', 'employees'));
+        } catch (\Exception $e) {
+            return redirect()->route('admin.it-assets-entries.index')->with('error', 'Item not found');
+        }
+    }
+
+    /**
      * Get paginated items with filtering
      */
     public function loadData(Request $request)
@@ -225,6 +296,8 @@ class ItAssetsEntriesController extends Controller
                 'model' => 'nullable|string',
                 'description' => 'nullable|string',
                 'serial_number' => 'nullable|string',
+                'previous_asset_tag_sn' => 'nullable|string|max:255',
+                'manufacture_serial_number' => 'nullable|string|max:255',
                 'category' => 'required|string',
                 'sub_category' => 'nullable|string|max:255',
                 'sub_sub_category' => 'nullable|string|max:255',
@@ -297,6 +370,8 @@ class ItAssetsEntriesController extends Controller
                 'model' => $validated['model'] ?? '',
                 'description' => $validated['description'] ?? '',
                 'serial_number' => $validated['serial_number'] ?? '',
+                'previous_asset_tag_sn' => $validated['previous_asset_tag_sn'] ?? '',
+                'manufacture_serial_number' => $validated['manufacture_serial_number'] ?? '',
                 'category' => $validated['category'],
                 'sub_category' => $validated['sub_category'] ?? '',
                 'sub_sub_category' => $validated['sub_sub_category'] ?? '',
