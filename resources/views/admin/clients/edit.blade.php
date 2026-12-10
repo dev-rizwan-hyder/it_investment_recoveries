@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('content')
-<div class="max-w-3xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+<div class="w-full px-3 sm:px-5 py-4 space-y-4">
     <!-- Header -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
