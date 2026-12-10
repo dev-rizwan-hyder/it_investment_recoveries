@@ -247,14 +247,13 @@ class InventoryController extends Controller
     }
 
     /**
-     * Load edit modal data
+     * Load edit modal data or render dedicated edit page
      */
-    public function loadEditModal($id)
+    public function loadEditModal(Request $request, $id)
     {
         try {
             $item = Inventory::with('shippingRates')->findOrFail($id);
             $pallets_list = Pallet::select('id', 'barcode_number')->orderBy('barcode_number', 'asc')->get();
-            $ebayProducts = app(EbayProductController::class)->linkableProducts();
 
             $clientPallet = null;
             foreach (array_filter([$item->barcode, $item->pallet_number]) as $bc) {
@@ -265,6 +264,28 @@ class InventoryController extends Controller
                 ?: $clientPallet?->client?->company
                 ?: '';
 
+            if (!$request->expectsJson() && !$request->ajax()) {
+                $categories = \App\Store\Models\Category::whereNull('parent_id')
+                    ->with(['children' => function ($q) {
+                        $q->orderBy('name')->with(['children' => function ($q2) {
+                            $q2->orderBy('name');
+                        }]);
+                    }])
+                    ->orderBy('name')
+                    ->get();
+                $shippingRate = $item->shippingRates->sortByDesc('id')->first();
+
+                return view('admin.inventory.edit', compact(
+                    'item',
+                    'pallets_list',
+                    'clientName',
+                    'categories',
+                    'shippingRate'
+                ));
+            }
+
+            $ebayProducts = app(EbayProductController::class)->linkableProducts();
+
             return response()->json([
                 'success' => true,
                 'item' => $item,
@@ -273,6 +294,9 @@ class InventoryController extends Controller
                 'client_name' => $clientName,
             ]);
         } catch (\Exception $e) {
+            if (!$request->expectsJson() && !$request->ajax()) {
+                return redirect()->route('admin.inventory.index')->with('error', $e->getMessage());
+            }
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
@@ -335,6 +359,9 @@ class InventoryController extends Controller
             // Check if reuse_quantity exceeds quantity
             $netQty = (int) $validated['quantity'];
             if ($netQty < 0) {
+                if (!$request->expectsJson() && !$request->ajax()) {
+                    return back()->withInput()->with('error', 'Reuse quantity cannot exceed total quantity!');
+                }
                 return response()->json([
                     'success' => false,
                     'message' => 'Reuse quantity cannot exceed total quantity!'
@@ -486,12 +513,23 @@ class InventoryController extends Controller
                 ]));
             }
 
+            if (!$request->expectsJson() && !$request->ajax()) {
+                return redirect()
+                    ->route('admin.inventory.index')
+                    ->with('success', 'Inventory item updated successfully!');
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Inventory item updated successfully!',
                 'item' => $item->fresh()
             ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
+            if (!$request->expectsJson() && !$request->ajax()) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }

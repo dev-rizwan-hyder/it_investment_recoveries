@@ -198,6 +198,19 @@
             </div>
         </div>
 
+        @if(session('success'))
+            <div class="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center gap-2">
+                <i class="fas fa-check-circle text-emerald-500"></i>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="mb-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-xs font-bold flex items-center gap-2">
+                <i class="fas fa-exclamation-circle text-rose-500"></i>
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
         {{-- 3. Filters Section (Professionally Aligned) --}}
         <div class="inventory-filter-bar bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm mb-6">
             <div class="inventory-filter-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 items-end min-w-0">
@@ -334,7 +347,6 @@
     {{-- MODALS --}}
     @include('admin.intake.modals.partials.gallery-modal')
     @include('admin.inventory.modals.item-details-modal')
-    @include('admin.inventory.modals.edit-item-modal')
 
     {{-- Sync Success Modal --}}
     <div id="syncSuccessModal" class="hidden fixed inset-0 z-[150] flex items-center justify-center p-4">

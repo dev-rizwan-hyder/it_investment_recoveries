@@ -1961,30 +1961,7 @@ class InventoryManager {
     }
 
     editItem(itemId, fromDetails = false) {
-        if (fromDetails || !$("#itemDetailsModal").hasClass("hidden")) {
-            this.editOpenedFromDetails = true;
-        } else {
-            this.editOpenedFromDetails = false;
-        }
-        closeItemDetailsModal();
-
-        $.ajax({
-            url: `${baseUrl}/${itemId}/edit`,
-            type: "GET",
-            headers: { "X-CSRF-TOKEN": csrfToken },
-            success: (response) => {
-                if (response.success) {
-                    this.selectedItem = response.item;
-                    this.populateEditModal(
-                        response.item,
-                        response.pallets_list,
-                        response.ebay_products || [],
-                        response.client_name || "",
-                    );
-                    $("#editItemModal").removeClass("hidden");
-                }
-            },
-        });
+        window.location.href = `${baseUrl}/${itemId}/edit`;
     }
 
     backFromEditModal() {
