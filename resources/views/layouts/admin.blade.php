@@ -18,7 +18,7 @@
         body { font-family: 'Inter', sans-serif; }
 
         :root {
-            --sidebar-width: 18rem; /* 288px */
+            --sidebar-width: 16.25rem; /* 260px */
         }
 
         #main-sidebar,

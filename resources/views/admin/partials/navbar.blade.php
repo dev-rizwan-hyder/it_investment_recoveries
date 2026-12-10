@@ -1,51 +1,160 @@
+@php
+    $routeName = request()->route()?->getName() ?? '';
+    $pageMeta = match (true) {
+        str_starts_with($routeName, 'admin.dashboard') => ['Overview', 'Dashboard', 'fa-th-large'],
+        str_starts_with($routeName, 'admin.recycling') => ['Intake & Logistics', 'Receiving Intake', 'fa-recycle'],
+        str_starts_with($routeName, 'admin.processing-intake') => ['Intake & Logistics', 'Processing Intake', 'fa-microchip'],
+        str_starts_with($routeName, 'admin.items-lot') => ['Intake & Logistics', 'Items / Lot Intake', 'fa-boxes'],
+        str_starts_with($routeName, 'admin.ebay-products') => ['Operations', 'Refurb / E-commerce', 'fa-box-open'],
+        str_starts_with($routeName, 'admin.data-destruction-entries') => ['Operations', 'NIST / Data Destruction', 'fa-eraser'],
+        str_starts_with($routeName, 'admin.it-assets-entries') => ['Operations', 'IT Assets', 'fa-desktop'],
+        str_starts_with($routeName, 'admin.repair-intake') => ['Operations', 'Repair Intake', 'fa-wrench'],
+        str_starts_with($routeName, 'admin.universal-waste-entries') => ['Operations', 'Universal Waste', 'fa-dumpster'],
+        str_starts_with($routeName, 'admin.shipment-intake') => ['Intake & Logistics', 'Shipment Intake', 'fa-shipping-fast'],
+        str_starts_with($routeName, 'admin.downstream-vendor') => ['Intake & Logistics', 'Downstream Vendor', 'fa-truck'],
+        str_starts_with($routeName, 'admin.inventory') => ['Inventory & Sales', 'Inventory Management', 'fa-warehouse'],
+        str_starts_with($routeName, 'admin.categories') => ['Inventory & Sales', 'Categories', 'fa-sitemap'],
+        str_starts_with($routeName, 'admin.sales.invoices') => ['Inventory & Sales', 'Sales Invoices', 'fa-file-invoice-dollar'],
+        str_starts_with($routeName, 'admin.orders') => ['Inventory & Sales', 'Orders', 'fa-shopping-cart'],
+        str_starts_with($routeName, 'admin.clients') => ['Inventory & Sales', 'Clients', 'fa-users'],
+        str_starts_with($routeName, 'admin.report') => ['Inventory & Sales', 'Reports', 'fa-chart-bar'],
+        str_starts_with($routeName, 'admin.employees'),
+        str_starts_with($routeName, 'admin.attendance'),
+        str_starts_with($routeName, 'admin.departments') => ['HR & System', 'HR Management', 'fa-user-shield'],
+        str_starts_with($routeName, 'admin.policies') => ['HR & System', 'Policies & Procedures', 'fa-file-contract'],
+        str_starts_with($routeName, 'admin.time-tracking') => ['HR & System', 'Time Tracking', 'fa-clock'],
+        str_starts_with($routeName, 'admin.expenses') => ['HR & System', 'Expenses', 'fa-wallet'],
+        str_starts_with($routeName, 'admin.trash') => ['HR & System', 'Trash Bin', 'fa-trash-alt'],
+        str_starts_with($routeName, 'admin.settings') => ['HR & System', 'System Settings', 'fa-cog'],
+        default => ['Workspace', 'Admin Panel', 'fa-layer-group'],
+    };
+    [$sectionLabel, $pageTitle, $pageIcon] = $pageMeta;
+@endphp
+
 <header
-    class="h-20 bg-white/70 backdrop-blur-xl border-b border-slate-100 flex items-center justify-between px-4 md:px-10 sticky top-0 z-40 transition-all duration-300">
+    class="h-16 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 flex items-center justify-between px-4 md:px-8 sticky top-0 z-40 shadow-sm">
 
-    <div class="flex items-center gap-4 md:gap-6">
-
-        <div class="flex flex-col">
-            <h2 class="text-slate-900 text-lg md:text-xl font-extrabold tracking-tight leading-none">
-                ADMIN PANEL
-            </h2>
-            <div class="flex items-center gap-2 mt-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_#3b82f6]"></span>
-                <span
-                    class="text-[9px] md:text-[10px] text-slate-400 font-bold uppercase tracking-[0.15em] md:tracking-[0.2em]">System
-                    Active</span>
+    <!-- Left: Breadcrumb & Page Title -->
+    <div class="flex items-center gap-3 min-w-0">
+        <div class="hidden sm:flex w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white items-center justify-center shadow-sm shrink-0">
+            <i class="fas {{ $pageIcon }} text-sm"></i>
+        </div>
+        <div class="min-w-0">
+            <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-1">
+                <span>Admin</span>
+                <i class="fas fa-chevron-right text-[8px] text-slate-300"></i>
+                <span class="text-blue-600">{{ $sectionLabel }}</span>
+            </div>
+            <div class="flex items-center gap-2.5 min-w-0">
+                <h1 class="text-slate-900 text-sm md:text-base font-extrabold tracking-tight leading-none truncate">
+                    {{ $pageTitle }}
+                </h1>
+                <span class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Live
+                </span>
             </div>
         </div>
     </div>
 
-    <div class="flex items-center gap-3 md:gap-8">
-        <div class="hidden sm:block h-8 w-px bg-slate-200/60"></div>
+    <!-- Right: Quick Shortcuts + Live Date/Time + User Dropdown -->
+    <div class="flex items-center gap-2.5 md:gap-4 shrink-0">
+        <!-- Quick Action Pills (Desktop) -->
+        <div class="hidden xl:flex items-center gap-1.5">
+            <a href="{{ route('admin.items-lot.intake') }}"
+               class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition-colors inline-flex items-center gap-1.5">
+                <i class="fas fa-plus-circle text-[11px] text-blue-600"></i> New Intake
+            </a>
+            <a href="{{ route('admin.inventory.index') }}"
+               class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition-colors inline-flex items-center gap-1.5">
+                <i class="fas fa-warehouse text-[11px] text-slate-500"></i> Inventory
+            </a>
+        </div>
 
-        <div
-            class="flex items-center gap-3 md:gap-4 group cursor-pointer p-1 pr-2 md:pr-3 rounded-2xl hover:bg-slate-50 transition-all duration-300">
-            <div class="relative flex-shrink-0">
-                <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()?->name ?? 'User') }}&background=0f172a&color=fff"
-                    class="w-9 h-9 md:w-10 md:h-10 rounded-xl object-cover shadow-md group-hover:shadow-blue-200 transition-all"
-                    alt="User">
-                <div
-                    class="absolute -bottom-1 -right-1 w-3 h-3 md:w-3.5 md:h-3.5 bg-emerald-500 border-2 border-white rounded-full">
-                </div>
+        <!-- Live Date & Time Widget -->
+        <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white shadow-sm">
+            <div class="flex items-center gap-1.5 text-[11.5px] font-semibold text-slate-200">
+                <i class="far fa-calendar-alt text-blue-400 text-[11px]"></i>
+                <span id="navbar-live-date">{{ now()->format('D, M d, Y') }}</span>
             </div>
+            <span class="h-3.5 w-px bg-slate-700"></span>
+            <div class="flex items-center gap-1.5 text-[11.5px] font-bold text-white tabular-nums">
+                <i class="far fa-clock text-emerald-400 text-[11px]"></i>
+                <span id="navbar-live-time">{{ now()->format('h:i:s A') }}</span>
+            </div>
+        </div>
 
-            <div class="hidden xs:flex flex-col overflow-hidden max-w-[100px] md:max-w-[200px]">
-                <span class="text-slate-900 text-[12px] md:text-[13px] font-bold leading-none truncate">
-                    {{ Auth::user()?->name ?? 'User' }}
-                </span>
-                <span class="text-slate-400 text-[10px] md:text-[11px] font-medium mt-1 tracking-tight truncate">
-                    {{ Auth::user()?->email ?? '' }}
-                </span>
+        <!-- User Profile Dropdown -->
+        <div x-data="{ userMenuOpen: false }" class="relative">
+            <button type="button" @click="userMenuOpen = !userMenuOpen" @click.away="userMenuOpen = false"
+                class="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors">
+                <div class="relative shrink-0">
+                    <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()?->name ?? 'User') }}&background=1d4ed8&color=fff&bold=true"
+                        class="w-8 h-8 rounded-lg object-cover shadow-sm" alt="User">
+                    <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+                </div>
+                <div class="hidden xs:flex flex-col text-left overflow-hidden max-w-[130px] md:max-w-[170px]">
+                    <span class="text-slate-900 text-xs font-bold leading-tight truncate">
+                        {{ Auth::user()?->name ?? 'User' }}
+                    </span>
+                    <span class="text-slate-500 text-[10px] font-medium leading-tight truncate">
+                        {{ Auth::user()?->role ?? 'ADMIN' }}
+                    </span>
+                </div>
+                <i class="fas fa-chevron-down text-[9px] text-slate-400 ml-0.5 hidden sm:inline"></i>
+            </button>
+
+            <div x-show="userMenuOpen" x-transition x-cloak
+                class="absolute right-0 mt-2 w-52 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-50">
+                <div class="px-3.5 py-2 border-b border-slate-100">
+                    <p class="text-xs font-bold text-slate-900 truncate">{{ Auth::user()?->name ?? 'User' }}</p>
+                    <p class="text-[11px] text-slate-500 truncate">{{ Auth::user()?->email ?? '' }}</p>
+                </div>
+                <a href="{{ route('admin.settings') }}"
+                   class="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600">
+                    <i class="fas fa-cog text-slate-400 w-4"></i> Settings
+                </a>
+                <a href="{{ route('logout') }}"
+                   onclick="event.preventDefault(); document.getElementById('logout-form')?.submit();"
+                   class="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">
+                    <i class="fas fa-sign-out-alt w-4"></i> Sign Out
+                </a>
             </div>
         </div>
     </div>
 </header>
 
+<script>
+    (function () {
+        const dateEl = document.getElementById('navbar-live-date');
+        const timeEl = document.getElementById('navbar-live-time');
+        if (!dateEl || !timeEl) return;
+
+        function updateNavbarClock() {
+            const now = new Date();
+            dateEl.textContent = now.toLocaleDateString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: '2-digit',
+                year: 'numeric',
+            });
+            timeEl.textContent = now.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true,
+            });
+        }
+
+        updateNavbarClock();
+        setInterval(updateNavbarClock, 1000);
+    })();
+</script>
+
 <style>
     @media (min-width: 1024px) {
         .lg\:ml-68 {
-            margin-left: var(--sidebar-width, 18rem) !important;
+            margin-left: var(--sidebar-width, 16.25rem) !important;
         }
     }
 
