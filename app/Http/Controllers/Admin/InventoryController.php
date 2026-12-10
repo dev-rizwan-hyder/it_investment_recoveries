@@ -155,6 +155,59 @@ class InventoryController extends Controller
     /**
      * Get inventory stats
      */
+    public function searchEbayItems(Request $request)
+    {
+        try {
+            $query = trim($request->get('q', ''));
+            $currentInventoryId = (int) $request->get('inventory_id', 0);
+            
+            // Only search if query is provided and is numeric
+            if (empty($query) || !ctype_digit($query)) {
+                return response()->json(['items' => []]);
+            }
+            
+            // Get eBay products from EbayProductController's linkableProducts()
+            $ebayController = app(\App\Http\Controllers\Admin\EbayProductController::class);
+            $allProducts = $ebayController->linkableProducts();
+            
+            // Filter by product_no (REF #) - support partial prefix matching
+            $queryStr = (string) $query;
+            $matchedProducts = array_filter($allProducts, function ($product) use ($queryStr) {
+                return isset($product['product_no']) && strpos((string) $product['product_no'], $queryStr) === 0;
+            });
+
+            // Sort by product_no ascending
+            usort($matchedProducts, function ($a, $b) {
+                return (int) $a['product_no'] <=> (int) $b['product_no'];
+            });
+
+            // Format response with REF # format
+            $formattedItems = array_map(function ($product) use ($currentInventoryId) {
+                // Check if this product is linked to the current inventory
+                $isLinked = false;
+                if ($currentInventoryId > 0 && isset($product['inventory_id'])) {
+                    $isLinked = (int) $product['inventory_id'] === $currentInventoryId;
+                }
+                
+                return [
+                    'id' => $product['product_no'],
+                    'name' => $product['folder_name'] ?? '',
+                    'barcode' => $product['barcode'] ?? '',
+                    'display_name' => 'REF #' . $product['product_no'] . ' - ' . ($product['folder_name'] ?? ''),
+                    'is_linked' => $isLinked
+                ];
+            }, array_slice($matchedProducts, 0, 10)); // Limit to 10 results
+
+            return response()->json(['items' => array_values($formattedItems)]);
+        } catch (\Exception $e) {
+            \Log::error('Search ebay items error: ' . $e->getMessage());
+            return response()->json(['items' => []]);
+        }
+    }
+
+    /**
+     * Get inventory stats
+     */
     public function getStats()
     {
         try {

@@ -75,10 +75,6 @@
     <!-- Top Header -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-            <a href="{{ route('admin.inventory.index') }}"
-               class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors">
-                <i class="fas fa-arrow-left text-xs"></i> Back to Inventory
-            </a>
             <div class="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-black text-sm shrink-0">
                 <i class="fas fa-edit"></i>
             </div>
@@ -94,6 +90,10 @@
                 <p class="text-xs font-semibold text-slate-500 truncate max-w-2xl">{{ $item->name }}</p>
             </div>
         </div>
+        <a href="{{ route('admin.inventory.index') }}"
+               class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors">
+                <i class="fas fa-arrow-left text-xs"></i> Back to Inventory
+            </a>
     </div>
 
     @if(session('error'))
@@ -104,7 +104,7 @@
     @endif
 
     @if($errors->any())
-        <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-xs font-semibold space-y-1">
+        <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-xs font-semibold space-y-1.5">
             @foreach($errors->all() as $err)
                 <div>&bull; {{ $err }}</div>
             @endforeach
@@ -116,86 +116,157 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <!-- COLUMN 1: Device & Customer Details -->
-            <div class="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                 <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     <span class="w-4 h-[1.5px] bg-blue-500"></span> Device & Customer
                 </p>
 
-                <div class="space-y-1">
+                <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Item Name *</label>
                     <input type="text" name="name" required value="{{ old('name', $item->name) }}"
                         class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-blue-500 focus:bg-white">
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Client Name</label>
                         <input type="text" value="{{ $clientName }}" readonly
                             class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 cursor-not-allowed">
                     </div>
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Customer Phone</label>
                         <input type="text" name="customer_phone" value="{{ old('customer_phone', $item->customer_phone) }}"
                             class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                     </div>
                 </div>
 
-                <div class="space-y-1">
+                <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Customer Email</label>
                     <input type="email" name="customer_email" value="{{ old('customer_email', $item->customer_email) }}"
                         class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Device Type</label>
                         <input type="text" name="device_type" value="{{ old('device_type', $item->device_type) }}"
                             class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                     </div>
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Operating System</label>
                         <input type="text" name="operating_system" value="{{ old('operating_system', $item->operating_system) }}"
                             class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                     </div>
                 </div>
 
-                <div class="space-y-1">
+                <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Brand & Model Number</label>
                     <input type="text" name="brand_category" value="{{ old('brand_category', $item->brand_category) }}" placeholder="Brand & Model"
                         class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                 </div>
 
-                <div class="space-y-1">
+                <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Device Specs</label>
                     <input type="text" name="device_specs" value="{{ old('device_specs', $item->device_specs) }}" placeholder="CPU, RAM, Storage"
                         class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Status</label>
                         <select name="status" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                             <option value="In Stock" {{ old('status', $item->status) === 'In Stock' ? 'selected' : '' }}>IN STOCK</option>
                             <option value="Out of Stock" {{ old('status', $item->status) === 'Out of Stock' ? 'selected' : '' }}>OUT OF STOCK</option>
                         </select>
                     </div>
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Put Away Location</label>
                         <input type="text" name="put_away_location" value="{{ old('put_away_location', $item->put_away_location) }}" placeholder="e.g. 9A/B3"
                             class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                     </div>
                 </div>
 
-                <div class="space-y-1">
+                <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Serial Number</label>
                     <input type="text" name="serial_number" value="{{ old('serial_number', $item->serial_number) }}" placeholder="Enter serial number"
                         class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                </div>
+
+                <!-- Refurb/E-commerce Links -->
+                <div class="space-y-2.5">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <span class="w-4 h-[1.5px] bg-indigo-500"></span> Link Refurb/E-commerce Item
+                    </p>
+
+                    <!-- Current Linked Status -->
+                    <div id="linked-status-box" class="hidden p-3 rounded-lg border-2 border-green-200 bg-green-50">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i class="fas fa-check-circle text-green-600 text-lg"></i>
+                            <span class="text-sm font-bold text-green-700">Item Linked</span>
+                        </div>
+                        <div class="text-xs text-green-600 font-semibold space-y-1">
+                            <div>REF # <span id="linked-ref-display">—</span></div>
+                            <div>Barcode: <span id="linked-barcode-display">—</span></div>
+                        </div>
+                        <button type="button" id="unlink-btn" class="mt-2 text-xs font-bold text-rose-600 hover:text-rose-700 underline">
+                            <i class="fas fa-times-circle mr-1"></i> Unlink Item
+                        </button>
+                    </div>
+
+                    <!-- Search for new item -->
+                    <div class="relative">
+                        <input type="text" id="ebay-link-search" autocomplete="off" placeholder="Search product # or pallet/barcode..."
+                            class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-sm font-semibold outline-none focus:border-blue-400">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-xs pointer-events-none"></i>
+                    </div>
+                    <div id="ebay-link-results" class="max-h-44 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100"></div>
+                    <div class="space-y-0.5">
+                        <label class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Barcode</label>
+                        <input type="text" id="edit-barcode-input" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono font-semibold outline-none focus:border-blue-400">
+                    </div>
+                    <input type="hidden" id="edit-linked-product-no">
+                    <input type="hidden" name="lot_info" id="lot-info-input" value="{{ old('lot_info', $item->lot_info ?? '') }}">
+                </div>
+
+                <!-- Direct Link Fields -->
+                <div class="pt-3 border-t border-slate-200/60 space-y-2.5">
+                    <p class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Direct Links (Optional)</p>
+                    
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">eBay Link</label>
+                        <input type="url" name="ebay_link" value="{{ old('ebay_link', $item->ebay_link ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Website Link</label>
+                        <input type="url" name="website_link" value="{{ old('website_link', $item->website_link ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Social Media 1</label>
+                        <input type="url" name="social_media_1" value="{{ old('social_media_1', $item->social_media_1 ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Social Media 2</label>
+                        <input type="url" name="social_media_2" value="{{ old('social_media_2', $item->social_media_2 ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Social Media 3</label>
+                        <input type="url" name="social_media_3" value="{{ old('social_media_3', $item->social_media_3 ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
                 </div>
             </div>
 
             <!-- COLUMN 2: Category, Stock & Parcel Dimensions -->
             <div class="lg:col-span-4 space-y-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
                     <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
                         <span class="w-4 h-[1.5px] bg-emerald-500"></span> Category Hierarchy
                     </p>
@@ -204,7 +275,7 @@
                     <input type="hidden" name="sub_category_id" id="inv-subcategory-id" value="{{ old('sub_category_id', $item->sub_category_id) }}">
                     <input type="hidden" name="sub_sub_category_id" id="inv-subsubcategory-id" value="{{ old('sub_sub_category_id', $item->sub_sub_category_id) }}">
 
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500">Category *</label>
                         <select name="category" id="inv-category-select" required
                             class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 focus:bg-white">
@@ -218,7 +289,7 @@
                         </select>
                     </div>
 
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500">Sub Category</label>
                         <select name="sub_category" id="inv-subcategory-select"
                             class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 focus:bg-white">
@@ -226,7 +297,7 @@
                         </select>
                     </div>
 
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500">Sub Sub Category</label>
                         <select name="sub_sub_category" id="inv-subsubcategory-select"
                             class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 focus:bg-white">
@@ -236,14 +307,14 @@
                 </div>
 
                 <!-- Pricing & Pallet -->
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                     <div class="grid grid-cols-2 gap-2.5">
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Price ($)</label>
                             <input type="number" step="0.01" name="price" value="{{ old('price', $item->price) }}"
                                 class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-black text-slate-900 outline-none focus:border-blue-500">
                         </div>
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Pallet Number</label>
                             <select name="pallet_number" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                                 <option value="">-- No Pallet --</option>
@@ -257,12 +328,12 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Quantity *</label>
                             <input type="number" name="quantity" required min="0" value="{{ old('quantity', $item->quantity) }}"
                                 class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-black text-slate-900 outline-none focus:border-blue-500">
                         </div>
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <label class="text-[10px] font-bold uppercase text-blue-600 tracking-wider">Remaining</label>
                             <input type="text" value="{{ $remainingQty }} items" readonly
                                 class="w-full bg-blue-50 border border-blue-100 rounded-lg px-2.5 py-1.5 text-xs font-black text-blue-700 outline-none">
@@ -271,28 +342,28 @@
                 </div>
 
                 <!-- Shipping Parcel Dimensions -->
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
                     <div class="flex justify-between items-center">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Parcel Dimensions</p>
                         <span class="text-[10px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded">in / lb</span>
                     </div>
                     <div class="grid grid-cols-4 gap-2">
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <label class="text-[9px] font-black uppercase text-slate-400">L</label>
                             <input type="number" step="0.01" name="parcel_length" value="{{ $parcelLength }}" placeholder="Len"
                                 class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 text-center outline-none focus:border-blue-500">
                         </div>
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <label class="text-[9px] font-black uppercase text-slate-400">W</label>
                             <input type="number" step="0.01" name="parcel_width" value="{{ $parcelWidth }}" placeholder="Wid"
                                 class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 text-center outline-none focus:border-blue-500">
                         </div>
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <label class="text-[9px] font-black uppercase text-slate-400">H</label>
                             <input type="number" step="0.01" name="parcel_height" value="{{ $parcelHeight }}" placeholder="Hgt"
                                 class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 text-center outline-none focus:border-blue-500">
                         </div>
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <label class="text-[9px] font-black uppercase text-slate-400">Wt</label>
                             <input type="number" step="0.01" name="parcel_weight" value="{{ $parcelWeight }}" placeholder="Lbs"
                                 class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 text-center outline-none focus:border-blue-500">
@@ -302,14 +373,14 @@
             </div>
 
             <!-- COLUMN 3: Notes, Barcode & Photos -->
-            <div class="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                <div class="space-y-1">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Barcode</label>
                     <input type="text" name="barcode" value="{{ old('barcode', $item->barcode) }}"
                         class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-semibold outline-none focus:border-blue-500">
                 </div>
 
-                <div class="space-y-1">
+                <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Notes</label>
                     <textarea name="notes" rows="3" placeholder="Item notes..."
                         class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-blue-500">{{ old('notes', $item->notes) }}</textarea>
@@ -339,7 +410,7 @@
                         </div>
                     @endif
 
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Add New Photos</label>
                         <input type="file" name="repair_photos[]" multiple accept="image/*"
                             class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
@@ -462,5 +533,98 @@
             });
         }
     })();
+
+    // Initialize linked product display on page load
+    (function() {
+        const lotInfoInput = document.getElementById("lot-info-input");
+        const lotInfo = lotInfoInput?.value || '';
+        
+        if (lotInfo && lotInfo.includes('Refurb/E-commerce Product #')) {
+            // Extract product number from lot_info
+            const match = lotInfo.match(/Refurb\/E-commerce Product #(\d+)/);
+            if (match && match[1]) {
+                const productNo = match[1];
+                
+                // Fetch product details
+                fetch(`/admin/inventory/search-ebay-items?q=${encodeURIComponent(productNo)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.items && data.items.length > 0) {
+                            const item = data.items[0];
+                            document.getElementById("edit-linked-product-no").value = "REF #" + item.id;
+                            document.getElementById("edit-barcode-input").value = item.barcode || '';
+                            
+                            // Show linked status box
+                            document.getElementById("linked-ref-display").textContent = item.id;
+                            document.getElementById("linked-barcode-display").textContent = item.barcode || '—';
+                            document.getElementById("linked-status-box").classList.remove('hidden');
+                        }
+                    })
+                    .catch(err => console.error("Failed to load linked product:", err));
+            }
+        }
+    })();
+
+    // Handle unlink button
+    document.getElementById("unlink-btn")?.addEventListener("click", () => {
+        if (confirm("Are you sure you want to unlink this item?")) {
+            document.getElementById("lot-info-input").value = "";
+            document.getElementById("edit-linked-product-no").value = "";
+            document.getElementById("edit-barcode-input").value = "";
+            document.getElementById("linked-status-box").classList.add('hidden');
+            document.getElementById("ebay-link-search").value = "";
+            document.getElementById("ebay-link-results").innerHTML = "";
+        }
+    });
+
+    // Search for Refurb/E-commerce items to link
+    document.getElementById("ebay-link-search")?.addEventListener("input", (e) => {
+        const query = e.target.value.trim();
+        if (!query) {
+            document.getElementById("ebay-link-results").innerHTML = "";
+            return;
+        }
+
+        // Get the current inventory ID from the URL
+        const inventoryId = window.location.pathname.split('/').find(part => /^\d+$/.test(part)) || '';
+
+        fetch(`/admin/inventory/search-ebay-items?q=${encodeURIComponent(query)}&inventory_id=${inventoryId}`)
+            .then(res => res.json())
+            .then(data => {
+                const resultsDiv = document.getElementById("ebay-link-results");
+                if (!data.items || data.items.length === 0) {
+                    resultsDiv.innerHTML = '<div class="p-3 text-xs text-slate-500 text-center">No items found</div>';
+                    return;
+                }
+
+                resultsDiv.innerHTML = data.items.map((item, idx) => `
+                    <div class="ebay-link-option p-3 hover:bg-blue-50 cursor-pointer transition-colors flex items-center justify-between" data-id="${item.id}" data-barcode="${item.barcode}">
+                        <div>
+                            <div class="font-bold text-xs text-slate-800"><span class="bg-slate-900 text-white px-2 py-0.5 rounded text-[11px] mr-2">REF #${item.id}</span>${item.name}</div>
+                            <div class="text-[11px] text-slate-500 mt-1">Barcode: ${item.barcode || '—'}</div>
+                        </div>
+                        ${item.is_linked ? '<div class="text-green-600 text-lg font-bold">✓</div>' : ''}
+                    </div>
+                `).join("");
+
+                // Add click handlers
+                document.querySelectorAll(".ebay-link-option").forEach(opt => {
+                    opt.addEventListener("click", () => {
+                        document.getElementById("edit-linked-product-no").value = "REF #" + opt.dataset.id;
+                        document.getElementById("edit-barcode-input").value = opt.dataset.barcode || '';
+                        document.getElementById("lot-info-input").value = "Refurb/E-commerce Product #" + opt.dataset.id;
+                        
+                        // Show linked status box
+                        document.getElementById("linked-ref-display").textContent = opt.dataset.id;
+                        document.getElementById("linked-barcode-display").textContent = opt.dataset.barcode || '—';
+                        document.getElementById("linked-status-box").classList.remove('hidden');
+                        
+                        document.getElementById("ebay-link-search").value = "";
+                        document.getElementById("ebay-link-results").innerHTML = "";
+                    });
+                });
+            })
+            .catch(err => console.error("Search error:", err));
+    });
 </script>
 @endsection

@@ -531,10 +531,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/{id}/save-inventory', 'saveToInventory')->name('save-inventory');
         });
 
-        // Inventory Management
+         // Inventory Management
         Route::controller(InventoryController::class)->prefix('inventory')->name('inventory.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/load-data', 'loadData')->name('load-data');
+            Route::get('/search-ebay-items', 'searchEbayItems')->name('search-ebay-items');
             Route::get('/stats', 'getStats')->name('stats');
             Route::get('/categories-tree', 'getCategoriesTree')->name('categories-tree');
             Route::get('/export-csv', 'exportCsv')->name('export-csv');

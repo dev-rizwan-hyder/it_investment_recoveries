@@ -15,16 +15,12 @@
     <!-- Top Header -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-            <a href="{{ route('admin.inventory.index') }}"
-               class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors">
-                <i class="fas fa-arrow-left text-xs"></i> Back to Inventory
-            </a>
             <div class="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-black text-sm shrink-0">
                 <i class="fas fa-eye"></i>
             </div>
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-sm font-black text-slate-900 uppercase tracking-tight">Inventory Details</h1>
+                     <h1 class="text-sm font-black text-slate-900 uppercase tracking-tight">Inventory Details</h1>
                     @if(!empty($item->barcode))
                         <span class="text-[10px] bg-blue-50 text-blue-600 font-black px-2 py-0.5 rounded uppercase tracking-wider">
                             Barcode: {{ $item->barcode }}
@@ -57,6 +53,11 @@
             <a href="{{ route('admin.inventory.edit-modal', $item->id) }}"
                class="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors">
                 <i class="fas fa-edit"></i> Edit Item
+            </a>
+
+            <a href="{{ route('admin.inventory.index') }}"
+               class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors">
+                <i class="fas fa-arrow-left text-xs"></i> Back to Inventory
             </a>
         </div>
     </div>
