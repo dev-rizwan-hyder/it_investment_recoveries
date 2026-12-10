@@ -84,6 +84,13 @@
             </div>
         </div>
 
+        <!-- Theme Customizer Trigger -->
+        <button type="button" onclick="window.adminThemeCustomizer?.open()" title="Customize Theme & Sidebar Colors"
+            class="h-9 px-2.5 lg:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors">
+            <i class="fas fa-palette text-xs" style="color: var(--app-accent, #2563eb);"></i>
+            <span class="hidden lg:inline">Theme</span>
+        </button>
+
         <!-- User Profile Dropdown -->
         <div x-data="{ userMenuOpen: false }" class="relative">
             <button type="button" @click="userMenuOpen = !userMenuOpen" @click.away="userMenuOpen = false"

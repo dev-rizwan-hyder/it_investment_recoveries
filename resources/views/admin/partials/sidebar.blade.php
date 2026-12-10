@@ -1,15 +1,18 @@
 <aside id="main-sidebar"
     class="fixed inset-y-0 left-0 w-68 bg-white text-slate-700 flex flex-col z-[20] h-screen overflow-hidden border-r border-slate-200/90 shadow-[4px_0_24px_-12px_rgba(15,23,42,0.12)] transition-transform duration-300 ease-in-out -translate-x-full lg:translate-x-0 select-none">
 
-    <!-- Brand Header -->
-    <div class="px-4 py-3 flex items-center justify-between border-b border-slate-100 bg-gradient-to-b from-slate-50/90 to-white shrink-0">
-        <a href="{{ route('admin.dashboard') }}" class="flex items-center justify-center flex-1">
-            <img src="{{ asset('images/it_logo.png') }}" alt="IT Investment Recoveries"
-                class="h-12 w-auto object-contain transition-transform duration-200 hover:scale-[1.03]">
+    <!-- Brand Header (Original Full Logo) -->
+    <div class="p-4 flex items-center justify-center border-b border-slate-100 relative shrink-0" style="height: 150px;">
+        <div class="absolute -top-10 -left-10 w-32 h-32 bg-blue-100/50 blur-[40px] rounded-full"></div>
+
+        <a href="{{ route('admin.dashboard') }}" class="relative z-10 flex items-center justify-center w-full">
+            <img src="{{ asset('images/it_logo.png') }}" alt="IT Logo"
+                class="w-[85%] max-h-[130px] object-contain transition-transform duration-300 hover:scale-105">
         </a>
+
         <button id="sidebar-close"
-            class="p-2 lg:hidden text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors focus:outline-none">
-            <i class="fas fa-times text-base"></i>
+            class="p-2 lg:hidden text-slate-400 hover:text-slate-900 transition-colors focus:outline-none absolute right-4 top-4 z-20">
+            <i class="fas fa-times text-xl"></i>
         </button>
     </div>
 

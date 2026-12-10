@@ -19,6 +19,109 @@
 
         :root {
             --sidebar-width: 16.25rem; /* 260px */
+            --app-accent: #2563eb;
+            --app-accent-soft: rgba(37, 99, 235, 0.12);
+            --sidebar-bg: #ffffff;
+        }
+
+        /* Dynamic Accent Overrides across Admin Panel */
+        .bg-blue-600 { background-color: var(--app-accent) !important; }
+        .hover\:bg-blue-700:hover { background-color: var(--app-accent) !important; filter: brightness(0.9); }
+        .text-blue-600 { color: var(--app-accent) !important; }
+        .border-blue-500, .focus\:border-blue-500:focus { border-color: var(--app-accent) !important; }
+        .bg-blue-50 { background-color: var(--app-accent-soft) !important; }
+        header .bg-gradient-to-br.from-blue-600 {
+            background-image: none !important;
+            background-color: var(--app-accent) !important;
+        }
+
+        /* Dynamic Sidebar Surface */
+        #main-sidebar {
+            background-color: var(--sidebar-bg) !important;
+        }
+        #main-sidebar [data-sidebar-active="true"] {
+            background: var(--app-accent-soft) !important;
+            color: var(--app-accent) !important;
+        }
+        #main-sidebar [data-sidebar-active="true"] > div:first-of-type {
+            background-color: var(--app-accent) !important;
+            color: #ffffff !important;
+        }
+        #main-sidebar [data-sidebar-active="true"] > span:first-child {
+            background-color: var(--app-accent) !important;
+        }
+
+        /* Dark Sidebar Contrast Mode (Auto-enabled when sidebar color is dark) */
+        html[data-sidebar-tone="dark"] #main-sidebar {
+            border-color: rgba(255, 255, 255, 0.08) !important;
+            color: #cbd5e1 !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar > div:first-child {
+            background: rgba(255, 255, 255, 0.96) !important;
+            margin: 10px 10px 4px 10px;
+            border-radius: 12px;
+            border-bottom: none !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar > div:nth-child(2) {
+            background: transparent !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar #sidebar-quick-filter {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            border-color: rgba(255, 255, 255, 0.14) !important;
+            color: #f8fafc !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar #sidebar-quick-filter::placeholder {
+            color: #94a3b8 !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar .sidebar-section > div:first-child span:first-child {
+            color: rgba(226, 232, 240, 0.55) !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar .sidebar-section > div:first-child span:last-child {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar a.sidebar-menu-item:not([data-sidebar-active="true"]),
+        html[data-sidebar-tone="dark"] #main-sidebar .sidebar-menu-item > button {
+            color: #e2e8f0 !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar a.sidebar-menu-item:not([data-sidebar-active="true"]):hover,
+        html[data-sidebar-tone="dark"] #main-sidebar .sidebar-menu-item > button:hover {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            color: #ffffff !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar a.sidebar-menu-item:not([data-sidebar-active="true"]) > div:first-of-type,
+        html[data-sidebar-tone="dark"] #main-sidebar .sidebar-menu-item > button > div:first-of-type {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            color: #e2e8f0 !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar [data-sidebar-active="true"] {
+            background: rgba(255, 255, 255, 0.14) !important;
+            color: #ffffff !important;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16) !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar .border-l {
+            border-color: rgba(255, 255, 255, 0.14) !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar .border-l a:not([data-sidebar-active="true"]) {
+            color: #cbd5e1 !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar .border-l a:not([data-sidebar-active="true"]):hover {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            color: #ffffff !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar > div:last-child {
+            background: rgba(0, 0, 0, 0.18) !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar > div:last-child > div {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar > div:last-child p.text-slate-900 {
+            color: #ffffff !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar > div:last-child p.text-blue-600 {
+            color: #93c5fd !important;
         }
 
         #main-sidebar,
@@ -64,6 +167,43 @@
 
     {{-- 1. STACK FOR CUSTOM CSS (IMPORTANT) --}}
     @stack('styles')
+
+    <script>
+        (function () {
+            window.__isHexColorDark = function (hex) {
+                const clean = (hex || '').replace('#', '');
+                if (clean.length !== 6) return false;
+                const r = parseInt(clean.substr(0, 2), 16);
+                const g = parseInt(clean.substr(2, 2), 16);
+                const b = parseInt(clean.substr(4, 2), 16);
+                const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                return luma < 0.55;
+            };
+
+            window.__applyAdminTheme = function (cfg) {
+                const root = document.documentElement;
+                const accent = (cfg && cfg.accent) || '#2563eb';
+                const sidebar = (cfg && cfg.sidebar) || '#ffffff';
+
+                const cleanA = accent.replace('#', '');
+                const r = parseInt(cleanA.substr(0, 2), 16) || 37;
+                const g = parseInt(cleanA.substr(2, 2), 16) || 99;
+                const b = parseInt(cleanA.substr(4, 2), 16) || 235;
+
+                root.style.setProperty('--app-accent', accent);
+                root.style.setProperty('--app-accent-soft', `rgba(${r}, ${g}, ${b}, 0.12)`);
+                root.style.setProperty('--sidebar-bg', sidebar);
+                root.setAttribute('data-sidebar-tone', window.__isHexColorDark(sidebar) ? 'dark' : 'light');
+            };
+
+            try {
+                const saved = localStorage.getItem('it_admin_theme_v1');
+                if (saved) {
+                    window.__applyAdminTheme(JSON.parse(saved));
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 
 <body class="bg-[#f8fafc] overflow-x-hidden">
@@ -127,6 +267,8 @@
             });
         });
     </script>
+
+    @include('admin.partials.theme-customizer')
 
     @livewireScripts
 
