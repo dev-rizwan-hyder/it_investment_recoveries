@@ -20,6 +20,8 @@ class ItAssetsItem extends Model
         'model',
         'description',
         'serial_number',
+        'previous_asset_tag_sn',
+        'manufacture_serial_number',
         'category',
         'sub_category',
         'sub_sub_category',

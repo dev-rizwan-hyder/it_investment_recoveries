@@ -218,8 +218,8 @@
                     @php
                         $itemBarcode = !empty($item['barcode']) ? $item['barcode'] : ($idx === 0 ? ($entry->item_barcode ?: 'REP-' . mt_rand(1000000000, 9999999999)) : 'REP-' . mt_rand(1000000000, 9999999999));
                         $itemSerial = !empty($item['serial']) ? $item['serial'] : ($idx === 0 ? $entry->serial_number : 'N/A');
-                        $itemPreviousAssetTag = $item['previous_asset_tag'] ?? 'N/A';
-                        $itemManufactureSerial = $item['manufacture_serial'] ?? 'N/A';
+                        $itemPreviousAssetTag = $item['previousAssetTag'] ?? 'N/A';
+                        $itemManufactureSerial = $item['manufactureSerial'] ?? 'N/A';
                     @endphp
                     <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 space-y-4">
                         <div class="flex items-center justify-between border-b border-slate-200/60 pb-3">

@@ -830,7 +830,7 @@
                         <span class="bg-amber-50 text-amber-600 px-3 py-1 rounded-full text-xs font-black" id="repair-items-count-badge">1 Item</span>
                     </div>
 
-                    <div id="repair-items-list" class="space-y-4">
+                    <div id="repair-items-container" class="space-y-4">
                         <div class="repair-item-row p-5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl relative group" data-index="0">
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pr-6">
                                 <div class="space-y-1.5">
@@ -1341,7 +1341,7 @@
             if (window.itemIntakeManager && typeof INITIAL_INTAKE_TYPE !== 'undefined' && INITIAL_INTAKE_TYPE) {
                 const mgr = window.itemIntakeManager;
                 if (INITIAL_INTAKE_TYPE === 'Repair Intake') {
-                    const list = document.getElementById('repair-items-list');
+                    const list = document.getElementById('repair-items-container');
                     if (list && list.children.length === 0 && typeof mgr.initRepairIntake === 'function') {
                         mgr.initRepairIntake();
                     }
