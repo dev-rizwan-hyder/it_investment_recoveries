@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Models\Pallet;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -278,5 +279,401 @@ class ReportController extends Controller
                 ->limit(5)
                 ->get(),
         ]);
+    }
+
+    /**
+     * Vendor Intake Report: list pallets and aggregated qty/price per vendor.
+     */
+    public function vendorReport(Request $request)
+    {
+        $clients = Client::orderBy('name')->get(['id', 'name', 'company', 'email', 'phone']);
+        $selectedClientId = $request->filled('client_id') ? (int) $request->input('client_id') : null;
+        $startDate = trim((string) $request->input('start_date', ''));
+        $endDate = trim((string) $request->input('end_date', ''));
+        if ($startDate === '') {
+            $startDate = now()->startOfMonth()->format('Y-m-d');
+        }
+        if ($endDate === '') {
+            $endDate = now()->endOfMonth()->format('Y-m-d');
+        }
+
+        $selectedClient = $selectedClientId ? $clients->firstWhere('id', $selectedClientId) : null;
+        $reportData = $selectedClient
+            ? $this->buildVendorPalletData($selectedClient->id, $startDate, $endDate)
+            : ['pallets' => collect(), 'summary' => ['total_pallets' => 0, 'total_pallet_qty' => 0, 'total_items_qty' => 0, 'total_weight' => 0, 'total_value' => 0]];
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'client' => $selectedClient ? [
+                    'id' => $selectedClient->id,
+                    'name' => $selectedClient->name,
+                    'company' => $selectedClient->company,
+                ] : null,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'pallets' => $reportData['pallets']->values(),
+                'summary' => $reportData['summary'],
+                'export_url' => $selectedClient
+                    ? route('admin.report.vendor.export', ['client_id' => $selectedClient->id, 'start_date' => $startDate, 'end_date' => $endDate])
+                    : null,
+            ]);
+        }
+
+        return view('admin.report.vendor', [
+            'clients' => $clients,
+            'selectedClient' => $selectedClient,
+            'selectedClientId' => $selectedClientId,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'pallets' => $reportData['pallets'],
+            'summary' => $reportData['summary'],
+        ]);
+    }
+
+    /**
+     * AJAX endpoint: return all items inside a specific pallet for the popup modal.
+     */
+    public function vendorPalletItems(Pallet $pallet)
+    {
+        $items = $this->fetchItemsForPallet($pallet);
+        $totalQty = array_sum(array_column($items, 'quantity'));
+        $totalValue = array_sum(array_column($items, 'total_price'));
+
+        return response()->json([
+            'success' => true,
+            'pallet' => [
+                'id' => $pallet->id,
+                'barcode_number' => $pallet->barcode_number,
+                'status' => $pallet->status,
+                'description' => $pallet->description,
+                'put_away_location' => $pallet->put_away_location,
+                'estimated_count' => (int) ($pallet->estimated_count ?? 0),
+                'net_weight' => (float) ($pallet->net_weight ?? $pallet->gross_weight ?? 0),
+                'created_at' => optional($pallet->created_at)->format('M d, Y h:i A'),
+            ],
+            'items' => $items,
+            'summary' => [
+                'item_rows' => count($items),
+                'total_qty' => $totalQty,
+                'total_value' => round($totalValue, 2),
+            ],
+        ]);
+    }
+
+    /**
+     * Render formal printable report for a single pallet's intake items.
+     */
+    public function vendorPalletPrint(Pallet $pallet)
+    {
+        $pallet->load('client');
+        $items = $this->fetchItemsForPallet($pallet);
+        $totalQty = array_sum(array_column($items, 'quantity'));
+        $totalWeight = array_sum(array_column($items, 'weight'));
+        $totalValue = array_sum(array_column($items, 'total_price'));
+
+        return view('admin.report.vendor-pallet-print', [
+            'pallet' => $pallet,
+            'client' => $pallet->client,
+            'items' => $items,
+            'summary' => [
+                'item_rows' => count($items),
+                'total_qty' => $totalQty,
+                'total_weight' => round($totalWeight, 2),
+                'total_value' => round($totalValue, 2),
+            ],
+        ]);
+    }
+
+    /**
+     * Export Vendor Intake Report as CSV.
+     */
+    public function exportVendorReport(Request $request)
+    {
+        $clientId = (int) $request->input('client_id');
+        $client = Client::findOrFail($clientId);
+        $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
+        $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+
+        $reportData = $this->buildVendorPalletData($client->id, $startDate, $endDate);
+        $filename = 'vendor_intake_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $client->name) . '_' . date('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($reportData, $client) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Vendor', $client->name, 'Company', $client->company ?: '-', 'Email', $client->email ?: '-']);
+            fputcsv($out, []);
+            fputcsv($out, ['Pallet Barcode', 'Date', 'Description', 'Location', 'Status', 'Pallet Est. Qty', 'Intake Items Qty', 'Net Weight (lbs)', 'Total Value ($)']);
+
+            foreach ($reportData['pallets'] as $p) {
+                fputcsv($out, [
+                    $p->barcode_number,
+                    $p->formatted_date,
+                    $p->description ?: '-',
+                    $p->put_away_location ?: '-',
+                    $p->status,
+                    $p->estimated_count,
+                    $p->items_qty,
+                    number_format($p->weight, 2, '.', ''),
+                    number_format($p->total_value, 2, '.', ''),
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function buildVendorPalletData(int $clientId, ?string $startDate, ?string $endDate): array
+    {
+        $query = Pallet::where('client_id', $clientId);
+        if ($startDate && $endDate) {
+            $query->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+        } elseif ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        } elseif ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        $pallets = $query->orderBy('created_at', 'desc')->get();
+        if ($pallets->isEmpty()) {
+            return [
+                'pallets' => collect(),
+                'summary' => [
+                    'total_pallets' => 0,
+                    'total_pallet_qty' => 0,
+                    'total_items_qty' => 0,
+                    'total_weight' => 0,
+                    'total_value' => 0,
+                ],
+            ];
+        }
+
+        $palletIds = $pallets->pluck('id')->all();
+        $barcodes = $pallets->pluck('barcode_number')->filter()->unique()->values()->all();
+
+        $idToBarcode = [];
+        $statsByBarcode = [];
+        foreach ($pallets as $p) {
+            $idToBarcode[$p->id] = $p->barcode_number;
+            $statsByBarcode[$p->barcode_number] = [
+                'items_count' => 0,
+                'items_qty' => 0,
+                'total_value' => 0.0,
+                'streams' => [],
+            ];
+        }
+
+        $accumulate = function (string $barcode, string $stream, int $qty, float $unitPrice) use (&$statsByBarcode) {
+            if (!isset($statsByBarcode[$barcode])) {
+                return;
+            }
+            $statsByBarcode[$barcode]['items_count']++;
+            $statsByBarcode[$barcode]['items_qty'] += $qty;
+            $statsByBarcode[$barcode]['total_value'] += ($qty * $unitPrice);
+            $statsByBarcode[$barcode]['streams'][$stream] = ($statsByBarcode[$barcode]['streams'][$stream] ?? 0) + $qty;
+        };
+
+        $streamTables = [
+            'refurbishing_items' => 'Refurb',
+            'ecommerce_items' => 'E-commerce',
+            'it_assets_items' => 'IT Assets',
+            'data_destruction_items' => 'NIST / Data',
+            'universal_waste_items' => 'Universal Waste',
+        ];
+
+        foreach ($streamTables as $table => $label) {
+            if (!Schema::hasTable($table)) continue;
+            $rows = DB::table($table)
+                ->whereNull('deleted_at')
+                ->where(function ($q) use ($palletIds, $barcodes) {
+                    $q->whereIn('pallet_id', $palletIds);
+                    if (!empty($barcodes)) {
+                        $q->orWhereIn('pallet_number', $barcodes);
+                    }
+                })
+                ->get(['pallet_id', 'pallet_number', 'quantity', 'estimated_value']);
+
+            foreach ($rows as $r) {
+                $bc = $r->pallet_number ?: ($idToBarcode[$r->pallet_id] ?? null);
+                if ($bc) {
+                    $accumulate($bc, $label, max(1, (int) ($r->quantity ?? 1)), (float) ($r->estimated_value ?? 0));
+                }
+            }
+        }
+
+        if (Schema::hasTable('repair_entries') && !empty($barcodes)) {
+            $repairs = DB::table('repair_entries')
+                ->whereNull('deleted_at')
+                ->where(function ($q) use ($barcodes) {
+                    $q->whereIn('pallet_info', $barcodes)
+                      ->orWhereIn('item_barcode', $barcodes);
+                })
+                ->get(['pallet_info', 'item_barcode', 'quantity', 'price', 'cost_estimate']);
+
+            foreach ($repairs as $r) {
+                $bc = isset($statsByBarcode[$r->pallet_info]) ? $r->pallet_info : $r->item_barcode;
+                if ($bc) {
+                    $accumulate($bc, 'Repair', max(1, (int) ($r->quantity ?? 1)), (float) ($r->price ?: $r->cost_estimate ?: 0));
+                }
+            }
+        }
+
+        if (Schema::hasTable('inventories') && !empty($barcodes)) {
+            $inventories = DB::table('inventories')
+                ->whereNull('deleted_at')
+                ->where(function ($q) use ($barcodes) {
+                    $q->whereIn('pallet_number', $barcodes)
+                      ->orWhereIn('barcode', $barcodes);
+                })
+                ->get(['pallet_number', 'barcode', 'quantity', 'price', 'estimated_value']);
+
+            foreach ($inventories as $r) {
+                $bc = isset($statsByBarcode[$r->pallet_number]) ? $r->pallet_number : $r->barcode;
+                if ($bc) {
+                    $accumulate($bc, 'Inventory', max(1, (int) ($r->quantity ?? 1)), (float) ($r->price ?: $r->estimated_value ?: 0));
+                }
+            }
+        }
+
+        $totalPalletQty = 0;
+        $totalItemsQty = 0;
+        $totalWeight = 0.0;
+        $totalValue = 0.0;
+
+        $enriched = $pallets->map(function ($p) use ($statsByBarcode, &$totalPalletQty, &$totalItemsQty, &$totalWeight, &$totalValue) {
+            $st = $statsByBarcode[$p->barcode_number] ?? ['items_count' => 0, 'items_qty' => 0, 'total_value' => 0.0, 'streams' => []];
+            $estQty = (int) ($p->estimated_count ?? 0);
+            $weight = (float) ($p->net_weight ?? $p->gross_weight ?? 0);
+
+            $totalPalletQty += $estQty;
+            $totalItemsQty += $st['items_qty'];
+            $totalWeight += $weight;
+            $totalValue += $st['total_value'];
+
+            return (object) [
+                'id' => $p->id,
+                'barcode_number' => $p->barcode_number,
+                'description' => $p->description,
+                'put_away_location' => $p->put_away_location,
+                'status' => $p->status,
+                'estimated_count' => $estQty,
+                'items_count' => $st['items_count'],
+                'items_qty' => $st['items_qty'],
+                'weight' => $weight,
+                'total_value' => $st['total_value'],
+                'streams' => $st['streams'],
+                'formatted_date' => optional($p->created_at)->format('M d, Y') ?: '-',
+            ];
+        });
+
+        return [
+            'pallets' => $enriched,
+            'summary' => [
+                'total_pallets' => $enriched->count(),
+                'total_pallet_qty' => $totalPalletQty,
+                'total_items_qty' => $totalItemsQty,
+                'total_weight' => round($totalWeight, 2),
+                'total_value' => round($totalValue, 2),
+            ],
+        ];
+    }
+
+    private function fetchItemsForPallet(Pallet $pallet): array
+    {
+        $items = [];
+        $palletId = $pallet->id;
+        $barcode = $pallet->barcode_number;
+
+        $streamTables = [
+            'refurbishing_items' => 'Refurbishing',
+            'ecommerce_items' => 'E-commerce',
+            'it_assets_items' => 'IT Assets',
+            'data_destruction_items' => 'NIST / Data',
+            'universal_waste_items' => 'Universal Waste',
+        ];
+
+        foreach ($streamTables as $table => $label) {
+            if (!Schema::hasTable($table)) continue;
+            $rows = DB::table($table)
+                ->whereNull('deleted_at')
+                ->where(function ($q) use ($palletId, $barcode) {
+                    $q->where('pallet_id', $palletId);
+                    if (!empty($barcode)) {
+                        $q->orWhere('pallet_number', $barcode);
+                    }
+                })
+                ->get(['name', 'brand', 'model', 'category', 'barcode', 'serial_number', 'quantity', 'estimated_value', 'weight', 'status']);
+
+            foreach ($rows as $r) {
+                $qty = max(1, (int) ($r->quantity ?? 1));
+                $unitPrice = (float) ($r->estimated_value ?? 0);
+                $items[] = [
+                    'stream' => $label,
+                    'name' => $r->name ?: trim(($r->brand ?? '') . ' ' . ($r->model ?? '')) ?: 'Unnamed Item',
+                    'brand_model' => trim(($r->brand ?? '') . ' ' . ($r->model ?? '')) ?: '-',
+                    'category' => $r->category ?: '-',
+                    'barcode_serial' => $r->serial_number ?: ($r->barcode ?: '-'),
+                    'quantity' => $qty,
+                    'unit_price' => $unitPrice,
+                    'total_price' => round($qty * $unitPrice, 2),
+                    'weight' => (float) ($r->weight ?? 0),
+                    'status' => $r->status ?: '-',
+                ];
+            }
+        }
+
+        if (Schema::hasTable('repair_entries') && !empty($barcode)) {
+            $repairs = DB::table('repair_entries')
+                ->whereNull('deleted_at')
+                ->where(function ($q) use ($barcode) {
+                    $q->where('pallet_info', $barcode)
+                      ->orWhere('item_barcode', $barcode);
+                })
+                ->get(['device_type', 'brand_category', 'item_description', 'category', 'serial_number', 'item_barcode', 'quantity', 'price', 'cost_estimate', 'status']);
+
+            foreach ($repairs as $r) {
+                $qty = max(1, (int) ($r->quantity ?? 1));
+                $unitPrice = (float) ($r->price ?: $r->cost_estimate ?: 0);
+                $items[] = [
+                    'stream' => 'Repair',
+                    'name' => $r->item_description ?: $r->device_type ?: 'Repair Item',
+                    'brand_model' => $r->brand_category ?: '-',
+                    'category' => $r->category ?: '-',
+                    'barcode_serial' => $r->serial_number ?: ($r->item_barcode ?: '-'),
+                    'quantity' => $qty,
+                    'unit_price' => $unitPrice,
+                    'total_price' => round($qty * $unitPrice, 2),
+                    'weight' => 0.0,
+                    'status' => $r->status ?: '-',
+                ];
+            }
+        }
+
+        if (Schema::hasTable('inventories') && !empty($barcode)) {
+            $inventories = DB::table('inventories')
+                ->whereNull('deleted_at')
+                ->where(function ($q) use ($barcode) {
+                    $q->where('pallet_number', $barcode)
+                      ->orWhere('barcode', $barcode);
+                })
+                ->get(['name', 'brand', 'model', 'brand_category', 'category', 'barcode', 'serial_number', 'quantity', 'price', 'estimated_value', 'weight', 'status']);
+
+            foreach ($inventories as $r) {
+                $qty = max(1, (int) ($r->quantity ?? 1));
+                $unitPrice = (float) ($r->price ?: $r->estimated_value ?: 0);
+                $items[] = [
+                    'stream' => 'Inventory',
+                    'name' => $r->name ?: 'Inventory Item',
+                    'brand_model' => $r->brand_category ?: trim(($r->brand ?? '') . ' ' . ($r->model ?? '')) ?: '-',
+                    'category' => $r->category ?: '-',
+                    'barcode_serial' => $r->serial_number ?: ($r->barcode ?: '-'),
+                    'quantity' => $qty,
+                    'unit_price' => $unitPrice,
+                    'total_price' => round($qty * $unitPrice, 2),
+                    'weight' => (float) ($r->weight ?? 0),
+                    'status' => $r->status ?: '-',
+                ];
+            }
+        }
+
+        return $items;
     }
 }

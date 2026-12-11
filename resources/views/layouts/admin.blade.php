@@ -86,11 +86,16 @@
         }
         html[data-sidebar-tone="dark"] #main-sidebar a.sidebar-menu-item:not([data-sidebar-active="true"]),
         html[data-sidebar-tone="dark"] #main-sidebar .sidebar-menu-item > button {
+            background-color: transparent !important;
             color: #e2e8f0 !important;
+        }
+        html[data-sidebar-tone="dark"] #main-sidebar .sidebar-menu-item > button[data-sidebar-active-parent="true"] {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            color: #ffffff !important;
         }
         html[data-sidebar-tone="dark"] #main-sidebar a.sidebar-menu-item:not([data-sidebar-active="true"]):hover,
         html[data-sidebar-tone="dark"] #main-sidebar .sidebar-menu-item > button:hover {
-            background-color: rgba(255, 255, 255, 0.08) !important;
+            background-color: rgba(255, 255, 255, 0.14) !important;
             color: #ffffff !important;
         }
         html[data-sidebar-tone="dark"] #main-sidebar a.sidebar-menu-item:not([data-sidebar-active="true"]) > div:first-of-type,

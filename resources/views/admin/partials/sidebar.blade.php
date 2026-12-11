@@ -69,7 +69,15 @@
                     ],
                     ['icon' => 'fa-shopping-cart', 'label' => 'Orders', 'route' => 'admin.orders.index', 'match' => ['admin.orders.*']],
                     ['icon' => 'fa-users', 'label' => 'Clients', 'route' => 'admin.clients', 'match' => ['admin.clients*']],
-                    ['icon' => 'fa-chart-bar', 'label' => 'Reports', 'route' => 'admin.report.index', 'match' => ['admin.report.*']],
+                    [
+                        'icon' => 'fa-chart-bar',
+                        'label' => 'Reports',
+                        'is_dropdown' => true,
+                        'submenu' => [
+                            ['label' => 'ESG / Processing Report', 'route' => 'admin.report.index'],
+                            ['label' => 'Vendor Intake Report', 'route' => 'admin.report.vendor'],
+                        ],
+                    ],
                 ],
                 'HR & System' => [
                     [
