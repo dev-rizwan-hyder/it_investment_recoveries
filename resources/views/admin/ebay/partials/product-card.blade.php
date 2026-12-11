@@ -113,6 +113,14 @@
     } elseif ($markedStatus === 'both' || $markedStatus === true) {
         $cardStyleClass = 'border-emerald-350 bg-emerald-100/55 ring-1 ring-emerald-100/30';
     }
+    
+    // Apply status-based card background coloring
+    if ($productStatus === 'Processing') {
+        $cardStyleClass = 'border-amber-300 bg-yellow-50 hover:border-amber-400 ring-1 ring-amber-100/40';
+    } elseif ($productStatus === 'Completed') {
+        $cardStyleClass = 'border-emerald-300 bg-green-50 hover:border-emerald-400 ring-1 ring-emerald-100/40';
+    }
+    
     if ($isBlinking) {
         $cardStyleClass .= ' blinking-red-card';
     }
