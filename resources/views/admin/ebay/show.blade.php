@@ -38,7 +38,7 @@
 @endpush
 
 @section('content')
-    <div class="w-full max-w-7xl mx-auto">
+    <div class="w-full max-w-8xl mx-auto">
         <!-- Header -->
         <div class="mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
@@ -58,47 +58,43 @@
             </div>
         </div>
 
-        <!-- Client Details Section (at top, linked to pallet) -->
-        @if (
-            !empty($product['client_name']) ||
-                !empty($product['client_company']) ||
-                !empty($product['client_email']) ||
-                !empty($product['client_phone']))
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
-                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
-                    <i class="fa-solid fa-user-tie text-blue-500 text-sm"></i>
-                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Client Details</h3>
+        <!-- Client Details Section (at top, above Barcode - pulled from selected pallet) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
+            <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                <i class="fa-solid fa-user-tie text-blue-500 text-sm"></i>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Client Details (From Pallet)</h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <div class="form-field">
+                    <label class="detail-label">Client Name</label>
+                    <div class="detail-value">{{ $product['client_name'] ?? '—' }}</div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                    @if (!empty($product['client_name']))
-                        <div class="form-field">
-                            <label class="detail-label">Client Name</label>
-                            <div class="detail-value">{{ $product['client_name'] }}</div>
-                        </div>
-                    @endif
-                    @if (!empty($product['client_company']))
-                        <div class="form-field">
-                            <label class="detail-label">Company</label>
-                            <div class="detail-value">{{ $product['client_company'] }}</div>
-                        </div>
-                    @endif
-                    @if (!empty($product['client_email']))
-                        <div class="form-field">
-                            <label class="detail-label">Email</label>
-                            <div class="detail-value"><a href="mailto:{{ $product['client_email'] }}"
-                                    class="text-indigo-600 hover:underline">{{ $product['client_email'] }}</a></div>
-                        </div>
-                    @endif
-                    @if (!empty($product['client_phone']))
-                        <div class="form-field">
-                            <label class="detail-label">Phone</label>
-                            <div class="detail-value"><a href="tel:{{ $product['client_phone'] }}"
-                                    class="text-indigo-600 hover:underline">{{ $product['client_phone'] }}</a></div>
-                        </div>
-                    @endif
+                <div class="form-field">
+                    <label class="detail-label">Company</label>
+                    <div class="detail-value">{{ $product['client_company'] ?? '—' }}</div>
+                </div>
+                <div class="form-field">
+                    <label class="detail-label">Email</label>
+                    <div class="detail-value text-sm leading-tight">
+                        @if (!empty($product['client_email']))
+                            <a href="mailto:{{ $product['client_email'] }}" class="text-indigo-600 hover:underline">{{ $product['client_email'] }}</a>
+                        @else
+                            —
+                        @endif
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label class="detail-label">Phone</label>
+                    <div class="detail-value text-sm leading-tight">
+                        @if (!empty($product['client_phone']))
+                            <a href="tel:{{ $product['client_phone'] }}" class="text-indigo-600 hover:underline">{{ $product['client_phone'] }}</a>
+                        @else
+                            —
+                        @endif
+                    </div>
                 </div>
             </div>
-        @endif
+        </div>
 
         <!-- Barcode Section -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6">
@@ -339,64 +335,6 @@
                 </div>
             </div>
         @endif
-
-        <!-- Images Section (at the end, full width) -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
-            <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
-                <i class="fa-solid fa-images text-indigo-500 text-sm"></i>
-                <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Images
-                    ({{ count($product['images']) }})</h2>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                @forelse ($product['images'] as $image)
-                    @php
-                        $imageUrl = asset(
-                            'ebay-product/' . rawurlencode($product['folder']) . '/' . rawurlencode($image['filename']),
-                        );
-                        $extension = strtolower(pathinfo($image['filename'], PATHINFO_EXTENSION));
-                        $previewable = in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp']);
-                    @endphp
-                    <div
-                        class="relative aspect-square rounded-lg overflow-hidden border border-slate-100 bg-slate-50 hover:shadow-md transition-all">
-                        @if ($previewable)
-                            <img src="{{ $imageUrl }}" alt="{{ $image['original_name'] }}"
-                                class="w-full h-full object-cover">
-                        @else
-                            <div class="w-full h-full flex items-center justify-center bg-slate-100">
-                                <div class="text-center">
-                                    <i class="fa-regular fa-file-image text-2xl text-slate-400 block mb-2"></i>
-                                    <span class="text-xs font-bold text-slate-500">{{ strtoupper($extension) }}</span>
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-                @empty
-                    <div
-                        class="col-span-full flex h-24 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-slate-400">
-                        <div class="text-center">
-                            <i class="fa-regular fa-image text-xl mb-1 block"></i>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">No Images
-                                Uploaded</span>
-                        </div>
-                    </div>
-                @endforelse
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <div
-            class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-            <div>
-                <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Last Modified</p>
-                <p class="text-xs font-bold text-slate-700">{{ $product['created_at_denver'] ?? 'N/A' }}</p>
-            </div>
-            <a href="{{ route('admin.ebay-products.index') }}"
-                class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider rounded-xl transition-all">
-                <i class="fas fa-arrow-left mr-2"></i> Back
-            </a>
-        </div>
-    </div>
-@endsection
 
         <!-- Images Section (at the end, full width) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">

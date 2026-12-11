@@ -227,41 +227,6 @@
                     <input type="hidden" id="edit-linked-product-no">
                     <input type="hidden" name="lot_info" id="lot-info-input" value="{{ old('lot_info', $item->lot_info ?? '') }}">
                 </div>
-
-                <!-- Direct Link Fields -->
-                <div class="pt-3 border-t border-slate-200/60 space-y-2.5">
-                    <p class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Direct Links (Optional)</p>
-                    
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">eBay Link</label>
-                        <input type="url" name="ebay_link" value="{{ old('ebay_link', $item->ebay_link ?? '') }}" placeholder="https://..."
-                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Website Link</label>
-                        <input type="url" name="website_link" value="{{ old('website_link', $item->website_link ?? '') }}" placeholder="https://..."
-                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Social Media 1</label>
-                        <input type="url" name="social_media_1" value="{{ old('social_media_1', $item->social_media_1 ?? '') }}" placeholder="https://..."
-                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Social Media 2</label>
-                        <input type="url" name="social_media_2" value="{{ old('social_media_2', $item->social_media_2 ?? '') }}" placeholder="https://..."
-                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Social Media 3</label>
-                        <input type="url" name="social_media_3" value="{{ old('social_media_3', $item->social_media_3 ?? '') }}" placeholder="https://..."
-                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
-                    </div>
-                </div>
             </div>
 
             <!-- COLUMN 2: Category, Stock & Parcel Dimensions -->
@@ -370,16 +335,26 @@
                         </div>
                     </div>
                 </div>
+                <!-- Direct Links -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                    <p class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Direct Links (Optional)</p>
+                    
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">eBay Link</label>
+                        <input type="url" name="ebay_link" value="{{ old('ebay_link', $item->ebay_link ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Website Link</label>
+                        <input type="url" name="website_link" value="{{ old('website_link', $item->website_link ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
+                </div>
             </div>
 
-            <!-- COLUMN 3: Notes, Barcode & Photos -->
+            <!-- COLUMN 3: Notes & Photos -->
             <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                <div class="space-y-1.5">
-                    <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Barcode</label>
-                    <input type="text" name="barcode" value="{{ old('barcode', $item->barcode) }}"
-                        class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-semibold outline-none focus:border-blue-500">
-                </div>
-
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Notes</label>
                     <textarea name="notes" rows="3" placeholder="Item notes..."
@@ -387,33 +362,50 @@
                 </div>
 
                 <div class="space-y-2 pt-2 border-t border-slate-100">
-                    <div class="flex justify-between items-center">
-                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                            Repair / Product Photos ({{ count($repairPhotos) }})
-                        </p>
-                    </div>
 
                     @if(count($repairPhotos) > 0)
-                        <div class="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto p-1">
-                            @foreach($repairPhotos as $photoPath)
-                                @php
-                                    $photoUrl = str_starts_with($photoPath, 'http') ? $photoPath : asset(ltrim($photoPath, '/'));
-                                @endphp
-                                <label class="relative group block rounded-xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer">
-                                    <img src="{{ $photoUrl }}" alt="Photo" class="w-full h-20 object-cover">
-                                    <div class="px-1.5 py-1 bg-white/95 border-t border-slate-100 flex items-center gap-1 text-[10px] font-bold text-rose-600">
-                                        <input type="checkbox" name="removed_existing_repair_photos[]" value="{{ $photoPath }}" class="rounded text-rose-600">
-                                        <span>Remove</span>
-                                    </div>
-                                </label>
-                            @endforeach
+                        <div class="pt-2 border-t border-slate-100">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                                Existing Photos ({{ count($repairPhotos) }})
+                            </p>
+                            <div class="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto p-1">
+                                @foreach($repairPhotos as $photoPath)
+                                    @php
+                                        $photoUrl = str_starts_with($photoPath, 'http') ? $photoPath : asset(ltrim($photoPath, '/'));
+                                    @endphp
+                                    <label class="relative group block rounded-xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer">
+                                        <img src="{{ $photoUrl }}" alt="Photo" class="w-full h-20 object-cover">
+                                        <div class="px-1.5 py-1 bg-white/95 border-t border-slate-100 flex items-center gap-1 text-[10px] font-bold text-rose-600">
+                                            <input type="checkbox" name="removed_existing_repair_photos[]" value="{{ $photoPath }}" class="rounded text-rose-600">
+                                            <span>Remove</span>
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
                         </div>
                     @endif
-
-                    <div class="space-y-1.5">
+                    <div class="space-y-1.5 pt-2 border-t border-slate-100">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Add New Photos</label>
                         <input type="file" name="repair_photos[]" multiple accept="image/*"
                             class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    </div>
+                    <!-- Social Media Links -->
+                    <div class="space-y-2">
+                        <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Social Media 1</p>
+                        <input type="url" name="social_media_1" value="{{ old('social_media_1', $item->social_media_1 ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Social Media 2</p>
+                        <input type="url" name="social_media_2" value="{{ old('social_media_2', $item->social_media_2 ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Social Media 3</p>
+                        <input type="url" name="social_media_3" value="{{ old('social_media_3', $item->social_media_3 ?? '') }}" placeholder="https://..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                     </div>
                 </div>
             </div>

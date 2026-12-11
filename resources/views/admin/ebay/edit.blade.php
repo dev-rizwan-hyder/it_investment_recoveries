@@ -37,7 +37,7 @@
 @endpush
 
 @section('content')
-<div class="w-full max-w-7xl mx-auto">
+<div class="w-full max-w-8xl mx-auto">
     <!-- Header -->
     <div class="mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
