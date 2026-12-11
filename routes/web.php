@@ -659,6 +659,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/vendor/pallet/{pallet}/items', [ReportController::class, 'vendorPalletItems'])->name('report.vendor.pallet-items');
         Route::get('/reports/vendor/pallet/{pallet}/print', [ReportController::class, 'vendorPalletPrint'])->name('report.vendor.pallet-print');
         Route::get('/reports/vendor/export', [ReportController::class, 'exportVendorReport'])->name('report.vendor.export');
+        Route::get('/reports/stock', [ReportController::class, 'stockReport'])->name('report.stock');
+        Route::get('/reports/stock/print', [ReportController::class, 'stockReportPrint'])->name('report.stock.print');
+        Route::get('/reports/stock/export', [ReportController::class, 'exportStockReport'])->name('report.stock.export');
         Route::get('/report/fetch-items', [ReportController::class, 'fetchItems'])->name('report.fetchItems');
         Route::get('/report/debug', [ReportController::class, 'debugData'])->name('report.debug');
         Route::get('/report/preview', [ReportController::class, 'preview'])->name('report.preview');

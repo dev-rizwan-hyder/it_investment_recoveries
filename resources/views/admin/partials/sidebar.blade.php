@@ -76,6 +76,7 @@
                         'submenu' => [
                             ['label' => 'ESG / Processing Report', 'route' => 'admin.report.index'],
                             ['label' => 'Vendor Intake Report', 'route' => 'admin.report.vendor'],
+                            ['label' => 'Stock Report', 'route' => 'admin.report.stock'],
                         ],
                     ],
                 ],

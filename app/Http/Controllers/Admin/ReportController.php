@@ -676,4 +676,254 @@ class ReportController extends Controller
 
         return $items;
     }
+
+    /**
+     * Stock Report: live inventory stock, available qty, used qty, and valuation.
+     */
+    public function stockReport(Request $request)
+    {
+        $data = $this->buildStockReportData($request, true);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'items' => $data['items'],
+                'pagination' => $data['pagination'],
+                'summary' => $data['summary'],
+                'print_url' => route('admin.report.stock.print', $request->only(['search', 'category', 'stock_state', 'pallet_number', 'sync_status'])),
+                'export_url' => route('admin.report.stock.export', $request->only(['search', 'category', 'stock_state', 'pallet_number', 'sync_status'])),
+            ]);
+        }
+
+        $categories = DB::table('inventories')
+            ->whereNull('deleted_at')
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+
+        $palletsList = DB::table('inventories')
+            ->whereNull('deleted_at')
+            ->whereNotNull('pallet_number')
+            ->where('pallet_number', '!=', '')
+            ->distinct()
+            ->orderBy('pallet_number')
+            ->pluck('pallet_number');
+
+        return view('admin.report.stock', [
+            'items' => $data['items'],
+            'pagination' => $data['pagination'],
+            'summary' => $data['summary'],
+            'categories' => $categories,
+            'palletsList' => $palletsList,
+            'filters' => [
+                'search' => trim((string) $request->input('search', '')),
+                'category' => trim((string) $request->input('category', '')),
+                'stock_state' => trim((string) $request->input('stock_state', '')),
+                'pallet_number' => trim((string) $request->input('pallet_number', '')),
+                'sync_status' => trim((string) $request->input('sync_status', '')),
+            ],
+        ]);
+    }
+
+    /**
+     * Formal printable Stock Report view.
+     */
+    public function stockReportPrint(Request $request)
+    {
+        $data = $this->buildStockReportData($request, false);
+
+        return view('admin.report.stock-print', [
+            'items' => $data['items'],
+            'summary' => $data['summary'],
+            'filters' => [
+                'search' => trim((string) $request->input('search', '')),
+                'category' => trim((string) $request->input('category', '')),
+                'stock_state' => trim((string) $request->input('stock_state', '')),
+                'pallet_number' => trim((string) $request->input('pallet_number', '')),
+                'sync_status' => trim((string) $request->input('sync_status', '')),
+            ],
+        ]);
+    }
+
+    /**
+     * Export Stock Report as CSV.
+     */
+    public function exportStockReport(Request $request)
+    {
+        $data = $this->buildStockReportData($request, false);
+        $filename = 'stock_report_' . date('Y-m-d_His') . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'ID', 'Barcode', 'Item Name', 'Brand / Model', 'Category', 'Sub Category',
+                'Pallet', 'Location', 'Total Qty', 'Used/Sold Qty', 'Available Qty',
+                'Unit Price ($)', 'Available Value ($)', 'Stock State', 'Store Synced',
+            ]);
+
+            foreach ($data['items'] as $item) {
+                fputcsv($out, [
+                    $item['id'],
+                    $item['barcode'],
+                    $item['name'],
+                    $item['brand_model'],
+                    $item['category'],
+                    $item['sub_category'],
+                    $item['pallet_number'],
+                    $item['put_away_location'],
+                    $item['total_qty'],
+                    $item['used_qty'],
+                    $item['available_qty'],
+                    number_format($item['unit_price'], 2, '.', ''),
+                    number_format($item['available_value'], 2, '.', ''),
+                    $item['stock_state'],
+                    $item['store_synced'] ? 'Yes' : 'No',
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function buildStockReportData(Request $request, bool $paginate = true): array
+    {
+        $search = trim((string) $request->input('search', ''));
+        $category = trim((string) $request->input('category', ''));
+        $stockState = trim((string) $request->input('stock_state', ''));
+        $palletNumber = trim((string) $request->input('pallet_number', ''));
+        $syncStatus = trim((string) $request->input('sync_status', ''));
+
+        $baseQuery = DB::table('inventories')->whereNull('deleted_at');
+
+        if ($search !== '') {
+            $baseQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('barcode', 'like', "%{$search}%")
+                  ->orWhere('brand', 'like', "%{$search}%")
+                  ->orWhere('model', 'like', "%{$search}%")
+                  ->orWhere('brand_category', 'like', "%{$search}%")
+                  ->orWhere('serial_number', 'like', "%{$search}%");
+            });
+        }
+
+        if ($category !== '') {
+            $baseQuery->where('category', $category);
+        }
+
+        if ($palletNumber !== '') {
+            $baseQuery->where('pallet_number', $palletNumber);
+        }
+
+        if ($syncStatus === 'synced') {
+            $baseQuery->where(function ($q) {
+                $q->where('store_synced', 1)->orWhere('sync_status', 'synced');
+            });
+        } elseif ($syncStatus === 'unsynced') {
+            $baseQuery->where(function ($q) {
+                $q->whereNull('store_synced')->orWhere('store_synced', 0);
+            });
+        }
+
+        if ($stockState === 'in_stock') {
+            $baseQuery->whereRaw('(COALESCE(quantity, 0) - COALESCE(reuse_quantity, 0)) > 5');
+        } elseif ($stockState === 'low_stock') {
+            $baseQuery->whereRaw('(COALESCE(quantity, 0) - COALESCE(reuse_quantity, 0)) BETWEEN 1 AND 5');
+        } elseif ($stockState === 'out_of_stock') {
+            $baseQuery->whereRaw('(COALESCE(quantity, 0) - COALESCE(reuse_quantity, 0)) <= 0');
+        }
+
+        // Fast SQL aggregate summary across ALL matching rows
+        $agg = (clone $baseQuery)->selectRaw("
+            COUNT(*) as total_skus,
+            COALESCE(SUM(COALESCE(quantity, 0)), 0) as total_qty,
+            COALESCE(SUM(COALESCE(reuse_quantity, 0)), 0) as used_qty,
+            COALESCE(SUM(GREATEST(0, COALESCE(quantity, 0) - COALESCE(reuse_quantity, 0))), 0) as available_qty,
+            COALESCE(SUM(GREATEST(0, COALESCE(quantity, 0) - COALESCE(reuse_quantity, 0)) * COALESCE(NULLIF(price, 0), estimated_value, 0)), 0) as total_available_value,
+            SUM(CASE WHEN (COALESCE(quantity, 0) - COALESCE(reuse_quantity, 0)) > 5 THEN 1 ELSE 0 END) as in_stock_count,
+            SUM(CASE WHEN (COALESCE(quantity, 0) - COALESCE(reuse_quantity, 0)) BETWEEN 1 AND 5 THEN 1 ELSE 0 END) as low_stock_count,
+            SUM(CASE WHEN (COALESCE(quantity, 0) - COALESCE(reuse_quantity, 0)) <= 0 THEN 1 ELSE 0 END) as out_of_stock_count,
+            SUM(CASE WHEN store_synced = 1 OR sync_status = 'synced' THEN 1 ELSE 0 END) as synced_count
+        ")->first();
+
+        $summary = [
+            'total_skus' => (int) ($agg->total_skus ?? 0),
+            'total_qty' => (int) ($agg->total_qty ?? 0),
+            'used_qty' => (int) ($agg->used_qty ?? 0),
+            'available_qty' => (int) ($agg->available_qty ?? 0),
+            'total_available_value' => round((float) ($agg->total_available_value ?? 0), 2),
+            'in_stock_count' => (int) ($agg->in_stock_count ?? 0),
+            'low_stock_count' => (int) ($agg->low_stock_count ?? 0),
+            'out_of_stock_count' => (int) ($agg->out_of_stock_count ?? 0),
+            'synced_count' => (int) ($agg->synced_count ?? 0),
+        ];
+
+        $selectCols = [
+            'id', 'barcode', 'name', 'brand', 'model', 'brand_category',
+            'category', 'sub_category', 'pallet_number', 'put_away_location',
+            'quantity', 'reuse_quantity', 'price', 'estimated_value',
+            'status', 'store_synced', 'sync_status', 'updated_at',
+        ];
+
+        $perPage = 50;
+        $page = max(1, (int) $request->input('page', 1));
+        $totalRows = $summary['total_skus'];
+        $lastPage = max(1, (int) ceil($totalRows / $perPage));
+        if ($page > $lastPage) $page = $lastPage;
+
+        $rowsQuery = (clone $baseQuery)->select($selectCols)->orderByDesc('id');
+        if ($paginate) {
+            $rowsQuery->offset(($page - 1) * $perPage)->limit($perPage);
+        } else {
+            $rowsQuery->limit(2000);
+        }
+
+        $items = $rowsQuery->get()->map(function ($r) {
+            $totalQty = (int) ($r->quantity ?? 0);
+            $usedQty = (int) ($r->reuse_quantity ?? 0);
+            $availableQty = max(0, $totalQty - $usedQty);
+            $unitPrice = (float) ($r->price ?: $r->estimated_value ?: 0);
+            $availableValue = round($availableQty * $unitPrice, 2);
+
+            if ($availableQty <= 0) {
+                $state = 'Out of Stock';
+            } elseif ($availableQty <= 5) {
+                $state = 'Low Stock';
+            } else {
+                $state = 'In Stock';
+            }
+
+            return [
+                'id' => $r->id,
+                'barcode' => $r->barcode ?: '-',
+                'name' => $r->name ?: 'Unnamed Item',
+                'brand_model' => $r->brand_category ?: trim(($r->brand ?? '') . ' ' . ($r->model ?? '')) ?: '-',
+                'category' => $r->category ?: '-',
+                'sub_category' => $r->sub_category ?: '-',
+                'pallet_number' => $r->pallet_number ?: '-',
+                'put_away_location' => $r->put_away_location ?: '-',
+                'total_qty' => $totalQty,
+                'used_qty' => $usedQty,
+                'available_qty' => $availableQty,
+                'unit_price' => $unitPrice,
+                'available_value' => $availableValue,
+                'stock_state' => $state,
+                'store_synced' => (bool) ($r->store_synced || $r->sync_status === 'synced'),
+                'view_url' => route('admin.inventory.show', $r->id),
+            ];
+        })->values()->all();
+
+        return [
+            'items' => $items,
+            'summary' => $summary,
+            'pagination' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $totalRows,
+                'last_page' => $lastPage,
+                'from' => $totalRows > 0 ? (($page - 1) * $perPage) + 1 : 0,
+                'to' => min($totalRows, $page * $perPage),
+            ],
+        ];
+    }
 }
