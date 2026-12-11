@@ -78,6 +78,7 @@
                             ['label' => 'Vendor Intake Report', 'route' => 'admin.report.vendor'],
                             ['label' => 'Stock Report', 'route' => 'admin.report.stock'],
                             ['label' => 'Employee Report', 'route' => 'admin.report.employees'],
+                            ['label' => 'Profit & Loss Report', 'route' => 'admin.report.profit-loss'],
                         ],
                     ],
                 ],

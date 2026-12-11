@@ -677,6 +677,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/employees', [ReportController::class, 'employeeReport'])->name('report.employees');
         Route::get('/reports/employees/print', [ReportController::class, 'employeeReportPrint'])->name('report.employees.print');
         Route::get('/reports/employees/export', [ReportController::class, 'exportEmployeeReport'])->name('report.employees.export');
+        Route::get('/reports/profit-loss', [ReportController::class, 'profitLossReport'])->name('report.profit-loss');
+        Route::get('/reports/profit-loss/print', [ReportController::class, 'profitLossPrint'])->name('report.profit-loss.print');
+        Route::get('/reports/profit-loss/export', [ReportController::class, 'exportProfitLossReport'])->name('report.profit-loss.export');
         Route::get('/report/fetch-items', [ReportController::class, 'fetchItems'])->name('report.fetchItems');
         Route::get('/report/debug', [ReportController::class, 'debugData'])->name('report.debug');
         Route::get('/report/preview', [ReportController::class, 'preview'])->name('report.preview');

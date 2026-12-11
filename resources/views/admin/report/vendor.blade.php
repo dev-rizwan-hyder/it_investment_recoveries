@@ -40,7 +40,7 @@
                 </p>
             </div>
             <a id="vendor-export-btn"
-               href="{{ $selectedClient ? route('admin.report.vendor.export', ['client_id' => $selectedClient->id, 'start_date' => $startDate, 'end_date' => $endDate]) : '#' }}"
+               href="{{ $selectedClient ? route('admin.report.vendor.export', ['client_id' => $selectedClient->id, 'start_date' => $startDate, 'end_date' => $endDate, 'stream' => $stream ?? '']) : '#' }}"
                class="{{ $selectedClient ? '' : 'hidden' }} px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 transition-colors">
                 <i class="fas fa-file-csv"></i> Export CSV
             </a>
@@ -48,7 +48,7 @@
 
         <form id="vendor-filter-form" method="GET" action="{{ route('admin.report.vendor') }}"
               class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-3 border-t border-slate-100">
-            <div class="md:col-span-5 space-y-1">
+            <div class="md:col-span-3 space-y-1">
                 <label for="vendor-select" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     Select Vendor / Client <span class="text-rose-500">*</span>
                 </label>
@@ -59,6 +59,22 @@
                             {{ $client->name }}{{ $client->company ? ' (' . $client->company . ')' : '' }}
                         </option>
                     @endforeach
+                </select>
+            </div>
+
+            <div class="md:col-span-3 space-y-1">
+                <label for="vendor-stream" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Intake Stream Filter
+                </label>
+                <select id="vendor-stream" name="stream"
+                    class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 focus:bg-white">
+                    <option value="" {{ ($stream ?? '') === '' ? 'selected' : '' }}>All Intake Streams</option>
+                    <option value="refurb_ecommerce" {{ ($stream ?? '') === 'refurb_ecommerce' ? 'selected' : '' }}>Refurb / E-commerce Intake</option>
+                    <option value="nist_data" {{ ($stream ?? '') === 'nist_data' ? 'selected' : '' }}>Nist / Data Intake</option>
+                    <option value="it_assets" {{ ($stream ?? '') === 'it_assets' ? 'selected' : '' }}>IT Assets Intake</option>
+                    <option value="repair" {{ ($stream ?? '') === 'repair' ? 'selected' : '' }}>Repair Intake</option>
+                    <option value="universal_waste" {{ ($stream ?? '') === 'universal_waste' ? 'selected' : '' }}>Universal Waste Intake</option>
+                    <option value="inventory" {{ ($stream ?? '') === 'inventory' ? 'selected' : '' }}>Inventory</option>
                 </select>
             </div>
 
@@ -74,7 +90,7 @@
                     class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 focus:bg-white">
             </div>
 
-            <div class="md:col-span-3 flex items-center gap-2">
+            <div class="md:col-span-2 flex items-center gap-2">
                 <button type="submit" id="load-pallets-btn"
                     class="flex-1 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all inline-flex items-center justify-center gap-1.5">
                     <i id="load-pallets-icon" class="fas fa-filter"></i>
@@ -311,6 +327,7 @@
 
     async function loadVendorPalletsLive() {
         const clientId = document.getElementById('vendor-select')?.value || '';
+        const stream = document.getElementById('vendor-stream')?.value || '';
         const startDate = document.getElementById('start_date')?.value || '';
         const endDate = document.getElementById('end_date')?.value || '';
 
@@ -343,6 +360,7 @@
 
         const params = new URLSearchParams({
             client_id: clientId,
+            stream: stream,
             start_date: startDate,
             end_date: endDate,
         });
@@ -445,6 +463,7 @@
 
     (function () {
         const form = document.getElementById('vendor-filter-form');
+        const streamInput = document.getElementById('vendor-stream');
         const startInput = document.getElementById('start_date');
         const endInput = document.getElementById('end_date');
         const resetBtn = document.getElementById('reset-vendor-btn');
@@ -454,6 +473,9 @@
             loadVendorPalletsLive();
         });
 
+        streamInput?.addEventListener('change', () => {
+            if (document.getElementById('vendor-select')?.value) loadVendorPalletsLive();
+        });
         startInput?.addEventListener('change', () => {
             if (document.getElementById('vendor-select')?.value) loadVendorPalletsLive();
         });
@@ -464,7 +486,9 @@
         resetBtn?.addEventListener('click', () => {
             if (startInput) startInput.value = defaultStartDate;
             if (endInput) endInput.value = defaultEndDate;
+            if (streamInput) streamInput.value = '';
             if (window.jQuery && jQuery.fn.select2) {
+                jQuery('#vendor-stream').val('').trigger('change.select2');
                 jQuery('#vendor-select').val('').trigger('change');
             } else {
                 const sel = document.getElementById('vendor-select');
@@ -474,6 +498,9 @@
         });
 
         if (window.jQuery && jQuery.fn.select2) {
+            jQuery('#vendor-stream').select2({ width: '100%' }).on('change', function () {
+                if (document.getElementById('vendor-select')?.value) loadVendorPalletsLive();
+            });
             jQuery('#vendor-select').select2({
                 width: '100%',
                 placeholder: '-- Choose Vendor --',
@@ -505,9 +532,11 @@
         const loading = document.getElementById('modal-items-loading');
         const iframe = document.getElementById('pallet-report-iframe');
         const fullBtn = document.getElementById('modal-open-full-btn');
+        const stream = document.getElementById('vendor-stream')?.value || '';
 
         const basePrintUrl = `{{ url('/admin/reports/vendor/pallet') }}/${palletId}/print`;
-        if (fullBtn) fullBtn.href = basePrintUrl;
+        const streamParam = stream ? `stream=${encodeURIComponent(stream)}` : '';
+        if (fullBtn) fullBtn.href = streamParam ? `${basePrintUrl}?${streamParam}` : basePrintUrl;
 
         modal.classList.remove('hidden');
         loading.classList.remove('hidden');
@@ -515,7 +544,7 @@
         iframe.onload = () => {
             loading.classList.add('hidden');
         };
-        iframe.src = `${basePrintUrl}?embedded=1`;
+        iframe.src = streamParam ? `${basePrintUrl}?embedded=1&${streamParam}` : `${basePrintUrl}?embedded=1`;
     }
 </script>
 @endsection

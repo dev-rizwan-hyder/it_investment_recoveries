@@ -290,6 +290,7 @@ class ReportController extends Controller
         $selectedClientId = $request->filled('client_id') ? (int) $request->input('client_id') : null;
         $startDate = trim((string) $request->input('start_date', ''));
         $endDate = trim((string) $request->input('end_date', ''));
+        $stream = trim((string) $request->input('stream', ''));
         if ($startDate === '') {
             $startDate = now()->startOfMonth()->format('Y-m-d');
         }
@@ -299,7 +300,7 @@ class ReportController extends Controller
 
         $selectedClient = $selectedClientId ? $clients->firstWhere('id', $selectedClientId) : null;
         $reportData = $selectedClient
-            ? $this->buildVendorPalletData($selectedClient->id, $startDate, $endDate)
+            ? $this->buildVendorPalletData($selectedClient->id, $startDate, $endDate, $stream ?: null)
             : ['pallets' => collect(), 'summary' => ['total_pallets' => 0, 'total_pallet_qty' => 0, 'total_items_qty' => 0, 'total_weight' => 0, 'total_value' => 0]];
 
         if ($request->expectsJson() || $request->ajax()) {
@@ -312,10 +313,11 @@ class ReportController extends Controller
                 ] : null,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
+                'stream' => $stream,
                 'pallets' => $reportData['pallets']->values(),
                 'summary' => $reportData['summary'],
                 'export_url' => $selectedClient
-                    ? route('admin.report.vendor.export', ['client_id' => $selectedClient->id, 'start_date' => $startDate, 'end_date' => $endDate])
+                    ? route('admin.report.vendor.export', ['client_id' => $selectedClient->id, 'start_date' => $startDate, 'end_date' => $endDate, 'stream' => $stream])
                     : null,
             ]);
         }
@@ -326,6 +328,7 @@ class ReportController extends Controller
             'selectedClientId' => $selectedClientId,
             'startDate' => $startDate,
             'endDate' => $endDate,
+            'stream' => $stream,
             'pallets' => $reportData['pallets'],
             'summary' => $reportData['summary'],
         ]);
@@ -334,9 +337,10 @@ class ReportController extends Controller
     /**
      * AJAX endpoint: return all items inside a specific pallet for the popup modal.
      */
-    public function vendorPalletItems(Pallet $pallet)
+    public function vendorPalletItems(Request $request, Pallet $pallet)
     {
-        $items = $this->fetchItemsForPallet($pallet);
+        $stream = trim((string) $request->input('stream', '')) ?: null;
+        $items = $this->fetchItemsForPallet($pallet, $stream);
         $totalQty = array_sum(array_column($items, 'quantity'));
         $totalValue = array_sum(array_column($items, 'total_price'));
 
@@ -364,10 +368,11 @@ class ReportController extends Controller
     /**
      * Render formal printable report for a single pallet's intake items.
      */
-    public function vendorPalletPrint(Pallet $pallet)
+    public function vendorPalletPrint(Request $request, Pallet $pallet)
     {
         $pallet->load('client');
-        $items = $this->fetchItemsForPallet($pallet);
+        $stream = trim((string) $request->input('stream', '')) ?: null;
+        $items = $this->fetchItemsForPallet($pallet, $stream);
         $totalQty = array_sum(array_column($items, 'quantity'));
         $totalWeight = array_sum(array_column($items, 'weight'));
         $totalValue = array_sum(array_column($items, 'total_price'));
@@ -394,8 +399,9 @@ class ReportController extends Controller
         $client = Client::findOrFail($clientId);
         $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
         $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+        $stream = trim((string) $request->input('stream', '')) ?: null;
 
-        $reportData = $this->buildVendorPalletData($client->id, $startDate, $endDate);
+        $reportData = $this->buildVendorPalletData($client->id, $startDate, $endDate, $stream);
         $filename = 'vendor_intake_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $client->name) . '_' . date('Y-m-d') . '.csv';
 
         return response()->streamDownload(function () use ($reportData, $client) {
@@ -421,7 +427,24 @@ class ReportController extends Controller
         }, $filename, ['Content-Type' => 'text/csv']);
     }
 
-    private function buildVendorPalletData(int $clientId, ?string $startDate, ?string $endDate): array
+    private function streamMatches(?string $filterStream, string $tableKey): bool
+    {
+        if (empty($filterStream)) {
+            return true;
+        }
+
+        return match ($filterStream) {
+            'refurb_ecommerce' => in_array($tableKey, ['refurbishing_items', 'ecommerce_items'], true),
+            'nist_data' => $tableKey === 'data_destruction_items',
+            'it_assets' => $tableKey === 'it_assets_items',
+            'repair' => $tableKey === 'repair_entries',
+            'universal_waste' => $tableKey === 'universal_waste_items',
+            'inventory' => $tableKey === 'inventories',
+            default => true,
+        };
+    }
+
+    private function buildVendorPalletData(int $clientId, ?string $startDate, ?string $endDate, ?string $stream = null): array
     {
         $query = Pallet::where('client_id', $clientId);
         if ($startDate && $endDate) {
@@ -480,6 +503,7 @@ class ReportController extends Controller
         ];
 
         foreach ($streamTables as $table => $label) {
+            if (!$this->streamMatches($stream, $table)) continue;
             if (!Schema::hasTable($table)) continue;
             $rows = DB::table($table)
                 ->whereNull('deleted_at')
@@ -499,7 +523,7 @@ class ReportController extends Controller
             }
         }
 
-        if (Schema::hasTable('repair_entries') && !empty($barcodes)) {
+        if ($this->streamMatches($stream, 'repair_entries') && Schema::hasTable('repair_entries') && !empty($barcodes)) {
             $repairs = DB::table('repair_entries')
                 ->whereNull('deleted_at')
                 ->where(function ($q) use ($barcodes) {
@@ -516,7 +540,7 @@ class ReportController extends Controller
             }
         }
 
-        if (Schema::hasTable('inventories') && !empty($barcodes)) {
+        if ($this->streamMatches($stream, 'inventories') && Schema::hasTable('inventories') && !empty($barcodes)) {
             $inventories = DB::table('inventories')
                 ->whereNull('deleted_at')
                 ->where(function ($q) use ($barcodes) {
@@ -543,11 +567,6 @@ class ReportController extends Controller
             $estQty = (int) ($p->estimated_count ?? 0);
             $weight = (float) ($p->net_weight ?? $p->gross_weight ?? 0);
 
-            $totalPalletQty += $estQty;
-            $totalItemsQty += $st['items_qty'];
-            $totalWeight += $weight;
-            $totalValue += $st['total_value'];
-
             return (object) [
                 'id' => $p->id,
                 'barcode_number' => $p->barcode_number,
@@ -564,6 +583,17 @@ class ReportController extends Controller
             ];
         });
 
+        if (!empty($stream)) {
+            $enriched = $enriched->filter(fn ($p) => $p->items_count > 0)->values();
+        }
+
+        foreach ($enriched as $ep) {
+            $totalPalletQty += $ep->estimated_count;
+            $totalItemsQty += $ep->items_qty;
+            $totalWeight += $ep->weight;
+            $totalValue += $ep->total_value;
+        }
+
         return [
             'pallets' => $enriched,
             'summary' => [
@@ -576,7 +606,7 @@ class ReportController extends Controller
         ];
     }
 
-    private function fetchItemsForPallet(Pallet $pallet): array
+    private function fetchItemsForPallet(Pallet $pallet, ?string $stream = null): array
     {
         $items = [];
         $palletId = $pallet->id;
@@ -591,6 +621,7 @@ class ReportController extends Controller
         ];
 
         foreach ($streamTables as $table => $label) {
+            if (!$this->streamMatches($stream, $table)) continue;
             if (!Schema::hasTable($table)) continue;
             $rows = DB::table($table)
                 ->whereNull('deleted_at')
@@ -620,7 +651,7 @@ class ReportController extends Controller
             }
         }
 
-        if (Schema::hasTable('repair_entries') && !empty($barcode)) {
+        if ($this->streamMatches($stream, 'repair_entries') && Schema::hasTable('repair_entries') && !empty($barcode)) {
             $repairs = DB::table('repair_entries')
                 ->whereNull('deleted_at')
                 ->where(function ($q) use ($barcode) {
@@ -647,7 +678,7 @@ class ReportController extends Controller
             }
         }
 
-        if (Schema::hasTable('inventories') && !empty($barcode)) {
+        if ($this->streamMatches($stream, 'inventories') && Schema::hasTable('inventories') && !empty($barcode)) {
             $inventories = DB::table('inventories')
                 ->whereNull('deleted_at')
                 ->where(function ($q) use ($barcode) {
@@ -1146,6 +1177,184 @@ class ReportController extends Controller
                 'search' => $search,
                 'employee_id' => $employeeId ?: '',
                 'department_id' => $departmentId ?: '',
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+        ];
+    }
+
+    /**
+     * Profit & Loss Statement: Revenue (Invoices, Store Orders, eBay Orders) vs Expenses (Operating + Payroll).
+     */
+    public function profitLossReport(Request $request)
+    {
+        $data = $this->buildProfitLossData($request);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'summary' => $data['summary'],
+                'revenues' => $data['revenues'],
+                'expenses' => $data['expenses'],
+                'expense_categories' => $data['expense_categories'],
+                'filters' => $data['filters'],
+                'print_url' => route('admin.report.profit-loss.print', $data['filters']),
+                'export_url' => route('admin.report.profit-loss.export', $data['filters']),
+            ]);
+        }
+
+        return view('admin.report.profit-loss', $data);
+    }
+
+    public function profitLossPrint(Request $request)
+    {
+        $data = $this->buildProfitLossData($request);
+
+        return view('admin.report.profit-loss-print', $data);
+    }
+
+    public function exportProfitLossReport(Request $request)
+    {
+        $data = $this->buildProfitLossData($request);
+        $filename = 'profit_and_loss_' . $data['filters']['start_date'] . '_to_' . $data['filters']['end_date'] . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['IT Investment Recoveries - Profit & Loss Statement']);
+            fputcsv($out, ['Period', $data['filters']['start_date'] . ' to ' . $data['filters']['end_date']]);
+            fputcsv($out, []);
+            fputcsv($out, ['REVENUE STREAM', 'COUNT', 'AMOUNT ($)']);
+            foreach ($data['revenues'] as $rev) {
+                fputcsv($out, [$rev['label'], $rev['count'], number_format($rev['amount'], 2, '.', '')]);
+            }
+            fputcsv($out, ['TOTAL REVENUE', '', number_format($data['summary']['total_revenue'], 2, '.', '')]);
+            fputcsv($out, []);
+            fputcsv($out, ['EXPENSE CATEGORY', 'COUNT', 'AMOUNT ($)']);
+            foreach ($data['expenses'] as $exp) {
+                fputcsv($out, [$exp['label'], $exp['count'], number_format($exp['amount'], 2, '.', '')]);
+            }
+            fputcsv($out, ['TOTAL EXPENSES', '', number_format($data['summary']['total_expenses'], 2, '.', '')]);
+            fputcsv($out, []);
+            fputcsv($out, ['NET PROFIT / (LOSS)', '', number_format($data['summary']['net_profit'], 2, '.', '')]);
+            fputcsv($out, ['PROFIT MARGIN (%)', '', number_format($data['summary']['profit_margin'], 2, '.', '') . '%']);
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function buildProfitLossData(Request $request): array
+    {
+        $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
+        $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+
+        // 1. Sales Invoices Revenue
+        $invCount = 0;
+        $invAmount = 0.0;
+        if (Schema::hasTable('sales_invoices')) {
+            $inv = DB::table('sales_invoices')
+                ->whereNull('deleted_at')
+                ->whereNotIn(DB::raw('LOWER(COALESCE(status, ""))'), ['cancelled', 'void', 'draft'])
+                ->whereBetween(DB::raw('COALESCE(service_date, DATE(created_at))'), [$startDate, $endDate])
+                ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(total), 0) as amt')
+                ->first();
+            $invCount = (int) ($inv->cnt ?? 0);
+            $invAmount = (float) ($inv->amt ?? 0);
+        }
+
+        // 2. Storefront Orders Revenue
+        $ordCount = 0;
+        $ordAmount = 0.0;
+        if (Schema::hasTable('orders')) {
+            $ord = DB::table('orders')
+                ->whereNull('deleted_at')
+                ->whereNotIn(DB::raw('LOWER(COALESCE(status, ""))'), ['cancelled', 'refunded'])
+                ->whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])
+                ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(total), 0) as amt')
+                ->first();
+            $ordCount = (int) ($ord->cnt ?? 0);
+            $ordAmount = (float) ($ord->amt ?? 0);
+        }
+
+        // 3. eBay Orders Revenue
+        $ebayCount = 0;
+        $ebayAmount = 0.0;
+        if (Schema::hasTable('ebay_orders')) {
+            $ebay = DB::table('ebay_orders')
+                ->whereRaw("UPPER(COALESCE(cancel_state, '')) NOT IN ('CANCELED', 'CANCELLED')")
+                ->whereBetween(DB::raw('COALESCE(DATE(ebay_created_at), DATE(created_at))'), [$startDate, $endDate])
+                ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(total_amount), 0) as amt')
+                ->first();
+            $ebayCount = (int) ($ebay->cnt ?? 0);
+            $ebayAmount = (float) ($ebay->amt ?? 0);
+        }
+
+        $revenues = [
+            ['key' => 'sales_invoices', 'label' => 'Sales Invoices', 'count' => $invCount, 'amount' => round($invAmount, 2)],
+            ['key' => 'store_orders', 'label' => 'Storefront Orders', 'count' => $ordCount, 'amount' => round($ordAmount, 2)],
+            ['key' => 'ebay_orders', 'label' => 'eBay Sales', 'count' => $ebayCount, 'amount' => round($ebayAmount, 2)],
+        ];
+        $totalRevenue = round($invAmount + $ordAmount + $ebayAmount, 2);
+
+        // 4. Operating Expenses grouped by category
+        $expenseCategories = [];
+        $operatingExpTotal = 0.0;
+        $operatingExpCount = 0;
+        if (Schema::hasTable('expenses')) {
+            $expRows = DB::table('expenses')
+                ->whereNull('deleted_at')
+                ->whereBetween(DB::raw('COALESCE(date, DATE(created_at))'), [$startDate, $endDate])
+                ->selectRaw("COALESCE(NULLIF(TRIM(category), ''), 'General Expense') as cat, COUNT(*) as cnt, COALESCE(SUM(amount), 0) as amt")
+                ->groupBy('cat')
+                ->orderByDesc('amt')
+                ->get();
+
+            foreach ($expRows as $er) {
+                $amt = round((float) $er->amt, 2);
+                $cnt = (int) $er->cnt;
+                $operatingExpTotal += $amt;
+                $operatingExpCount += $cnt;
+                $expenseCategories[] = [
+                    'label' => $er->cat,
+                    'count' => $cnt,
+                    'amount' => $amt,
+                ];
+            }
+        }
+
+        // 5. HR Payroll Expenses
+        $payrollCount = 0;
+        $payrollAmount = 0.0;
+        if (Schema::hasTable('payrolls')) {
+            $pay = DB::table('payrolls')
+                ->whereNull('deleted_at')
+                ->where('payment_status', '!=', 'Cancelled')
+                ->whereBetween('pay_period_start', [$startDate, $endDate])
+                ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(net_salary), 0) as amt')
+                ->first();
+            $payrollCount = (int) ($pay->cnt ?? 0);
+            $payrollAmount = round((float) ($pay->amt ?? 0), 2);
+        }
+
+        $expenses = array_merge($expenseCategories, [
+            ['label' => 'HR Payroll (Salaries & Wages)', 'count' => $payrollCount, 'amount' => $payrollAmount],
+        ]);
+        $totalExpenses = round($operatingExpTotal + $payrollAmount, 2);
+        $netProfit = round($totalRevenue - $totalExpenses, 2);
+        $profitMargin = $totalRevenue > 0 ? round(($netProfit / $totalRevenue) * 100, 2) : 0.0;
+
+        return [
+            'revenues' => $revenues,
+            'expenses' => $expenses,
+            'expense_categories' => $expenseCategories,
+            'summary' => [
+                'total_revenue' => $totalRevenue,
+                'operating_expenses' => round($operatingExpTotal, 2),
+                'payroll_expenses' => $payrollAmount,
+                'total_expenses' => $totalExpenses,
+                'net_profit' => $netProfit,
+                'is_profit' => $netProfit >= 0,
+                'profit_margin' => $profitMargin,
+            ],
+            'filters' => [
                 'start_date' => $startDate,
                 'end_date' => $endDate,
             ],
