@@ -55,6 +55,22 @@
         @csrf
         @method('PATCH')
 
+        @if ($errors->any())
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-4 mb-4">
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-circle-exclamation text-red-500 mt-1 flex-shrink-0"></i>
+                <div>
+                    <h4 class="font-bold text-red-700 text-sm mb-2">Please fix the following errors:</h4>
+                    <ul class="list-disc list-inside space-y-1 text-sm text-red-600">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        </div>
+        @endif
+
         <!-- Client Details Section -->
         @if (!empty($product['client_name']) || !empty($product['client_company']) || !empty($product['client_email']) || !empty($product['client_phone']))
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
@@ -359,3 +375,63 @@
     </form>
 </div>
 @endsection
+
+<script>
+document.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const form = e.target;
+    const formData = new FormData(form);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
+    
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json',
+            },
+            body: formData,
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.success) {
+            // Show success message
+            const successMsg = document.createElement('div');
+            successMsg.className = 'fixed top-4 right-4 bg-emerald-50 border border-emerald-200 rounded-lg p-4 shadow-lg z-50';
+            successMsg.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                    <span class="text-emerald-700 font-semibold">${data.message}</span>
+                </div>
+            `;
+            document.body.appendChild(successMsg);
+            
+            // Redirect after 1.5 seconds
+            setTimeout(() => {
+                window.location.href = '{{ route('admin.ebay-products.show', ['folder' => $product['folder']]) }}';
+            }, 1500);
+        } else {
+            // Check if validation errors exist
+            if (data.errors) {
+                const errorMessages = Object.values(data.errors).flat();
+                alert('Validation errors:\n\n' + errorMessages.join('\n'));
+            } else {
+                alert('Error: ' + (data.message || 'Failed to save product'));
+            }
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
+    } catch (error) {
+        console.error('Form submission error:', error);
+        alert('An error occurred while saving. Check the console for details.\n\nError: ' + error.message);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    }
+});
+</script>
