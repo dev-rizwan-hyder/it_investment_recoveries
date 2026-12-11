@@ -152,36 +152,6 @@
             </div>
         </div>
 
-        <!-- Links Section -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-            <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
-                <i class="fa-solid fa-link text-purple-500 text-sm"></i>
-                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Links</h3>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                <div class="form-field">
-                    <label class="form-label">eBay Link</label>
-                    <input type="url" name="ebay_link" value="{{ $product['ebay_link'] ?? '' }}" class="form-input" placeholder="https://...">
-                </div>
-                <div class="form-field">
-                    <label class="form-label">Website Link</label>
-                    <input type="url" name="website_link" value="{{ $product['website_link'] ?? '' }}" class="form-input" placeholder="https://...">
-                </div>
-                <div class="form-field">
-                    <label class="form-label">Social Media 1</label>
-                    <input type="url" name="social_media_1" value="{{ $product['social_media_1'] ?? '' }}" class="form-input" placeholder="https://...">
-                </div>
-                <div class="form-field">
-                    <label class="form-label">Social Media 2</label>
-                    <input type="url" name="social_media_2" value="{{ $product['social_media_2'] ?? '' }}" class="form-input" placeholder="https://...">
-                </div>
-                <div class="form-field">
-                    <label class="form-label">Social Media 3</label>
-                    <input type="url" name="social_media_3" value="{{ $product['social_media_3'] ?? '' }}" class="form-input" placeholder="https://...">
-                </div>
-            </div>
-        </div>
-
          <!-- Category Information -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
             <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
@@ -325,6 +295,36 @@
                 <div class="form-field">
                     <label class="form-label">Weight</label>
                     <input type="text" name="parcel_weight" value="{{ $product['parcel_weight'] ?? '' }}" class="form-input">
+                </div>
+            </div>
+        </div>
+
+        <!-- Links Section -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                <i class="fa-solid fa-link text-purple-500 text-sm"></i>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Links</h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <div class="form-field">
+                    <label class="form-label">eBay Link</label>
+                    <input type="url" name="ebay_link" value="{{ $product['ebay_link'] ?? '' }}" class="form-input" placeholder="https://...">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Website Link</label>
+                    <input type="url" name="website_link" value="{{ $product['website_link'] ?? '' }}" class="form-input" placeholder="https://...">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Social Media 1</label>
+                    <input type="url" name="social_media_1" value="{{ $product['social_media_1'] ?? '' }}" class="form-input" placeholder="https://...">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Social Media 2</label>
+                    <input type="url" name="social_media_2" value="{{ $product['social_media_2'] ?? '' }}" class="form-input" placeholder="https://...">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Social Media 3</label>
+                    <input type="url" name="social_media_3" value="{{ $product['social_media_3'] ?? '' }}" class="form-input" placeholder="https://...">
                 </div>
             </div>
         </div>
