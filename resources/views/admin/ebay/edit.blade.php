@@ -226,6 +226,9 @@
                         <option value="Good" {{ ($product['condition'] ?? '') === 'Good' ? 'selected' : '' }}>Good</option>
                         <option value="Fair" {{ ($product['condition'] ?? '') === 'Fair' ? 'selected' : '' }}>Fair</option>
                         <option value="Poor" {{ ($product['condition'] ?? '') === 'Poor' ? 'selected' : '' }}>Poor</option>
+                        @if (!empty($product['condition']) && !in_array($product['condition'], ['New', 'Like New', 'Good', 'Fair', 'Poor']))
+                            <option value="{{ $product['condition'] }}" selected>{{ $product['condition'] }} (Legacy)</option>
+                        @endif
                     </select>
                 </div>
             </div>
