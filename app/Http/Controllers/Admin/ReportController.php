@@ -926,4 +926,229 @@ class ReportController extends Controller
             ],
         ];
     }
+
+    /**
+     * Employee Report: attendance, hours worked, leaves, and payroll summary.
+     */
+    public function employeeReport(Request $request)
+    {
+        $data = $this->buildEmployeeReportData($request);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'employees' => $data['rows'],
+                'summary' => $data['summary'],
+                'start_date' => $data['filters']['start_date'],
+                'end_date' => $data['filters']['end_date'],
+                'print_url' => route('admin.report.employees.print', $data['filters']),
+                'export_url' => route('admin.report.employees.export', $data['filters']),
+            ]);
+        }
+
+        $allEmployees = DB::table('employees')
+            ->whereNull('deleted_at')
+            ->orderBy('name')
+            ->get(['id', 'name', 'employee_id']);
+
+        $departments = Schema::hasTable('departments')
+            ? DB::table('departments')->orderBy('name')->get(['id', 'name'])
+            : collect();
+
+        return view('admin.report.employees', [
+            'rows' => $data['rows'],
+            'summary' => $data['summary'],
+            'filters' => $data['filters'],
+            'allEmployees' => $allEmployees,
+            'departments' => $departments,
+        ]);
+    }
+
+    /**
+     * Formal printable Employee Report.
+     */
+    public function employeeReportPrint(Request $request)
+    {
+        $data = $this->buildEmployeeReportData($request);
+
+        return view('admin.report.employees-print', [
+            'rows' => $data['rows'],
+            'summary' => $data['summary'],
+            'filters' => $data['filters'],
+        ]);
+    }
+
+    /**
+     * Export Employee Report as CSV.
+     */
+    public function exportEmployeeReport(Request $request)
+    {
+        $data = $this->buildEmployeeReportData($request);
+        $filename = 'employee_report_' . date('Y-m-d_His') . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'Emp Code', 'Employee Name', 'Department', 'Email', 'Phone',
+                'Status', 'Present Days', 'Absent Days', 'Hours Worked',
+                'Remaining Leaves', 'Payrolls Count', 'Net Payroll ($)',
+            ]);
+
+            foreach ($data['rows'] as $r) {
+                fputcsv($out, [
+                    $r['employee_code'],
+                    $r['name'],
+                    $r['department'],
+                    $r['email'],
+                    $r['phone'],
+                    $r['status'],
+                    $r['present_days'],
+                    $r['absent_days'],
+                    number_format($r['hours_worked'], 2, '.', ''),
+                    $r['remaining_leaves'],
+                    $r['payroll_count'],
+                    number_format($r['net_payroll'], 2, '.', ''),
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function buildEmployeeReportData(Request $request): array
+    {
+        $search = trim((string) $request->input('search', ''));
+        $employeeId = $request->filled('employee_id') ? (int) $request->input('employee_id') : null;
+        $departmentId = $request->filled('department_id') ? (int) $request->input('department_id') : null;
+        $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
+        $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+
+        $empQuery = DB::table('employees as e')
+            ->leftJoin('departments as d', 'e.employee_department_id', '=', 'd.id')
+            ->whereNull('e.deleted_at')
+            ->select([
+                'e.id',
+                'e.employee_id',
+                'e.name',
+                'e.email',
+                'e.mobile_number',
+                'e.employee_status',
+                'e.is_resigned',
+                'e.joining_date',
+                'e.remaining_leaves',
+                'd.name as department_name',
+            ])
+            ->orderBy('e.name');
+
+        if ($employeeId) {
+            $empQuery->where('e.id', $employeeId);
+        }
+        if ($departmentId) {
+            $empQuery->where('e.employee_department_id', $departmentId);
+        }
+        if ($search !== '') {
+            $empQuery->where(function ($q) use ($search) {
+                $q->where('e.name', 'like', "%{$search}%")
+                  ->orWhere('e.employee_id', 'like', "%{$search}%")
+                  ->orWhere('e.email', 'like', "%{$search}%")
+                  ->orWhere('e.mobile_number', 'like', "%{$search}%");
+            });
+        }
+
+        $employees = $empQuery->get();
+        $empIds = $employees->pluck('id')->all();
+
+        $attendanceByEmp = [];
+        if (!empty($empIds) && Schema::hasTable('attendances')) {
+            $attRows = DB::table('attendances')
+                ->whereNull('deleted_at')
+                ->whereIn('employee_id', $empIds)
+                ->whereBetween('attendance_date', [$startDate, $endDate])
+                ->get(['employee_id', 'attendance', 'working_hours', 'stay_hours']);
+
+            foreach ($attRows as $a) {
+                if (!isset($attendanceByEmp[$a->employee_id])) {
+                    $attendanceByEmp[$a->employee_id] = ['present' => 0, 'absent' => 0, 'hours' => 0.0];
+                }
+                $val = strtolower((string) $a->attendance);
+                if (in_array($val, ['present', 'p', 'late', 'half day', 'half-day'], true)) {
+                    $attendanceByEmp[$a->employee_id]['present']++;
+                } elseif (in_array($val, ['absent', 'a', 'leave'], true)) {
+                    $attendanceByEmp[$a->employee_id]['absent']++;
+                }
+                $attendanceByEmp[$a->employee_id]['hours'] += (float) ($a->working_hours ?: $a->stay_hours ?: 0);
+            }
+        }
+
+        $payrollByEmp = [];
+        if (!empty($empIds) && Schema::hasTable('payrolls')) {
+            $payRows = DB::table('payrolls')
+                ->whereNull('deleted_at')
+                ->whereIn('employee_id', $empIds)
+                ->whereBetween('pay_period_start', [$startDate, $endDate])
+                ->selectRaw('employee_id, COUNT(*) as cnt, COALESCE(SUM(net_salary), 0) as total_net')
+                ->groupBy('employee_id')
+                ->get();
+
+            foreach ($payRows as $pr) {
+                $payrollByEmp[$pr->employee_id] = [
+                    'count' => (int) $pr->cnt,
+                    'net' => (float) $pr->total_net,
+                ];
+            }
+        }
+
+        $activeCount = 0;
+        $totalPresent = 0;
+        $totalHours = 0.0;
+        $totalNetPayroll = 0.0;
+
+        $rows = $employees->map(function ($e) use ($attendanceByEmp, $payrollByEmp, &$activeCount, &$totalPresent, &$totalHours, &$totalNetPayroll) {
+            $att = $attendanceByEmp[$e->id] ?? ['present' => 0, 'absent' => 0, 'hours' => 0.0];
+            $pay = $payrollByEmp[$e->id] ?? ['count' => 0, 'net' => 0.0];
+            $isActive = !$e->is_resigned && strtolower((string) ($e->employee_status ?? 'active')) !== 'inactive';
+            $statusLabel = $e->is_resigned ? 'Resigned' : ($e->employee_status ?: 'Active');
+
+            if ($isActive) $activeCount++;
+            $totalPresent += $att['present'];
+            $totalHours += $att['hours'];
+            $totalNetPayroll += $pay['net'];
+
+            return [
+                'id' => $e->id,
+                'employee_code' => $e->employee_id ?: ('EMP-' . $e->id),
+                'name' => $e->name,
+                'department' => $e->department_name ?: '-',
+                'email' => $e->email ?: '-',
+                'phone' => $e->mobile_number ?: '-',
+                'status' => $statusLabel,
+                'is_active' => $isActive,
+                'joining_date' => $e->joining_date ? date('M d, Y', strtotime($e->joining_date)) : '-',
+                'remaining_leaves' => (int) ($e->remaining_leaves ?? 0),
+                'present_days' => $att['present'],
+                'absent_days' => $att['absent'],
+                'hours_worked' => round($att['hours'], 2),
+                'payroll_count' => $pay['count'],
+                'net_payroll' => round($pay['net'], 2),
+                'profile_url' => route('admin.employees.profile-report', $e->id),
+            ];
+        })->values()->all();
+
+        return [
+            'rows' => $rows,
+            'summary' => [
+                'total_employees' => count($rows),
+                'active_employees' => $activeCount,
+                'total_present_days' => $totalPresent,
+                'total_hours_worked' => round($totalHours, 2),
+                'total_net_payroll' => round($totalNetPayroll, 2),
+            ],
+            'filters' => [
+                'search' => $search,
+                'employee_id' => $employeeId ?: '',
+                'department_id' => $departmentId ?: '',
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+        ];
+    }
 }
