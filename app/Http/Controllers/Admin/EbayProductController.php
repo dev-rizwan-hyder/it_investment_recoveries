@@ -597,8 +597,8 @@ class EbayProductController extends Controller
     {
         $data = $request->validate([
             'folder_name' => ['required', 'string', 'max:255'],
-            'condition' => ['required', 'string', 'in:New,Used,Refurbished,Open Box'],
-            'grade' => ['required', 'string', 'in:A,B,C,D,Parts'],
+            'condition' => ['required', 'string', 'in:New,Like New,Good,Fair,Poor,Used,Refurbished,Open Box'],
+            'grade' => ['nullable', 'string', 'in:A,B,C,D,Parts'],
             'folder_type' => ['required', 'string', 'in:Ebay,Denver,Both'],
             'location' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999999'],
@@ -607,6 +607,9 @@ class EbayProductController extends Controller
             'user' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'weight' => ['nullable', 'numeric'],
+            'parcel_length' => ['nullable', 'numeric'],
+            'parcel_width' => ['nullable', 'numeric'],
+            'parcel_height' => ['nullable', 'numeric'],
             'parcel_length' => ['nullable', 'numeric'],
             'parcel_width' => ['nullable', 'numeric'],
             'parcel_height' => ['nullable', 'numeric'],
@@ -740,8 +743,8 @@ class EbayProductController extends Controller
 
         $data = $request->validate([
             'folder_name' => ['required', 'string', 'max:255'],
-            'condition' => ['required', 'string', 'in:New,Used,Refurbished,Open Box'],
-            'grade' => ['required', 'string', 'in:A,B,C,D,Parts'],
+            'condition' => ['required', 'string', 'in:New,Like New,Good,Fair,Poor,Used,Refurbished,Open Box'],
+            'grade' => ['nullable', 'string', 'in:A,B,C,D,Parts'],
             'folder_type' => ['required', 'string', 'in:Ebay,Denver,Both'],
             'location' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999999'],
@@ -820,13 +823,19 @@ class EbayProductController extends Controller
 
         $this->clearStatsCache();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Product updated successfully.',
-            'product' => $product,
-            'html' => view('admin.ebay.partials.product-card', ['product' => $product])->render(),
-            'stats' => $this->fastStats(),
-        ]);
+        // If it's an AJAX request, return JSON
+        if ($request->wantsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
+            return response()->json([
+                'success' => true,
+                'message' => 'Product updated successfully.',
+                'product' => $product,
+                'html' => view('admin.ebay.partials.product-card', ['product' => $product])->render(),
+                'stats' => $this->fastStats(),
+            ]);
+        }
+
+        // Otherwise, redirect to show page
+        return redirect()->route('admin.ebay-products.show', ['folder' => $folder])->with('success', 'Product updated successfully.');
     }
 
     public function updateStatus(Request $request, string $folder)

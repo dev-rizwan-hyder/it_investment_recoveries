@@ -55,6 +55,22 @@
         @csrf
         @method('PATCH')
 
+        @if ($errors->any())
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-4 mb-4">
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-circle-exclamation text-red-500 mt-1 flex-shrink-0"></i>
+                <div>
+                    <h4 class="font-bold text-red-700 text-sm mb-2">Please fix the following errors:</h4>
+                    <ul class="list-disc list-inside space-y-1 text-sm text-red-600">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        </div>
+        @endif
+
         <!-- Client Details Section -->
         @if (!empty($product['client_name']) || !empty($product['client_company']) || !empty($product['client_email']) || !empty($product['client_phone']))
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
@@ -210,6 +226,9 @@
                         <option value="Good" {{ ($product['condition'] ?? '') === 'Good' ? 'selected' : '' }}>Good</option>
                         <option value="Fair" {{ ($product['condition'] ?? '') === 'Fair' ? 'selected' : '' }}>Fair</option>
                         <option value="Poor" {{ ($product['condition'] ?? '') === 'Poor' ? 'selected' : '' }}>Poor</option>
+                        @if (!empty($product['condition']) && !in_array($product['condition'], ['New', 'Like New', 'Good', 'Fair', 'Poor']))
+                            <option value="{{ $product['condition'] }}" selected>{{ $product['condition'] }} (Legacy)</option>
+                        @endif
                     </select>
                 </div>
             </div>

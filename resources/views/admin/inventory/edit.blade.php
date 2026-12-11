@@ -130,18 +130,18 @@
                 <div class="grid grid-cols-2 gap-2.5">
                     <div class="space-y-1.5">
                         <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Client Name</label>
-                        <input type="text" value="{{ $clientName }}" readonly
+                        <input type="text" id="client-name-field" value="{{ $clientName }}" readonly
                             class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 cursor-not-allowed">
                     </div>
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Customer Phone</label>
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Client Phone</label>
                         <input type="text" name="customer_phone" value="{{ old('customer_phone', $item->customer_phone) }}"
                             class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                     </div>
                 </div>
 
                 <div class="space-y-1.5">
-                    <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Customer Email</label>
+                    <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Client Email</label>
                     <input type="email" name="customer_email" value="{{ old('customer_email', $item->customer_email) }}"
                         class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
                 </div>
@@ -207,6 +207,12 @@
                         <div class="text-xs text-green-600 font-semibold space-y-1">
                             <div>REF # <span id="linked-ref-display">—</span></div>
                             <div>Barcode: <span id="linked-barcode-display">—</span></div>
+                            <div id="linked-client-details" class="text-xs text-green-700 font-semibold mt-2 pt-2 border-t border-green-300 space-y-1 hidden">
+                                <div><strong>Client:</strong> <span id="linked-client-name">—</span></div>
+                                <div><strong>Company:</strong> <span id="linked-client-company">—</span></div>
+                                <div><strong>Email:</strong> <span id="linked-client-email">—</span></div>
+                                <div><strong>Phone:</strong> <span id="linked-client-phone">—</span></div>
+                            </div>
                         </div>
                         <button type="button" id="unlink-btn" class="mt-2 text-xs font-bold text-rose-600 hover:text-rose-700 underline">
                             <i class="fas fa-times-circle mr-1"></i> Unlink Item
@@ -549,6 +555,16 @@
                             // Show linked status box
                             document.getElementById("linked-ref-display").textContent = item.id;
                             document.getElementById("linked-barcode-display").textContent = item.barcode || '—';
+                            
+                            // Show client details if available
+                            if (item.client_name || item.client_company || item.client_email || item.client_phone) {
+                                document.getElementById("linked-client-name").textContent = item.client_name || '—';
+                                document.getElementById("linked-client-company").textContent = item.client_company || '—';
+                                document.getElementById("linked-client-email").textContent = item.client_email || '—';
+                                document.getElementById("linked-client-phone").textContent = item.client_phone || '—';
+                                document.getElementById("linked-client-details").classList.remove('hidden');
+                            }
+                            
                             document.getElementById("linked-status-box").classList.remove('hidden');
                         }
                     })
@@ -590,10 +606,11 @@
                 }
 
                 resultsDiv.innerHTML = data.items.map((item, idx) => `
-                    <div class="ebay-link-option p-3 hover:bg-blue-50 cursor-pointer transition-colors flex items-center justify-between" data-id="${item.id}" data-barcode="${item.barcode}">
+                    <div class="ebay-link-option p-3 hover:bg-blue-50 cursor-pointer transition-colors flex items-center justify-between" data-id="${item.id}" data-barcode="${item.barcode}" data-client-name="${item.client_name || ''}" data-client-company="${item.client_company || ''}" data-client-email="${item.client_email || ''}" data-client-phone="${item.client_phone || ''}">
                         <div>
                             <div class="font-bold text-xs text-slate-800"><span class="bg-slate-900 text-white px-2 py-0.5 rounded text-[11px] mr-2">REF #${item.id}</span>${item.name}</div>
                             <div class="text-[11px] text-slate-500 mt-1">Barcode: ${item.barcode || '—'}</div>
+                            ${item.client_name ? `<div class="text-[10px] text-slate-600 font-semibold mt-1"><strong>Client:</strong> ${item.client_name}</div>` : ''}
                         </div>
                         ${item.is_linked ? '<div class="text-green-600 text-lg font-bold">✓</div>' : ''}
                     </div>
@@ -609,7 +626,39 @@
                         // Show linked status box
                         document.getElementById("linked-ref-display").textContent = opt.dataset.id;
                         document.getElementById("linked-barcode-display").textContent = opt.dataset.barcode || '—';
+                        
+                        // Show client details if available
+                        const clientName = opt.dataset.clientName;
+                        const clientCompany = opt.dataset.clientCompany;
+                        const clientEmail = opt.dataset.clientEmail;
+                        const clientPhone = opt.dataset.clientPhone;
+                        
+                        if (clientName || clientCompany || clientEmail || clientPhone) {
+                            document.getElementById("linked-client-name").textContent = clientName || '—';
+                            document.getElementById("linked-client-company").textContent = clientCompany || '—';
+                            document.getElementById("linked-client-email").textContent = clientEmail || '—';
+                            document.getElementById("linked-client-phone").textContent = clientPhone || '—';
+                            document.getElementById("linked-client-details").classList.remove('hidden');
+                        }
+                        
                         document.getElementById("linked-status-box").classList.remove('hidden');
+                        
+                        // Update the client name field at the top
+                        const clientNameField = document.getElementById("client-name-field");
+                        if (clientNameField && clientName) {
+                            clientNameField.value = clientName;
+                        }
+                        
+                        // Auto-populate customer email and phone from client data
+                        const customerEmailField = document.querySelector('input[name="customer_email"]');
+                        const customerPhoneField = document.querySelector('input[name="customer_phone"]');
+                        
+                        if (customerEmailField && clientEmail) {
+                            customerEmailField.value = clientEmail;
+                        }
+                        if (customerPhoneField && clientPhone) {
+                            customerPhoneField.value = clientPhone;
+                        }
                         
                         document.getElementById("ebay-link-search").value = "";
                         document.getElementById("ebay-link-results").innerHTML = "";
