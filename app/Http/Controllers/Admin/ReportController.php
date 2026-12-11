@@ -1809,7 +1809,7 @@ class ReportController extends Controller
 
         if (Schema::hasTable('ebay_orders') && Schema::hasTable('ebay_order_line_items')) {
             $q = DB::table('ebay_order_line_items as li')
-                ->join('ebay_orders as o', 'li.ebay_order_id', '=', 'o.id')
+                ->join('ebay_orders as o', 'li.ebay_order_id', '=', 'o.ebay_order_id')
                 ->leftJoin('inventories as inv', 'li.inventory_id', '=', 'inv.id')
                 ->whereBetween(DB::raw('COALESCE(DATE(o.ebay_created_at), DATE(o.created_at))'), [$startDate, $endDate]);
 
