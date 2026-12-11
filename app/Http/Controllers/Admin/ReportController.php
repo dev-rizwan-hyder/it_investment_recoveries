@@ -1772,7 +1772,7 @@ class ReportController extends Controller
                 fputcsv($out, [
                     $r['ebay_order_id'],
                     $r['order_date'],
-                    $r['buyer_username'],
+                    $r['buyer_name'] ?: $r['buyer_username'],
                     $r['title'],
                     $r['sku'],
                     $r['quantity'],
@@ -1834,6 +1834,7 @@ class ReportController extends Controller
                 ->get([
                     'o.ebay_order_id',
                     'o.buyer_username',
+                    'o.raw_data',
                     'o.order_payment_status',
                     'o.order_fulfillment_status',
                     'o.cancel_state',
@@ -1873,10 +1874,32 @@ class ReportController extends Controller
                     $totalFees += $orderFee;
                 }
 
-                $dateStr = $r->ebay_created_at ?: $r->order_created_at;
+                $rawData = is_string($r->raw_data ?? null)
+                    ? json_decode($r->raw_data, true)
+                    : (is_array($r->raw_data ?? null) ? $r->raw_data : []);
+                $buyerName = trim((string) (
+                    $rawData['fulfillmentStartInstructions'][0]['shippingStep']['shipTo']['fullName']
+                    ?? $rawData['fulfillmentStartPlans'][0]['shippingStep']['shipTo']['fullName']
+                    ?? $rawData['buyer']['buyerRegistrationAddress']['fullName']
+                    ?? ''
+                ));
+
+                $rawSoldAt = $rawData['creationDate'] ?? null;
+                $tz = config('app.timezone', 'America/Denver');
+                if (!empty($rawSoldAt)) {
+                    $orderDate = \Carbon\Carbon::parse($rawSoldAt)->setTimezone($tz)->format('M d, Y');
+                } elseif (!empty($r->ebay_created_at)) {
+                    $orderDate = \Carbon\Carbon::parse($r->ebay_created_at, 'UTC')->setTimezone($tz)->format('M d, Y');
+                } elseif (!empty($r->order_created_at)) {
+                    $orderDate = \Carbon\Carbon::parse($r->order_created_at)->setTimezone($tz)->format('M d, Y');
+                } else {
+                    $orderDate = '-';
+                }
+
                 $rows[] = [
                     'ebay_order_id' => $r->ebay_order_id,
-                    'order_date' => $dateStr ? date('M d, Y', strtotime($dateStr)) : '-',
+                    'order_date' => $orderDate,
+                    'buyer_name' => $buyerName,
                     'buyer_username' => $r->buyer_username ?: '-',
                     'title' => $r->title ?: 'eBay Listing',
                     'sku' => $r->sku ?: ($r->legacy_item_id ?: '-'),

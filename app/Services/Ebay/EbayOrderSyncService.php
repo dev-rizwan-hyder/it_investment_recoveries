@@ -512,6 +512,15 @@ class EbayOrderSyncService
             'buyer' => [
                 'username' => $buyerUserId,
             ],
+            'fulfillmentStartInstructions' => [
+                [
+                    'shippingStep' => [
+                        'shipTo' => [
+                            'fullName' => (string) ($xmlOrder->ShippingAddress->Name ?? ''),
+                        ],
+                    ],
+                ],
+            ],
             'creationDate' => $createdTime,
             'lineItems' => $lineItems,
         ];
@@ -1108,7 +1117,9 @@ class EbayOrderSyncService
             $shipping = (float) ($pricing['deliveryCost']['value'] ?? 0);
             $total = (float) ($pricing['total']['value'] ?? ($subtotal + $shipping));
             $buyer = $order['buyer'] ?? [];
-            $shippingStep = $order['fulfillmentStartPlans'][0]['shippingStep'] ?? [];
+            $shippingStep = $order['fulfillmentStartInstructions'][0]['shippingStep']
+                ?? $order['fulfillmentStartPlans'][0]['shippingStep']
+                ?? [];
             $shipTo = $shippingStep['shipTo'] ?? [];
 
             $customerName = trim(($shipTo['fullName'] ?? '') ?: ($buyer['username'] ?? 'eBay Customer'));

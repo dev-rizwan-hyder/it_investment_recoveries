@@ -140,7 +140,14 @@
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <td class="px-4 py-3 font-mono font-bold text-blue-700 whitespace-nowrap">{{ $r['ebay_order_id'] }}</td>
                                 <td class="px-4 py-3 text-slate-600 whitespace-nowrap">{{ $r['order_date'] }}</td>
-                                <td class="px-4 py-3 font-semibold text-slate-700">{{ $r['buyer_username'] }}</td>
+                                <td class="px-4 py-3">
+                                    @if(!empty($r['buyer_name']))
+                                        <div class="font-semibold text-slate-800">{{ $r['buyer_name'] }}</div>
+                                        <div class="text-[10px] font-mono text-slate-400">{{ '@' . $r['buyer_username'] }}</div>
+                                    @else
+                                        <div class="font-semibold text-slate-700">{{ $r['buyer_username'] }}</div>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3">
                                     <div class="font-bold text-slate-900 max-w-xs truncate" title="{{ $r['title'] }}">{{ $r['title'] }}</div>
                                     <div class="text-[10px] font-mono text-slate-400">SKU/ID: {{ $r['sku'] }}</div>
@@ -307,7 +314,11 @@
                     <tr class="hover:bg-slate-50/80 transition-colors">
                         <td class="px-4 py-3 font-mono font-bold text-blue-700 whitespace-nowrap">${escapeHtml(r.ebay_order_id)}</td>
                         <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(r.order_date)}</td>
-                        <td class="px-4 py-3 font-semibold text-slate-700">${escapeHtml(r.buyer_username)}</td>
+                        <td class="px-4 py-3">
+                            ${r.buyer_name
+                                ? `<div class="font-semibold text-slate-800">${escapeHtml(r.buyer_name)}</div><div class="text-[10px] font-mono text-slate-400">@${escapeHtml(r.buyer_username)}</div>`
+                                : `<div class="font-semibold text-slate-700">${escapeHtml(r.buyer_username)}</div>`}
+                        </td>
                         <td class="px-4 py-3">
                             <div class="font-bold text-slate-900 max-w-xs truncate" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</div>
                             <div class="text-[10px] font-mono text-slate-400">SKU/ID: ${escapeHtml(r.sku)}</div>
