@@ -1716,7 +1716,7 @@ class ReportController extends Controller
 
             $days = max(7, min(90, (int) \Carbon\Carbon::parse($startDate)->diffInDays(now()) + 2));
             $accessToken = $syncService->getUserAccessToken();
-            $orders = $syncService->fetchOrdersFromApi($accessToken, $days, 50, 5);
+            $orders = $syncService->fetchOrdersByDateRange($accessToken, $startDate, $endDate, 200, 15);
 
             if (empty($orders)) {
                 $refreshToken = $syncService->getRefreshToken();
@@ -1823,6 +1823,7 @@ class ReportController extends Controller
                 $q->where(function ($sq) use ($search) {
                     $sq->where('o.ebay_order_id', 'like', "%{$search}%")
                        ->orWhere('o.buyer_username', 'like', "%{$search}%")
+                       ->orWhere('o.raw_data', 'like', "%{$search}%")
                        ->orWhere('li.title', 'like', "%{$search}%")
                        ->orWhere('li.sku', 'like', "%{$search}%")
                        ->orWhere('li.legacy_item_id', 'like', "%{$search}%");

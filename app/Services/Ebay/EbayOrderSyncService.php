@@ -576,6 +576,39 @@ class EbayOrderSyncService
     }
 
     /**
+     * Fetch orders for a specific date range (clamped to eBay's 90-day Fulfillment API window)
+     * using up to 200 orders/page so recent orders are never truncated at 250.
+     */
+    public function fetchOrdersByDateRange(string $accessToken, string $startDate, string $endDate, int $limit = 200, int $maxPages = 15): array
+    {
+        $tz = config('app.timezone', 'America/Denver');
+        $nowUtc = Carbon::now('UTC');
+        $to = Carbon::parse($endDate, $tz)->endOfDay()->setTimezone('UTC');
+        if ($to->greaterThan($nowUtc)) {
+            $to = $nowUtc->copy();
+        }
+
+        $from = Carbon::parse($startDate, $tz)->startOfDay()->setTimezone('UTC');
+        $earliestAllowed = $to->copy()->subDays(89);
+        if ($from->lessThan($earliestAllowed)) {
+            $from = $earliestAllowed;
+        }
+        if ($from->greaterThan($to)) {
+            $from = $to->copy()->subDays(30);
+        }
+
+        $filter = 'creationdate:[' . $from->format('Y-m-d\TH:i:s.000\Z') . '..' . $to->format('Y-m-d\TH:i:s.000\Z') . ']';
+        $orders = $this->fetchPagedOrders($accessToken, $filter, $limit, $maxPages);
+
+        if (empty($orders)) {
+            $modifiedFilter = 'lastmodifieddate:[' . $from->format('Y-m-d\TH:i:s.000\Z') . '..' . $to->format('Y-m-d\TH:i:s.000\Z') . ']';
+            $orders = $this->fetchPagedOrders($accessToken, $modifiedFilter, $limit, $maxPages);
+        }
+
+        return $orders;
+    }
+
+    /**
      * Helper to execute paginated GET requests against /sell/fulfillment/v1/order.
      */
     private function fetchPagedOrders(string $accessToken, ?string $filter, int $limit, int $maxPages): array
