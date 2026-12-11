@@ -145,6 +145,7 @@ use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\EmployeesController;
 use App\Http\Controllers\Admin\AttendanceController;
+use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\TimeTrackingController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RecyclingIntakeController;
@@ -571,6 +572,17 @@ Route::middleware('auth')->group(function () {
         Route::get('employees/{employee}/profile-report', [EmployeesController::class, 'profileReport'])->name('employees.profile-report');
         Route::resource('employees', EmployeesController::class);
 
+        // HR Payroll Management
+        Route::controller(PayrollController::class)->prefix('hr/payrolls')->name('payrolls.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::get('/employee-summary', 'employeeSummary')->name('employee-summary');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{payroll}/slip', 'slip')->name('slip');
+            Route::patch('/{payroll}/mark-paid', 'markPaid')->name('mark-paid');
+            Route::delete('/{payroll}', 'destroy')->name('destroy');
+        });
+
         // Attendance Management
         Route::controller(AttendanceController::class)->prefix('attendance')->group(function () {
             Route::get('/', 'index')->name('attendance'); // This creates 'admin.attendance'
@@ -694,6 +706,29 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings', function () {
             return view('admin.settings');
         })->name('settings');
+
+        // Run Pending DB Migrations & Clear Caches (Authenticated Admin Only)
+        Route::get('/system/run-migrations', function () {
+            try {
+                \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+                $migrateOutput = trim(\Illuminate\Support\Facades\Artisan::output());
+
+                \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+                $clearOutput = trim(\Illuminate\Support\Facades\Artisan::output());
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Database migrations executed and caches cleared.',
+                    'migrate_output' => $migrateOutput,
+                    'clear_output' => $clearOutput,
+                ]);
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'success' => false,
+                    'error' => $e->getMessage(),
+                ], 500);
+            }
+        })->name('system.run-migrations');
 
         // Trash Management
         Route::controller(TrashController::class)->prefix('trash')->name('trash.')->group(function () {

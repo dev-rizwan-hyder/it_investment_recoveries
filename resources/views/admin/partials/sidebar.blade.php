@@ -90,6 +90,7 @@
                             ['label' => 'Attendance Sheet', 'route' => 'admin.attendance'],
                             ['label' => 'Attendance Detail', 'route' => 'admin.attendance.list'],
                             ['label' => 'Departments', 'route' => 'admin.departments.index'],
+                            ['label' => 'Payroll & Slips', 'route' => 'admin.payrolls.index'],
                         ],
                     ],
                     [

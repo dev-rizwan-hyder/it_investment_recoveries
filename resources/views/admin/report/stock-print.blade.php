@@ -7,10 +7,20 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
+        }
         @media print {
             .no-print { display: none !important; }
-            body { background: #ffffff !important; padding: 0 !important; }
-            .report-sheet { box-shadow: none !important; border: none !important; max-width: 100% !important; margin: 0 !important; }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            html, body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
+            .report-sheet { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; }
+            .report-sheet .p-6, .report-sheet .sm\:p-8 { padding: 1.15rem !important; }
+            .report-sheet .px-8 { padding-left: 1.15rem !important; padding-right: 1.15rem !important; }
         }
     </style>
 </head>

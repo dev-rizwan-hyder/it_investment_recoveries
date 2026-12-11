@@ -18,6 +18,7 @@
         str_starts_with($routeName, 'admin.orders') => ['Inventory & Sales', 'Orders', 'fa-shopping-cart'],
         str_starts_with($routeName, 'admin.clients') => ['Inventory & Sales', 'Clients', 'fa-users'],
         str_starts_with($routeName, 'admin.report') => ['Inventory & Sales', 'Reports', 'fa-chart-bar'],
+        str_starts_with($routeName, 'admin.payrolls') => ['HR Management', 'Payroll & Salary Slips', 'fa-money-check-alt'],
         str_starts_with($routeName, 'admin.employees'),
         str_starts_with($routeName, 'admin.attendance'),
         str_starts_with($routeName, 'admin.departments') => ['HR & System', 'HR Management', 'fa-user-shield'],
