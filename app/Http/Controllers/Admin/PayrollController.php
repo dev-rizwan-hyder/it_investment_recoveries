@@ -116,7 +116,7 @@ class PayrollController extends Controller
                 'email' => $employee->email ?: '-',
                 'phone' => $employee->mobile_number ?: '-',
                 'account_number' => $employee->account_number ?: '-',
-                'department' => $employee->department?->name ?: '-',
+                'department' => $employee->department?->department ?: ($employee->department?->name ?: '-'),
             ],
             'attendance' => [
                 'working_days' => $workingDays,

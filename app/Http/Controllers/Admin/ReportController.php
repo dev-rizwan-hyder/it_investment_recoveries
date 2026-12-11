@@ -952,7 +952,7 @@ class ReportController extends Controller
             ->get(['id', 'name', 'employee_id']);
 
         $departments = Schema::hasTable('departments')
-            ? DB::table('departments')->orderBy('name')->get(['id', 'name'])
+            ? DB::table('departments')->whereNull('deleted_at')->orderBy('department')->get(['id', DB::raw('department as name')])
             : collect();
 
         return view('admin.report.employees', [
@@ -1035,7 +1035,7 @@ class ReportController extends Controller
                 'e.is_resigned',
                 'e.joining_date',
                 'e.remaining_leaves',
-                'd.name as department_name',
+                'd.department as department_name',
             ])
             ->orderBy('e.name');
 
