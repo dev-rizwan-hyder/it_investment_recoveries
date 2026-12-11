@@ -380,61 +380,71 @@
 @endsection
 
 <script>
-document.querySelector('form').addEventListener('submit', async (e) => {
-    e.preventDefault();
+// Wait for DOM to be ready
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('form');
+    if (!form) {
+        console.error('Form not found');
+        return;
+    }
     
-    const form = e.target;
-    const formData = new FormData(form);
-    const submitBtn = form.querySelector('button[type="submit"]');
-    const originalText = submitBtn.innerHTML;
-    
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
-    
-    try {
-        const response = await fetch(form.action, {
-            method: 'POST',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json',
-            },
-            body: formData,
-        });
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         
-        const data = await response.json();
+        const formData = new FormData(form);
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
         
-        if (response.ok && data.success) {
-            // Show success message
-            const successMsg = document.createElement('div');
-            successMsg.className = 'fixed top-4 right-4 bg-emerald-50 border border-emerald-200 rounded-lg p-4 shadow-lg z-50';
-            successMsg.innerHTML = `
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
-                    <span class="text-emerald-700 font-semibold">${data.message}</span>
-                </div>
-            `;
-            document.body.appendChild(successMsg);
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
+        
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                },
+                body: formData,
+            });
             
-            // Redirect after 1.5 seconds
-            setTimeout(() => {
-                window.location.href = '{{ route('admin.ebay-products.show', ['folder' => $product['folder']]) }}';
-            }, 1500);
-        } else {
-            // Check if validation errors exist
-            if (data.errors) {
-                const errorMessages = Object.values(data.errors).flat();
-                alert('Validation errors:\n\n' + errorMessages.join('\n'));
+            const data = await response.json();
+            console.log('Response:', data);
+            
+            if (data.success === true) {
+                // Show success message
+                const successMsg = document.createElement('div');
+                successMsg.className = 'fixed top-4 right-4 bg-emerald-50 border border-emerald-200 rounded-lg p-4 shadow-lg z-50 flex items-center gap-2';
+                successMsg.innerHTML = `
+                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                    <span class="text-emerald-700 font-semibold">${data.message || 'Saved successfully'}</span>
+                `;
+                document.body.appendChild(successMsg);
+                
+                // Redirect after 1 second
+                setTimeout(() => {
+                    window.location.href = '{{ route('admin.ebay-products.show', ['folder' => $product['folder']]) }}';
+                }, 1000);
+            } else if (data.errors) {
+                // Validation errors
+                const errorMessages = Object.entries(data.errors)
+                    .map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`)
+                    .join('\n');
+                alert('Please fix these errors:\n\n' + errorMessages);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
             } else {
                 alert('Error: ' + (data.message || 'Failed to save product'));
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
             }
+        } catch (error) {
+            console.error('Form submission error:', error);
+            alert('An error occurred. Please try again.\n\nError: ' + error.message);
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
         }
-    } catch (error) {
-        console.error('Form submission error:', error);
-        alert('An error occurred while saving. Check the console for details.\n\nError: ' + error.message);
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = originalText;
-    }
+    });
 });
 </script>
