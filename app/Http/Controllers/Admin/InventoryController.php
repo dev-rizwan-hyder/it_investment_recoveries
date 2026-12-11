@@ -194,7 +194,11 @@ class InventoryController extends Controller
                     'name' => $product['folder_name'] ?? '',
                     'barcode' => $product['barcode'] ?? '',
                     'display_name' => 'REF #' . $product['product_no'] . ' - ' . ($product['folder_name'] ?? ''),
-                    'is_linked' => $isLinked
+                    'is_linked' => $isLinked,
+                    'client_name' => $product['client_name'] ?? '',
+                    'client_company' => $product['client_company'] ?? '',
+                    'client_email' => $product['client_email'] ?? '',
+                    'client_phone' => $product['client_phone'] ?? ''
                 ];
             }, array_slice($matchedProducts, 0, 10)); // Limit to 10 results
 
