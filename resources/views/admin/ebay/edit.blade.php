@@ -182,6 +182,153 @@
             </div>
         </div>
 
+         <!-- Category Information -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                <i class="fa-solid fa-layer-group text-blue-500 text-sm"></i>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Category</h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                <div class="form-field">
+                    <label class="form-label">Category</label>
+                    <input type="text" name="category" value="{{ $product['category'] ?? '' }}" class="form-input">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Sub Category</label>
+                    <input type="text" name="sub_category" value="{{ $product['sub_category'] ?? '' }}" class="form-input">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Sub Sub Category</label>
+                    <input type="text" name="sub_sub_category" value="{{ $product['sub_sub_category'] ?? '' }}" class="form-input">
+                </div>
+            </div>
+        </div>
+
+        <!-- Condition, Grade, Location -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                    <i class="fa-solid fa-sparkles text-emerald-500 text-sm"></i>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Condition</h3>
+                </div>
+                <div class="form-field">
+                    <select name="condition" class="form-select">
+                        <option value="">Select Condition</option>
+                        <option value="New" {{ ($product['condition'] ?? '') === 'New' ? 'selected' : '' }}>New</option>
+                        <option value="Like New" {{ ($product['condition'] ?? '') === 'Like New' ? 'selected' : '' }}>Like New</option>
+                        <option value="Good" {{ ($product['condition'] ?? '') === 'Good' ? 'selected' : '' }}>Good</option>
+                        <option value="Fair" {{ ($product['condition'] ?? '') === 'Fair' ? 'selected' : '' }}>Fair</option>
+                        <option value="Poor" {{ ($product['condition'] ?? '') === 'Poor' ? 'selected' : '' }}>Poor</option>
+                        @if (!empty($product['condition']) && !in_array($product['condition'], ['New', 'Like New', 'Good', 'Fair', 'Poor']))
+                            <option value="{{ $product['condition'] }}" selected>{{ $product['condition'] }} (Legacy)</option>
+                        @endif
+                    </select>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                    <i class="fa-solid fa-star text-amber-500 text-sm"></i>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Grade</h3>
+                </div>
+                <div class="form-field">
+                    <input type="text" name="grade" value="{{ $product['grade'] ?? '' }}" class="form-input">
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                    <i class="fa-solid fa-map-pin text-red-500 text-sm"></i>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Location</h3>
+                </div>
+                <div class="form-field">
+                    <input type="text" name="location" value="{{ $product['location'] ?? '' }}" class="form-input">
+                </div>
+            </div>
+        </div>
+
+        <!-- Estimated Value, Quantity, Weight -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                    <i class="fa-solid fa-dollar-sign text-green-500 text-sm"></i>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Estimated Value</h3>
+                </div>
+                <div class="form-field">
+                    <input type="text" name="value" value="{{ $product['value'] ?? $product['estimated_value'] ?? '' }}" class="form-input font-bold text-blue-600">
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                    <i class="fa-solid fa-cubes text-indigo-500 text-sm"></i>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Quantity</h3>
+                </div>
+                <div class="form-field">
+                    <input type="number" name="quantity" value="{{ $product['quantity'] ?? 0 }}" class="form-input font-black text-lg">
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                    <i class="fa-solid fa-weight text-slate-500 text-sm"></i>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Weight</h3>
+                </div>
+                <div class="form-field">
+                    <input type="text" name="weight" value="{{ $product['weight'] ?? '' }}" class="form-input" placeholder="in lbs">
+                </div>
+            </div>
+        </div>
+
+        <!-- Serial Number & Intake Employee -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                    <i class="fa-solid fa-hashtag text-cyan-500 text-sm"></i>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Serial Number</h3>
+                </div>
+                <div class="form-field">
+                    <input type="text" name="serial_number" value="{{ $product['serial_number'] ?? '' }}" class="form-input font-mono text-xs">
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                    <i class="fa-solid fa-clipboard text-teal-500 text-sm"></i>
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Intake Employee</h3>
+                </div>
+                <div class="form-field">
+                    <input type="text" name="user" value="{{ $product['user'] ?? '' }}" class="form-input" readonly>
+                </div>
+            </div>
+        </div>
+
+        <!-- Parcel Dimensions -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+                <i class="fa-solid fa-box-open text-orange-500 text-sm"></i>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Parcel Dimensions</h3>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                <div class="form-field">
+                    <label class="form-label">Length</label>
+                    <input type="text" name="parcel_length" value="{{ $product['parcel_length'] ?? '' }}" class="form-input">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Width</label>
+                    <input type="text" name="parcel_width" value="{{ $product['parcel_width'] ?? '' }}" class="form-input">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Height</label>
+                    <input type="text" name="parcel_height" value="{{ $product['parcel_height'] ?? '' }}" class="form-input">
+                </div>
+                <div class="form-field">
+                    <label class="form-label">Weight</label>
+                    <input type="text" name="parcel_weight" value="{{ $product['parcel_weight'] ?? '' }}" class="form-input">
+                </div>
+            </div>
+        </div>
+
         <!-- Images Section -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
             <div class="flex items-center justify-between mb-4 pb-4 border-b border-slate-100">
