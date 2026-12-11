@@ -1360,4 +1360,325 @@ class ReportController extends Controller
             ],
         ];
     }
+
+    /**
+     * Sales & Accounts Receivable Report (Invoices, Collected, Pending & Overdue).
+     */
+    public function salesReport(Request $request)
+    {
+        $data = $this->buildSalesReportData($request);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'invoices' => $data['invoices'],
+                'summary' => $data['summary'],
+                'filters' => $data['filters'],
+                'print_url' => route('admin.report.sales.print', $data['filters']),
+                'export_url' => route('admin.report.sales.export', $data['filters']),
+            ]);
+        }
+
+        $clients = Client::orderBy('name')->get(['id', 'name', 'company']);
+
+        return view('admin.report.sales', array_merge($data, ['clients' => $clients]));
+    }
+
+    public function salesReportPrint(Request $request)
+    {
+        $data = $this->buildSalesReportData($request);
+
+        return view('admin.report.sales-print', $data);
+    }
+
+    public function exportSalesReport(Request $request)
+    {
+        $data = $this->buildSalesReportData($request);
+        $filename = 'sales_receivables_' . $data['filters']['start_date'] . '_to_' . $data['filters']['end_date'] . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Invoice #', 'Date', 'Due Date', 'Customer', 'Company', 'Subtotal ($)', 'Tax ($)', 'Total ($)', 'Status', 'Payment Method']);
+            foreach ($data['invoices'] as $inv) {
+                fputcsv($out, [
+                    $inv['invoice_number'],
+                    $inv['service_date'],
+                    $inv['due_date'],
+                    $inv['customer_name'],
+                    $inv['customer_company'],
+                    number_format($inv['subtotal'], 2, '.', ''),
+                    number_format($inv['tax_amount'], 2, '.', ''),
+                    number_format($inv['total'], 2, '.', ''),
+                    $inv['display_status'],
+                    $inv['payment_method'],
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function buildSalesReportData(Request $request): array
+    {
+        $search = trim((string) $request->input('search', ''));
+        $clientId = $request->filled('client_id') ? (int) $request->input('client_id') : null;
+        $status = strtolower(trim((string) $request->input('status', '')));
+        $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
+        $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+
+        $query = DB::table('sales_invoices')
+            ->whereNull('deleted_at')
+            ->whereBetween(DB::raw('COALESCE(service_date, DATE(created_at))'), [$startDate, $endDate]);
+
+        if ($clientId) {
+            $query->where('client_id', $clientId);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('invoice_number', 'like', "%{$search}%")
+                  ->orWhere('customer_name', 'like', "%{$search}%")
+                  ->orWhere('customer_company', 'like', "%{$search}%")
+                  ->orWhere('customer_email', 'like', "%{$search}%");
+            });
+        }
+        if ($status === 'overdue') {
+            $query->whereRaw("LOWER(COALESCE(status, '')) NOT IN ('paid', 'cancelled', 'void')")
+                  ->whereNotNull('due_date')
+                  ->where('due_date', '<', now()->format('Y-m-d'));
+        } elseif ($status === 'pending') {
+            $query->whereRaw("LOWER(COALESCE(status, '')) NOT IN ('paid', 'cancelled', 'void')");
+        } elseif ($status !== '') {
+            $query->whereRaw('LOWER(COALESCE(status, "")) = ?', [$status]);
+        }
+
+        $rows = $query->orderByDesc('id')->get([
+            'id', 'invoice_number', 'service_date', 'due_date',
+            'customer_name', 'customer_company', 'customer_email',
+            'subtotal', 'tax_amount', 'total', 'status', 'payment_method', 'created_at',
+        ]);
+
+        $today = now()->format('Y-m-d');
+        $totalBilled = 0.0;
+        $totalCollected = 0.0;
+        $totalPending = 0.0;
+        $overdueAmount = 0.0;
+        $overdueCount = 0;
+
+        $invoices = $rows->map(function ($r) use ($today, &$totalBilled, &$totalCollected, &$totalPending, &$overdueAmount, &$overdueCount) {
+            $stLower = strtolower((string) ($r->status ?: 'pending'));
+            $isPaid = $stLower === 'paid';
+            $isCancelled = in_array($stLower, ['cancelled', 'void'], true);
+            $isOverdue = !$isPaid && !$isCancelled && !empty($r->due_date) && $r->due_date < $today;
+            $amt = round((float) ($r->total ?? 0), 2);
+
+            if (!$isCancelled) {
+                $totalBilled += $amt;
+                if ($isPaid) {
+                    $totalCollected += $amt;
+                } else {
+                    $totalPending += $amt;
+                    if ($isOverdue) {
+                        $overdueCount++;
+                        $overdueAmount += $amt;
+                    }
+                }
+            }
+
+            return [
+                'id' => $r->id,
+                'invoice_number' => $r->invoice_number ?: ('INV-' . $r->id),
+                'service_date' => $r->service_date ?: date('Y-m-d', strtotime($r->created_at)),
+                'due_date' => $r->due_date ?: '-',
+                'customer_name' => $r->customer_name ?: '-',
+                'customer_company' => $r->customer_company ?: '-',
+                'subtotal' => round((float) ($r->subtotal ?? 0), 2),
+                'tax_amount' => round((float) ($r->tax_amount ?? 0), 2),
+                'total' => $amt,
+                'status' => $r->status ?: 'Pending',
+                'display_status' => $isOverdue ? 'Overdue' : ucfirst($r->status ?: 'Pending'),
+                'is_paid' => $isPaid,
+                'is_overdue' => $isOverdue,
+                'payment_method' => $r->payment_method ?: '-',
+                'view_url' => route('admin.sales.invoices.show', $r->id),
+            ];
+        })->values()->all();
+
+        return [
+            'invoices' => $invoices,
+            'summary' => [
+                'total_invoices' => count($invoices),
+                'total_billed' => round($totalBilled, 2),
+                'total_collected' => round($totalCollected, 2),
+                'total_pending' => round($totalPending, 2),
+                'overdue_count' => $overdueCount,
+                'overdue_amount' => round($overdueAmount, 2),
+            ],
+            'filters' => [
+                'search' => $search,
+                'client_id' => $clientId ?: '',
+                'status' => $status,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+        ];
+    }
+
+    /**
+     * NIST Data Destruction & Universal Waste Compliance Certificate Report.
+     */
+    public function complianceReport(Request $request)
+    {
+        $data = $this->buildComplianceReportData($request);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'records' => $data['records'],
+                'summary' => $data['summary'],
+                'filters' => $data['filters'],
+                'print_url' => route('admin.report.compliance.print', $data['filters']),
+                'export_url' => route('admin.report.compliance.export', $data['filters']),
+            ]);
+        }
+
+        $clients = Client::orderBy('name')->get(['id', 'name', 'company']);
+
+        return view('admin.report.compliance', array_merge($data, ['clients' => $clients]));
+    }
+
+    public function complianceReportPrint(Request $request)
+    {
+        $data = $this->buildComplianceReportData($request);
+        $client = !empty($data['filters']['client_id']) ? Client::find($data['filters']['client_id']) : null;
+
+        return view('admin.report.compliance-print', array_merge($data, ['selectedClient' => $client]));
+    }
+
+    public function exportComplianceReport(Request $request)
+    {
+        $data = $this->buildComplianceReportData($request);
+        $filename = 'compliance_destruction_ewaste_' . $data['filters']['start_date'] . '_to_' . $data['filters']['end_date'] . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Stream', 'Date', 'Client / Vendor', 'Pallet Barcode', 'Item Name / Model', 'Category', 'Serial / Barcode', 'Qty', 'Weight (lbs)', 'Status']);
+            foreach ($data['records'] as $r) {
+                fputcsv($out, [
+                    $r['stream'],
+                    $r['date'],
+                    $r['client_name'],
+                    $r['pallet_number'],
+                    $r['name'],
+                    $r['category'],
+                    $r['serial_barcode'],
+                    $r['quantity'],
+                    number_format($r['weight'], 2, '.', ''),
+                    $r['status'],
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function buildComplianceReportData(Request $request): array
+    {
+        $search = trim((string) $request->input('search', ''));
+        $clientId = $request->filled('client_id') ? (int) $request->input('client_id') : null;
+        $stream = trim((string) $request->input('stream', 'all'));
+        $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
+        $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+
+        $records = [];
+        $nistCount = 0;
+        $nistQty = 0;
+        $ewasteCount = 0;
+        $ewasteWeight = 0.0;
+        $totalWeight = 0.0;
+
+        $tables = [];
+        if ($stream === 'all' || $stream === 'nist') {
+            $tables['data_destruction_items'] = 'NIST / Data Destruction';
+        }
+        if ($stream === 'all' || $stream === 'ewaste') {
+            $tables['universal_waste_items'] = 'Universal Waste / E-Waste';
+        }
+
+        foreach ($tables as $table => $label) {
+            if (!Schema::hasTable($table)) continue;
+
+            $q = DB::table("{$table} as i")
+                ->leftJoin('pallets as p', function ($join) {
+                    $join->on('i.pallet_id', '=', 'p.id')
+                         ->orOn('i.pallet_number', '=', 'p.barcode_number');
+                })
+                ->leftJoin('clients as c', 'p.client_id', '=', 'c.id')
+                ->whereNull('i.deleted_at')
+                ->whereBetween(DB::raw('DATE(i.created_at)'), [$startDate, $endDate]);
+
+            if ($clientId) {
+                $q->where('p.client_id', $clientId);
+            }
+            if ($search !== '') {
+                $q->where(function ($sq) use ($search) {
+                    $sq->where('i.name', 'like', "%{$search}%")
+                       ->orWhere('i.serial_number', 'like', "%{$search}%")
+                       ->orWhere('i.barcode', 'like', "%{$search}%")
+                       ->orWhere('i.pallet_number', 'like', "%{$search}%");
+                });
+            }
+
+            $rows = $q->orderByDesc('i.id')->get([
+                'i.id', 'i.name', 'i.brand', 'i.model', 'i.category',
+                'i.serial_number', 'i.barcode', 'i.pallet_number',
+                'i.quantity', 'i.weight', 'i.status', 'i.created_at',
+                'c.name as client_name',
+            ]);
+
+            foreach ($rows as $r) {
+                $qty = max(1, (int) ($r->quantity ?? 1));
+                $wt = (float) ($r->weight ?? 0);
+                $totalWeight += $wt;
+
+                if ($table === 'data_destruction_items') {
+                    $nistCount++;
+                    $nistQty += $qty;
+                } else {
+                    $ewasteCount++;
+                    $ewasteWeight += $wt;
+                }
+
+                $records[] = [
+                    'stream' => $label,
+                    'is_nist' => $table === 'data_destruction_items',
+                    'date' => $r->created_at ? date('M d, Y', strtotime($r->created_at)) : '-',
+                    'client_name' => $r->client_name ?: '-',
+                    'pallet_number' => $r->pallet_number ?: '-',
+                    'name' => $r->name ?: trim(($r->brand ?? '') . ' ' . ($r->model ?? '')) ?: 'Item #' . $r->id,
+                    'category' => $r->category ?: '-',
+                    'serial_barcode' => $r->serial_number ?: ($r->barcode ?: '-'),
+                    'quantity' => $qty,
+                    'weight' => round($wt, 2),
+                    'status' => $r->status ?: 'Processed',
+                ];
+            }
+        }
+
+        return [
+            'records' => $records,
+            'summary' => [
+                'total_items' => count($records),
+                'nist_count' => $nistCount,
+                'nist_qty' => $nistQty,
+                'ewaste_count' => $ewasteCount,
+                'ewaste_weight' => round($ewasteWeight, 2),
+                'total_weight' => round($totalWeight, 2),
+            ],
+            'filters' => [
+                'search' => $search,
+                'client_id' => $clientId ?: '',
+                'stream' => $stream,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+        ];
+    }
 }

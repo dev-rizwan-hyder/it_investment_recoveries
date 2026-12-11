@@ -680,6 +680,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/profit-loss', [ReportController::class, 'profitLossReport'])->name('report.profit-loss');
         Route::get('/reports/profit-loss/print', [ReportController::class, 'profitLossPrint'])->name('report.profit-loss.print');
         Route::get('/reports/profit-loss/export', [ReportController::class, 'exportProfitLossReport'])->name('report.profit-loss.export');
+        Route::get('/reports/sales', [ReportController::class, 'salesReport'])->name('report.sales');
+        Route::get('/reports/sales/print', [ReportController::class, 'salesReportPrint'])->name('report.sales.print');
+        Route::get('/reports/sales/export', [ReportController::class, 'exportSalesReport'])->name('report.sales.export');
+        Route::get('/reports/compliance', [ReportController::class, 'complianceReport'])->name('report.compliance');
+        Route::get('/reports/compliance/print', [ReportController::class, 'complianceReportPrint'])->name('report.compliance.print');
+        Route::get('/reports/compliance/export', [ReportController::class, 'exportComplianceReport'])->name('report.compliance.export');
         Route::get('/report/fetch-items', [ReportController::class, 'fetchItems'])->name('report.fetchItems');
         Route::get('/report/debug', [ReportController::class, 'debugData'])->name('report.debug');
         Route::get('/report/preview', [ReportController::class, 'preview'])->name('report.preview');

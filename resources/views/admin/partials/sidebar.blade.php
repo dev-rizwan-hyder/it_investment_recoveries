@@ -79,6 +79,8 @@
                             ['label' => 'Stock Report', 'route' => 'admin.report.stock'],
                             ['label' => 'Employee Report', 'route' => 'admin.report.employees'],
                             ['label' => 'Profit & Loss Report', 'route' => 'admin.report.profit-loss'],
+                            ['label' => 'Sales & Receivables', 'route' => 'admin.report.sales'],
+                            ['label' => 'NIST & E-Waste Compliance', 'route' => 'admin.report.compliance'],
                         ],
                     ],
                 ],
