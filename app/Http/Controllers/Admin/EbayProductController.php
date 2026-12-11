@@ -823,13 +823,19 @@ class EbayProductController extends Controller
 
         $this->clearStatsCache();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Product updated successfully.',
-            'product' => $product,
-            'html' => view('admin.ebay.partials.product-card', ['product' => $product])->render(),
-            'stats' => $this->fastStats(),
-        ]);
+        // If it's an AJAX request, return JSON
+        if ($request->wantsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
+            return response()->json([
+                'success' => true,
+                'message' => 'Product updated successfully.',
+                'product' => $product,
+                'html' => view('admin.ebay.partials.product-card', ['product' => $product])->render(),
+                'stats' => $this->fastStats(),
+            ]);
+        }
+
+        // Otherwise, redirect to show page
+        return redirect()->route('admin.ebay-products.show', ['folder' => $folder])->with('success', 'Product updated successfully.');
     }
 
     public function updateStatus(Request $request, string $folder)
