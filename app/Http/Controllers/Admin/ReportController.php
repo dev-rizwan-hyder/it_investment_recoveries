@@ -1681,4 +1681,236 @@ class ReportController extends Controller
             ],
         ];
     }
+
+    /**
+     * eBay Sales & Profit Report (Fulfillment Orders + Finances API Fees).
+     */
+    public function ebaySalesReport(Request $request)
+    {
+        $data = $this->buildEbaySalesData($request);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'rows' => $data['rows'],
+                'summary' => $data['summary'],
+                'finances_note' => $data['finances_note'],
+                'filters' => $data['filters'],
+                'print_url' => route('admin.report.ebay-sales.print', $data['filters']),
+                'export_url' => route('admin.report.ebay-sales.export', $data['filters']),
+            ]);
+        }
+
+        return view('admin.report.ebay-sales', $data);
+    }
+
+    /**
+     * Sync latest sold orders & fees directly from eBay API.
+     */
+    public function syncEbaySalesApi(Request $request)
+    {
+        try {
+            $syncService = app(\App\Services\Ebay\EbayOrderSyncService::class);
+            $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
+            $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+
+            $days = max(7, min(90, (int) \Carbon\Carbon::parse($startDate)->diffInDays(now()) + 2));
+            $accessToken = $syncService->getUserAccessToken();
+            $orders = $syncService->fetchOrdersFromApi($accessToken, $days, 50, 5);
+
+            if (empty($orders)) {
+                $refreshToken = $syncService->getRefreshToken();
+                if (!empty($refreshToken)) {
+                    $orders = $syncService->fetchOrdersFromTradingApi($accessToken, $days);
+                }
+            }
+
+            $processedResult = $syncService->processOrders($orders, false);
+
+            // Also fetch eBay Finances API fees if scope is authorized
+            $finances = $syncService->fetchFinancesTransactions($accessToken, $startDate, $endDate);
+            if ($finances['success'] && !empty($finances['fees_by_order'])) {
+                \Illuminate\Support\Facades\Cache::put(
+                    "ebay_finances_fees_{$startDate}_{$endDate}",
+                    $finances['fees_by_order'],
+                    now()->addMinutes(15)
+                );
+            }
+
+            return response()->json([
+                'success' => true,
+                'fetched_orders' => count($orders),
+                'processed' => $processedResult['processed'] ?? count($orders),
+                'finances_synced' => (bool) ($finances['success'] ?? false),
+                'finances_message' => $finances['message'] ?? '',
+                'message' => 'Synced ' . count($orders) . ' eBay order(s) from eBay API.',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'eBay API Sync failed: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function ebaySalesReportPrint(Request $request)
+    {
+        $data = $this->buildEbaySalesData($request);
+
+        return view('admin.report.ebay-sales-print', $data);
+    }
+
+    public function exportEbaySalesReport(Request $request)
+    {
+        $data = $this->buildEbaySalesData($request);
+        $filename = 'ebay_sales_profit_' . $data['filters']['start_date'] . '_to_' . $data['filters']['end_date'] . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['eBay Order #', 'Date', 'Buyer', 'Product Title', 'SKU', 'Qty Sold', 'Unit Price ($)', 'Total Sale ($)', 'Est. Cost ($)', 'eBay Fee ($)', 'Net Profit ($)', 'Status']);
+            foreach ($data['rows'] as $r) {
+                fputcsv($out, [
+                    $r['ebay_order_id'],
+                    $r['order_date'],
+                    $r['buyer_username'],
+                    $r['title'],
+                    $r['sku'],
+                    $r['quantity'],
+                    number_format($r['unit_price'], 2, '.', ''),
+                    number_format($r['total_price'], 2, '.', ''),
+                    number_format($r['est_cost'], 2, '.', ''),
+                    number_format($r['ebay_fee'], 2, '.', ''),
+                    number_format($r['net_profit'], 2, '.', ''),
+                    $r['status'],
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function buildEbaySalesData(Request $request): array
+    {
+        $search = trim((string) $request->input('search', ''));
+        $status = trim((string) $request->input('status', 'active'));
+        $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
+        $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+
+        $feesByOrder = \Illuminate\Support\Facades\Cache::get("ebay_finances_fees_{$startDate}_{$endDate}", []);
+        $financesNote = !empty($feesByOrder)
+            ? 'Live eBay Finances API fees applied.'
+            : 'Click "Sync from eBay API" to pull latest orders & eBay fees.';
+
+        $rows = [];
+        $orderIdsSeen = [];
+        $unitsSold = 0;
+        $grossSales = 0.0;
+        $totalCost = 0.0;
+        $totalFees = 0.0;
+
+        if (Schema::hasTable('ebay_orders') && Schema::hasTable('ebay_order_line_items')) {
+            $q = DB::table('ebay_order_line_items as li')
+                ->join('ebay_orders as o', 'li.ebay_order_id', '=', 'o.id')
+                ->leftJoin('inventories as inv', 'li.inventory_id', '=', 'inv.id')
+                ->whereBetween(DB::raw('COALESCE(DATE(o.ebay_created_at), DATE(o.created_at))'), [$startDate, $endDate]);
+
+            if ($status === 'active') {
+                $q->whereRaw("UPPER(COALESCE(o.cancel_state, '')) NOT IN ('CANCELED', 'CANCELLED')");
+            } elseif ($status === 'cancelled') {
+                $q->whereRaw("UPPER(COALESCE(o.cancel_state, '')) IN ('CANCELED', 'CANCELLED')");
+            }
+
+            if ($search !== '') {
+                $q->where(function ($sq) use ($search) {
+                    $sq->where('o.ebay_order_id', 'like', "%{$search}%")
+                       ->orWhere('o.buyer_username', 'like', "%{$search}%")
+                       ->orWhere('li.title', 'like', "%{$search}%")
+                       ->orWhere('li.sku', 'like', "%{$search}%")
+                       ->orWhere('li.legacy_item_id', 'like', "%{$search}%");
+                });
+            }
+
+            $dbRows = $q->orderByDesc('o.ebay_created_at')
+                ->orderByDesc('li.id')
+                ->get([
+                    'o.ebay_order_id',
+                    'o.buyer_username',
+                    'o.order_payment_status',
+                    'o.order_fulfillment_status',
+                    'o.cancel_state',
+                    'o.total_amount as order_total',
+                    'o.ebay_created_at',
+                    'o.created_at as order_created_at',
+                    'li.title',
+                    'li.sku',
+                    'li.legacy_item_id',
+                    'li.quantity_purchased',
+                    'li.unit_price',
+                    'li.total_price',
+                    'inv.estimated_value as inv_cost',
+                ]);
+
+            $orderFeeApplied = [];
+            foreach ($dbRows as $r) {
+                $qty = max(1, (int) ($r->quantity_purchased ?? 1));
+                $unitPrice = (float) ($r->unit_price ?? 0);
+                $lineTotal = (float) ($r->total_price ?: ($unitPrice * $qty));
+                $estCost = round(((float) ($r->inv_cost ?? 0)) * $qty, 2);
+
+                $orderFee = 0.0;
+                if (!isset($orderFeeApplied[$r->ebay_order_id]) && isset($feesByOrder[$r->ebay_order_id])) {
+                    $orderFee = (float) $feesByOrder[$r->ebay_order_id];
+                    $orderFeeApplied[$r->ebay_order_id] = true;
+                }
+
+                $netProfit = round($lineTotal - $estCost - $orderFee, 2);
+                $isCancelled = in_array(strtoupper((string) ($r->cancel_state ?? '')), ['CANCELED', 'CANCELLED'], true);
+
+                $orderIdsSeen[$r->ebay_order_id] = true;
+                if (!$isCancelled) {
+                    $unitsSold += $qty;
+                    $grossSales += $lineTotal;
+                    $totalCost += $estCost;
+                    $totalFees += $orderFee;
+                }
+
+                $dateStr = $r->ebay_created_at ?: $r->order_created_at;
+                $rows[] = [
+                    'ebay_order_id' => $r->ebay_order_id,
+                    'order_date' => $dateStr ? date('M d, Y', strtotime($dateStr)) : '-',
+                    'buyer_username' => $r->buyer_username ?: '-',
+                    'title' => $r->title ?: 'eBay Listing',
+                    'sku' => $r->sku ?: ($r->legacy_item_id ?: '-'),
+                    'quantity' => $qty,
+                    'unit_price' => round($unitPrice, 2),
+                    'total_price' => round($lineTotal, 2),
+                    'est_cost' => $estCost,
+                    'ebay_fee' => round($orderFee, 2),
+                    'net_profit' => $netProfit,
+                    'is_cancelled' => $isCancelled,
+                    'status' => $isCancelled ? 'Cancelled' : ($r->order_fulfillment_status ?: ($r->order_payment_status ?: 'Paid')),
+                ];
+            }
+        }
+
+        $netProfitTotal = round($grossSales - $totalCost - $totalFees, 2);
+
+        return [
+            'rows' => $rows,
+            'finances_note' => $financesNote,
+            'summary' => [
+                'total_orders' => count($orderIdsSeen),
+                'units_sold' => $unitsSold,
+                'gross_sales' => round($grossSales, 2),
+                'total_cost' => round($totalCost, 2),
+                'total_fees' => round($totalFees, 2),
+                'net_profit' => $netProfitTotal,
+            ],
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+        ];
+    }
 }

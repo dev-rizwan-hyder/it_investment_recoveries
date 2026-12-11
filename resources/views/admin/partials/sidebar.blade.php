@@ -81,6 +81,7 @@
                             ['label' => 'Profit & Loss Report', 'route' => 'admin.report.profit-loss'],
                             ['label' => 'Sales & Receivables', 'route' => 'admin.report.sales'],
                             ['label' => 'NIST & E-Waste Compliance', 'route' => 'admin.report.compliance'],
+                            ['label' => 'eBay Sales & Profit', 'route' => 'admin.report.ebay-sales'],
                         ],
                     ],
                 ],

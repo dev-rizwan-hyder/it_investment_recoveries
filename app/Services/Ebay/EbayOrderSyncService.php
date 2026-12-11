@@ -1259,4 +1259,75 @@ class EbayOrderSyncService
             'unmatched_items' => $unmatched,
         ];
     }
+
+    /**
+     * Fetch eBay Finances API transactions (fees & net payout per order) for a date range.
+     * Gracefully falls back if the token does not include the sell.finances scope.
+     */
+    public function fetchFinancesTransactions(string $accessToken, string $startDate, string $endDate): array
+    {
+        try {
+            $isSandbox = str_contains($this->getBaseUrl(), 'sandbox.ebay.com');
+            $host = $isSandbox ? 'https://apiz.sandbox.ebay.com' : 'https://apiz.ebay.com';
+            $filter = sprintf('transactionDate:[%sT00:00:00.000Z..%sT23:59:59.999Z]', $startDate, $endDate);
+
+            $res = Http::withToken($accessToken)
+                ->acceptJson()
+                ->timeout(15)
+                ->get("{$host}/sell/finances/v1/transaction", [
+                    'filter' => $filter,
+                    'limit' => 200,
+                ]);
+
+            if ($res->status() === 401 || $res->status() === 403) {
+                return [
+                    'success' => false,
+                    'scope_missing' => true,
+                    'fees_by_order' => [],
+                    'message' => 'eBay Finances API scope (sell.finances) not authorized on token.',
+                ];
+            }
+
+            if (!$res->successful()) {
+                return [
+                    'success' => false,
+                    'scope_missing' => false,
+                    'fees_by_order' => [],
+                    'message' => 'eBay Finances API HTTP ' . $res->status(),
+                ];
+            }
+
+            $json = $res->json() ?: [];
+            $feesByOrder = [];
+            foreach ($json['transactions'] ?? [] as $tx) {
+                $orderId = $tx['orderId'] ?? null;
+                if (!$orderId) continue;
+
+                $feeAmt = (float) ($tx['totalFeeAmount']['value'] ?? 0);
+                if ($feeAmt <= 0 && !empty($tx['orderLineItems'])) {
+                    foreach ($tx['orderLineItems'] as $oli) {
+                        foreach ($oli['marketplaceFees'] ?? [] as $mf) {
+                            $feeAmt += (float) ($mf['amount']['value'] ?? 0);
+                        }
+                    }
+                }
+                $feesByOrder[$orderId] = round(($feesByOrder[$orderId] ?? 0) + abs($feeAmt), 2);
+            }
+
+            return [
+                'success' => true,
+                'scope_missing' => false,
+                'fees_by_order' => $feesByOrder,
+                'message' => 'Finances data fetched.',
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('eBay Finances API fetch skipped: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'scope_missing' => false,
+                'fees_by_order' => [],
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
 }
