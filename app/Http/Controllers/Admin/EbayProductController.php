@@ -597,8 +597,8 @@ class EbayProductController extends Controller
     {
         $data = $request->validate([
             'folder_name' => ['required', 'string', 'max:255'],
-            'condition' => ['required', 'string', 'in:New,Used,Refurbished,Open Box'],
-            'grade' => ['required', 'string', 'in:A,B,C,D,Parts'],
+            'condition' => ['required', 'string', 'in:New,Like New,Good,Fair,Poor'],
+            'grade' => ['nullable', 'string', 'in:A,B,C,D,Parts'],
             'folder_type' => ['required', 'string', 'in:Ebay,Denver,Both'],
             'location' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999999'],
@@ -607,6 +607,9 @@ class EbayProductController extends Controller
             'user' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'weight' => ['nullable', 'numeric'],
+            'parcel_length' => ['nullable', 'numeric'],
+            'parcel_width' => ['nullable', 'numeric'],
+            'parcel_height' => ['nullable', 'numeric'],
             'parcel_length' => ['nullable', 'numeric'],
             'parcel_width' => ['nullable', 'numeric'],
             'parcel_height' => ['nullable', 'numeric'],
@@ -740,8 +743,8 @@ class EbayProductController extends Controller
 
         $data = $request->validate([
             'folder_name' => ['required', 'string', 'max:255'],
-            'condition' => ['required', 'string', 'in:New,Used,Refurbished,Open Box'],
-            'grade' => ['required', 'string', 'in:A,B,C,D,Parts'],
+            'condition' => ['required', 'string', 'in:New,Like New,Good,Fair,Poor'],
+            'grade' => ['nullable', 'string', 'in:A,B,C,D,Parts'],
             'folder_type' => ['required', 'string', 'in:Ebay,Denver,Both'],
             'location' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999999'],
