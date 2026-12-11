@@ -361,6 +361,14 @@
                                 </div>
                             </div>
                         @endif
+                        <!-- Delete Button (hidden until hover) -->
+                        <button type="button" onclick="deleteImage('{{ $product['folder'] }}', '{{ $image['filename'] }}', this)" 
+                                class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
+                            <div class="text-center">
+                                <i class="fa-solid fa-trash-can text-red-400 text-xl block mb-1"></i>
+                                <span class="text-[10px] font-bold text-red-200">Delete</span>
+                            </div>
+                        </button>
                     </div>
                 @empty
                     <div class="col-span-full flex h-24 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-slate-400">
@@ -377,6 +385,14 @@
                 <div class="text-xs font-semibold text-blue-700 mb-2">Uploading images...</div>
                 <div class="w-full bg-blue-100 rounded-full h-2 overflow-hidden">
                     <div id="progress-bar" class="bg-blue-500 h-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Delete progress -->
+            <div id="delete-progress" class="hidden mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                <div class="text-xs font-semibold text-amber-700 mb-2">Deleting image...</div>
+                <div class="w-full bg-amber-100 rounded-full h-2 overflow-hidden">
+                    <div id="delete-progress-bar" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
                 </div>
             </div>
         </div>
@@ -396,6 +412,53 @@
 
 @push('scripts')
 <script>
+function deleteImage(folder, filename, element) {
+    if (!confirm('Are you sure you want to delete this image?')) return;
+
+    const progressDiv = document.getElementById('delete-progress');
+    const progressBar = document.getElementById('delete-progress-bar');
+
+    // Show progress
+    progressDiv.classList.remove('hidden');
+    progressBar.style.width = '0%';
+
+    fetch(`/admin/ebay-products/${encodeURIComponent(folder)}/images/${encodeURIComponent(filename)}`, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+        }
+    })
+    .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+    })
+    .then(data => {
+        progressBar.style.width = '100%';
+        
+        if (data.success) {
+            // Show success message
+            const msg = document.createElement('div');
+            msg.className = 'mt-3 p-3 bg-green-50 border border-green-200 rounded-lg text-xs text-green-700 font-semibold';
+            msg.textContent = `✓ ${data.message || 'Image deleted successfully!'}`;
+            progressDiv.after(msg);
+            
+            // Fade out and remove image element
+            element.closest('.relative').style.opacity = '0';
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            throw new Error(data.message || 'Delete failed');
+        }
+    })
+    .catch(err => {
+        console.error('Delete error:', err);
+        const msg = document.createElement('div');
+        msg.className = 'mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 font-semibold';
+        msg.textContent = `✗ ${err.message || 'Failed to delete image'}`;
+        progressDiv.after(msg);
+        progressBar.style.width = '0%';
+    });
+}
+
 function handleImageUpload(input) {
     const files = input.files;
     if (!files || files.length === 0) return;
