@@ -438,14 +438,16 @@
         {{-- Edit --}}
         <button type="button" title="Edit"
                 data-folder="{{ $product['folder'] }}"
-                onclick="window.location.href='/admin/ebay-products/{{ urlencode($product['folder']) }}/edit-page'"
+                data-product-json="{{ base64_encode($editProductData) }}"
+                onclick="openEditProductModal(this)"
                 class="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all">
             <i class="fa-solid fa-pen-to-square text-[11px]"></i>
         </button>
 
         {{-- View --}}
         <button type="button" title="View details"
-                onclick="window.location.href='/admin/ebay-products/{{ urlencode($product['folder']) }}'"
+                data-product-json="{{ base64_encode($editProductData) }}"
+                onclick="openViewProductModal(this)"
                 class="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all">
             <i class="fa-solid fa-eye text-[11px]"></i>
         </button>

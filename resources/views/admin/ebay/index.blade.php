@@ -1154,6 +1154,234 @@
         </div>
     </div>
 
+    <!-- ================= EDIT PRODUCT MODAL ================= -->
+    <div id="editProductModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeEditProductModal()"></div>
+        <div
+            class="relative bg-white rounded-2xl shadow-xl w-full max-w-6xl mx-4 z-10 overflow-hidden transform transition-all border border-slate-100 max-h-[90vh] flex flex-col">
+            <!-- Modal Header -->
+            <div class="px-6 py-5 bg-slate-50 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+                <h3 class="text-lg font-bold text-slate-900">Edit Product</h3>
+                <button onclick="closeEditProductModal()" class="text-slate-400 hover:text-slate-650 transition">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <form id="editProductForm" onsubmit="submitEditProduct(event)" class="p-6 space-y-4 overflow-y-auto flex-1">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" id="edit_folder" name="folder">
+
+                <!-- Client Details Section -->
+                <div id="edit_client_details_section" class="hidden border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-2 mb-4">
+                        <i class="fa-solid fa-user-tie text-blue-500"></i>
+                        <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Client Details</h4>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Client Name</label>
+                            <input type="text" id="edit_client_name" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm bg-slate-50 cursor-not-allowed" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Company</label>
+                            <input type="text" id="edit_client_company" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm bg-slate-50 cursor-not-allowed" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Email</label>
+                            <input type="email" id="edit_client_email" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm bg-slate-50 cursor-not-allowed" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Phone</label>
+                            <input type="tel" id="edit_client_phone" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm bg-slate-50 cursor-not-allowed" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barcode & Folder Type -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Barcode</label>
+                        <input type="text" id="edit_barcode" name="barcode" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-100 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Folder Type</label>
+                        <input type="text" id="edit_folder_type" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm bg-slate-50 cursor-not-allowed" readonly>
+                    </div>
+                </div>
+
+                <!-- Product Name & Description -->
+                <div>
+                    <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Product Name</label>
+                    <input type="text" id="edit_product_name" name="product_name" required class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-100 transition-all font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Description</label>
+                    <textarea id="edit_notes" name="notes" rows="4" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-100 transition-all font-medium" placeholder="Add product description..."></textarea>
+                </div>
+
+                <!-- Category, Sub Category, Sub Sub Category -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Category</label>
+                        <input type="text" id="edit_category" name="category" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Sub Category</label>
+                        <input type="text" id="edit_sub_category" name="sub_category" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Sub Sub Category</label>
+                        <input type="text" id="edit_sub_sub_category" name="sub_sub_category" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                </div>
+
+                <!-- Condition, Grade, Location -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Condition</label>
+                        <select id="edit_condition" name="condition" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold text-slate-700">
+                            <option value="">Select Condition</option>
+                            <option value="New">New</option>
+                            <option value="Like New">Like New</option>
+                            <option value="Good">Good</option>
+                            <option value="Fair">Fair</option>
+                            <option value="Poor">Poor</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Grade</label>
+                        <input type="text" id="edit_grade" name="grade" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Location</label>
+                        <input type="text" id="edit_location" name="location" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                </div>
+
+                <!-- Value, Quantity, Weight -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Estimated Value ($)</label>
+                        <input type="text" id="edit_value" name="value" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Quantity</label>
+                        <input type="number" id="edit_quantity" name="quantity" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Weight (lbs)</label>
+                        <input type="text" id="edit_weight" name="weight" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                </div>
+
+                <!-- Serial Number & Intake Employee -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Serial Number</label>
+                        <input type="text" id="edit_serial_number" name="serial_number" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Intake Employee</label>
+                        <input type="text" id="edit_user" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm bg-slate-50 cursor-not-allowed" readonly>
+                    </div>
+                </div>
+
+                <!-- Parcel Dimensions -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Parcel Length</label>
+                        <input type="text" id="edit_parcel_length" name="parcel_length" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Parcel Width</label>
+                        <input type="text" id="edit_parcel_width" name="parcel_width" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Parcel Height</label>
+                        <input type="text" id="edit_parcel_height" name="parcel_height" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Parcel Weight</label>
+                        <input type="text" id="edit_parcel_weight" name="parcel_weight" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold">
+                    </div>
+                </div>
+
+                <!-- Links -->
+                <div>
+                    <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4">Links</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">eBay Link</label>
+                            <input type="url" id="edit_ebay_link" name="ebay_link" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold" placeholder="https://...">
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Website Link</label>
+                            <input type="url" id="edit_website_link" name="website_link" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold" placeholder="https://...">
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Social Media 1</label>
+                            <input type="url" id="edit_social_media_1" name="social_media_1" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold" placeholder="https://...">
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Social Media 2</label>
+                            <input type="url" id="edit_social_media_2" name="social_media_2" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold" placeholder="https://...">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Social Media 3</label>
+                            <input type="url" id="edit_social_media_3" name="social_media_3" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-semibold" placeholder="https://...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Images Section -->
+                <div class="border-t border-slate-100 pt-4">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-images text-indigo-500"></i>
+                            <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Images (<span id="edit_image_count">0</span>)</h4>
+                        </div>
+                        <label class="inline-flex items-center gap-1 px-2 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer">
+                            <i class="fa-solid fa-plus text-xs"></i> Add Photo
+                            <input type="file" name="images[]" multiple accept="image/*" class="hidden" onchange="handleEditImageUpload(this)">
+                        </label>
+                    </div>
+                    
+                    <div id="edit_images_grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                        <!-- Images will be populated here -->
+                    </div>
+
+                    <!-- Upload progress -->
+                    <div id="edit_upload_progress" class="hidden mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                        <div class="text-xs font-semibold text-blue-700 mb-2">Uploading images...</div>
+                        <div class="w-full bg-blue-100 rounded-full h-2 overflow-hidden">
+                            <div id="edit_progress_bar" class="bg-blue-500 h-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Delete progress -->
+                    <div id="edit_delete_progress" class="hidden mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                        <div class="text-xs font-semibold text-amber-700 mb-2">Deleting image...</div>
+                        <div class="w-full bg-amber-100 rounded-full h-2 overflow-hidden">
+                            <div id="edit_delete_progress_bar" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Modal Footer -->
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 px-6 py-4 flex-shrink-0 bg-slate-50">
+                <button type="button" onclick="closeEditProductModal()" class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider rounded-xl transition">
+                    Cancel
+                </button>
+                <button type="submit" form="editProductForm" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-md hover:shadow-lg transition">
+                    <i class="fa-solid fa-check mr-2"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
 @endsection
 
 @push('scripts')
