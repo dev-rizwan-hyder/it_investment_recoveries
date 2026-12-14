@@ -361,6 +361,24 @@ class ItAssetsEntries {
         `;
     }
 
+    /**
+     * Compact quantity / weight grid shown on the product card
+     */
+    renderCardStatsBlock(title, icon, rows) {
+        const cells = rows.map(([label, value, highlight]) => `
+            <div class="min-w-0 rounded-lg border ${highlight ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-white'} px-2 py-1.5">
+                <div class="truncate text-[9px] font-bold uppercase tracking-wider text-slate-400" title="${this.escapeHtml(label)}">${this.escapeHtml(label)}</div>
+                <div class="mt-0.5 truncate text-[13px] font-black ${highlight ? 'text-emerald-700' : 'text-slate-800'}">${this.escapeHtml(String(value))}</div>
+            </div>`).join('');
+        return `
+            <div class="min-w-0">
+                <span class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <i class="${icon} text-[10px]"></i> ${this.escapeHtml(title)}
+                </span>
+                <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">${cells}</div>
+            </div>`;
+    }
+
     renderCard(item) {
         const netQuantity = this.toInt(item.quantity);
 
@@ -467,6 +485,19 @@ class ItAssetsEntries {
                             </dd>
                         </div>
                     </dl>
+
+                    ${this.renderCardStatsBlock('Quantities (PCS)', 'fa-solid fa-cubes', [
+                        ['Total Qty', this.toInt(item.quantity)],
+                        ['IT Asset Qty', this.toInt(item.reuse_quantity)],
+                        ['E-Waste Qty', this.toInt(item.scrap_quantity)],
+                        ['Transferred Qty', this.toInt(item.transferred_quantity)],
+                    ])}
+                    ${this.renderCardStatsBlock('Weight (Lbs)', 'fa-solid fa-weight-hanging', [
+                        ['Total Weight', this.toFloat(item.weight).toFixed(2)],
+                        ['IT Asset Weight', this.toFloat(item.reuse_weight).toFixed(2)],
+                        ['E-Waste Weight', this.toFloat(item.scrap_weight).toFixed(2)],
+                        ['Net Available', this.availableWeight(item).toFixed(2), true],
+                    ])}
                 </div>
 
                 <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
