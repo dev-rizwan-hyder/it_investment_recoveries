@@ -138,7 +138,7 @@
             </div>
             <div>
                 <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Value ($)</p>
-                <p class="text-[14px] font-bold text-[#1e293b]">${{ number_format($item->total_value ?? 0, 2) }}</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">${{ number_format($item->estimated_value ?? 0, 2) }}</p>
             </div>
         </div>
     </div>
@@ -216,19 +216,19 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
                 <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Receiving Intake Employee</p>
-                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->receiving_employee ?? '—' }}</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->receiving_employee ?: '—' }}</p>
             </div>
             <div>
                 <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Item Intake Employee</p>
-                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->intake_employee ?? '—' }}</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->intake_employee ?: '—' }}</p>
             </div>
             <div>
                 <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">NIST / Data Intake Employee</p>
-                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->universal_waste_employee ?? '—' }}</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">{{ ($item->data_destruction_employee ?: $item->universal_waste_employee) ?: '—' }}</p>
             </div>
             <div>
                 <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">NIST / Data Processing Intake Employee</p>
-                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->nist_data_processing_employee ?? '—' }}</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">{{ ($item->nist_data_processing_employee ?: $item->processing_employee) ?: '—' }}</p>
             </div>
         </div>
 
@@ -237,10 +237,6 @@
             <div>
                 <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Pallet Number</p>
                 <p class="text-[14px] font-bold text-[#1e293b] font-mono">{{ $item->pallet_number ?? '—' }}</p>
-            </div>
-            <div>
-                <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Barcode</p>
-                <p class="text-[14px] font-bold text-[#1e293b] font-mono">{{ $item->barcode ?? '—' }}</p>
             </div>
         </div>
     </div>

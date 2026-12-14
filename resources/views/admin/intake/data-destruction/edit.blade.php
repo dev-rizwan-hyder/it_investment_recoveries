@@ -171,7 +171,7 @@
                 <!-- Value ($) -->
                 <div class="space-y-2">
                     <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Value ($)</label>
-                    <input type="number" step="0.01" name="total_value" value="{{ old('total_value', $item->total_value) }}" placeholder="0.00" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
+                    <input type="number" step="0.01" name="total_value" value="{{ old('total_value', $item->estimated_value) }}" placeholder="0.00" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                 </div>
             </div>
         </div>
@@ -254,38 +254,30 @@
                     <textarea name="notes" rows="4" placeholder="Enter any additional information..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">{{ old('notes', $item->notes) }}</textarea>
                 </div>
 
+                @php
+                    $employeeNames = collect($employees)->pluck('name')->filter()->map(fn ($n) => trim($n))->unique()->values()->all();
+                @endphp
+                <datalist id="dd-employee-names">
+                    @foreach ($employeeNames as $empName)
+                        <option value="{{ $empName }}"></option>
+                    @endforeach
+                </datalist>
                 <!-- Receiving & Item Intake Employees -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     <div class="space-y-2">
                         <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Receiving Intake Employee</label>
-                        <select name="receiving_employee" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            <option value="">-- Select Employee --</option>
-                            @foreach ($employees as $emp)
-                                @php
-                                    $empName = $emp->name ?? '';
-                                    $isSelected = (old('receiving_employee') ?? $item->receiving_employee ?? '') === $empName;
-                                @endphp
-                                <option value="{{ $empName }}" {{ $isSelected ? 'selected' : '' }}>
-                                    {{ $empName }}
-                                </option>
-                            @endforeach
-                        </select>
+                        @php
+                            $currentEmp = trim((string) (old('receiving_employee') ?? $item->receiving_employee ?? ''));
+                        @endphp
+                        <input type="text" name="receiving_employee" list="dd-employee-names" value="{{ $currentEmp }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                     </div>
 
                     <div class="space-y-2">
                         <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Item Intake Employee</label>
-                        <select name="intake_employee" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            <option value="">-- Select Employee --</option>
-                            @foreach ($employees as $emp)
-                                @php
-                                    $empName = $emp->name ?? '';
-                                    $isSelected = (old('intake_employee') ?? $item->intake_employee ?? '') === $empName;
-                                @endphp
-                                <option value="{{ $empName }}" {{ $isSelected ? 'selected' : '' }}>
-                                    {{ $empName }}
-                                </option>
-                            @endforeach
-                        </select>
+                        @php
+                            $currentEmp = trim((string) (old('intake_employee') ?? $item->intake_employee ?? ''));
+                        @endphp
+                        <input type="text" name="intake_employee" list="dd-employee-names" value="{{ $currentEmp }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                     </div>
                 </div>
 
@@ -293,34 +285,18 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     <div class="space-y-2">
                         <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">NIST / Data Intake Employee</label>
-                        <select name="universal_waste_employee" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            <option value="">-- Select Employee --</option>
-                            @foreach ($employees as $emp)
-                                @php
-                                    $empName = $emp->name ?? '';
-                                    $isSelected = (old('universal_waste_employee') ?? $item->universal_waste_employee ?? '') === $empName;
-                                @endphp
-                                <option value="{{ $empName }}" {{ $isSelected ? 'selected' : '' }}>
-                                    {{ $empName }}
-                                </option>
-                            @endforeach
-                        </select>
+                        @php
+                            $currentEmp = trim((string) (old('data_destruction_employee') ?? ($item->data_destruction_employee ?: $item->universal_waste_employee) ?? ''));
+                        @endphp
+                        <input type="text" name="data_destruction_employee" list="dd-employee-names" value="{{ $currentEmp }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                     </div>
 
                     <div class="space-y-2">
                         <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">NIST / Data Processing Intake Employee</label>
-                        <select name="nist_data_processing_employee" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            <option value="">-- Select Employee --</option>
-                            @foreach ($employees as $emp)
-                                @php
-                                    $empName = $emp->name ?? '';
-                                    $isSelected = (old('nist_data_processing_employee') ?? $item->nist_data_processing_employee ?? '') === $empName;
-                                @endphp
-                                <option value="{{ $empName }}" {{ $isSelected ? 'selected' : '' }}>
-                                    {{ $empName }}
-                                </option>
-                            @endforeach
-                        </select>
+                        @php
+                            $currentEmp = trim((string) (old('nist_data_processing_employee') ?? ($item->nist_data_processing_employee ?: $item->processing_employee) ?? ''));
+                        @endphp
+                        <input type="text" name="nist_data_processing_employee" list="dd-employee-names" value="{{ $currentEmp }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                     </div>
                 </div>
 
@@ -339,11 +315,6 @@
                                 </option>
                             @endforeach
                         </select>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Barcode</label>
-                        <input type="text" name="barcode" value="{{ old('barcode', $item->barcode) }}" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-[#f8fafc] focus:outline-none" readonly>
                     </div>
                 </div>
             </div>
@@ -387,14 +358,14 @@
         const processingEmp = selectedOption.getAttribute('data-processing-emp');
 
         // Auto-populate receiving intake employee if pallet has one
-        const receivingSelect = document.querySelector('select[name="receiving_employee"]');
-        if (receivingEmp && receivingEmp.trim() !== '') {
+        const receivingSelect = document.querySelector('[name="receiving_employee"]');
+        if (receivingSelect && receivingEmp && receivingEmp.trim() !== '') {
             receivingSelect.value = receivingEmp;
         }
 
         // Auto-populate processing intake employee if pallet has one
-        const processingIntakeSelect = document.querySelector('select[name="processing_employee"]');
-        if (processingEmp && processingEmp.trim() !== '') {
+        const processingIntakeSelect = document.querySelector('[name="processing_employee"]');
+        if (processingIntakeSelect && processingEmp && processingEmp.trim() !== '') {
             processingIntakeSelect.value = processingEmp;
         }
     });

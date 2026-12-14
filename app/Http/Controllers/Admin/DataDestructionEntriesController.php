@@ -320,6 +320,7 @@ class DataDestructionEntriesController extends Controller
                 'receiving_employee' => 'nullable|string|max:255',
                 'intake_employee' => 'nullable|string|max:255',
                 'universal_waste_employee' => 'nullable|string|max:255',
+                'data_destruction_employee' => 'nullable|string|max:255',
                 'nist_data_processing_employee' => 'nullable|string|max:255',
                 'notes' => 'nullable|string',
             ]);
@@ -371,6 +372,9 @@ class DataDestructionEntriesController extends Controller
                 'receiving_employee' => $validated['receiving_employee'] ?? $item->receiving_employee,
                 'intake_employee' => $validated['intake_employee'] ?? $item->intake_employee,
                 'universal_waste_employee' => $validated['universal_waste_employee'] ?? $item->universal_waste_employee,
+                'data_destruction_employee' => $request->has('data_destruction_employee')
+                    ? ($validated['data_destruction_employee'] ?? null)
+                    : ($validated['universal_waste_employee'] ?? $item->data_destruction_employee),
                 'nist_data_processing_employee' => $validated['nist_data_processing_employee'] ?? $item->nist_data_processing_employee,
                 'notes' => $validated['notes'] ?? '',
             ]);

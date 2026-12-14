@@ -290,6 +290,36 @@ class ItAssetsEntriesController extends Controller
             $item = ItAssetsItem::findOrFail($itemId);
             $previousPalletNumber = $item->pallet_number;
 
+            // Edit page posts per-item arrays (items[i][name], ...): flatten to comma-separated columns
+            $itemsInput = $request->input('items');
+            if (is_array($itemsInput) && !empty($itemsInput)) {
+                $join = fn (string $key) => collect($itemsInput)->pluck($key)->map(fn ($v) => trim((string) $v))->filter()->implode(', ');
+                $request->merge([
+                    'name' => $join('name'),
+                    'brand' => $join('brand'),
+                    'model' => $join('model'),
+                    'serial_number' => $join('serial_number'),
+                    'previous_asset_tag_sn' => $join('previous_asset_tag_sn'),
+                    'manufacture_serial_number' => $join('manufacture_serial_number'),
+                ]);
+                if (collect($itemsInput)->pluck('description')->filter()->isNotEmpty()) {
+                    $request->merge(['description' => $join('description')]);
+                }
+            }
+
+            // Edit page sends category_id only: resolve the category name, else keep the current one
+            if (!$request->filled('category')) {
+                $categoryName = $request->filled('category_id')
+                    ? \App\Store\Models\Category::whereKey($request->input('category_id'))->value('name')
+                    : null;
+                $request->merge(['category' => $categoryName ?: $item->category]);
+            }
+            foreach (['sub_category' => 'sub_category_id', 'sub_sub_category' => 'sub_sub_category_id'] as $textKey => $idKey) {
+                if (!$request->filled($textKey) && $request->filled($idKey)) {
+                    $request->merge([$textKey => \App\Store\Models\Category::whereKey($request->input($idKey))->value('name')]);
+                }
+            }
+
             $validated = $request->validate([
                 'name' => 'required|string',
                 'brand' => 'nullable|string',
@@ -404,12 +434,25 @@ class ItAssetsEntriesController extends Controller
             app(PalletCompletionService::class)->syncForPallet($previousPalletNumber);
             app(PalletCompletionService::class)->syncForPallet($sanitizedPalletNumber);
 
+            if (!$request->expectsJson()) {
+                return redirect()->route('admin.it-assets-entries.show', ['id' => $item->id])
+                    ->with('success', 'IT Assets item updated successfully!');
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'IT Assets item updated successfully!',
                 'item' => $item->fresh()
             ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            if (!$request->expectsJson()) {
+                return back()->withErrors($e->errors())->withInput();
+            }
+            return response()->json(['success' => false, 'message' => $e->getMessage(), 'errors' => $e->errors()], 422);
         } catch (\Exception $e) {
+            if (!$request->expectsJson()) {
+                return back()->with('error', $e->getMessage())->withInput();
+            }
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }

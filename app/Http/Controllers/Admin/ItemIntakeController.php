@@ -1035,9 +1035,18 @@ class ItemIntakeController extends Controller
                     $itemData['gross_weight'] = $request->filled('gross_weight') ? (float) $request->input('gross_weight') : null;
                     $itemData['tare_weight'] = $request->filled('tare_weight') ? (float) $request->input('tare_weight') : null;
                 } elseif (in_array($request->intake_type, ['Data Destruction Intake', 'Data Destruction', 'IT Assets Intake', 'IT Assets'], true) || $targetModel === DataDestructionItem::class || $targetModel === ItAssetsItem::class) {
-                    // Data Destruction and IT Assets items - save the serial numbers
-                    $itemData['previous_asset_tag_sn'] = mb_substr((string) ($request->input('previous_asset_tag_sn') ?? $request->input('previous_asset_tag') ?? ''), 0, 255) ?: null;
-                    $itemData['manufacture_serial_number'] = mb_substr((string) ($request->input('manufacture_serial_number') ?? $request->input('manufacture_serial') ?? ''), 0, 255) ?: null;
+                    // Data Destruction and IT Assets items - save the serial numbers.
+                    // Column names differ: data_destruction_items uses previous_asset_tag / manufacture_serial,
+                    // it_assets_items uses previous_asset_tag_sn / manufacture_serial_number.
+                    $prevAssetTagVal = mb_substr((string) ($request->input('previous_asset_tag_sn') ?? $request->input('previous_asset_tag') ?? ''), 0, 255) ?: null;
+                    $mfgSerialVal = mb_substr((string) ($request->input('manufacture_serial_number') ?? $request->input('manufacture_serial') ?? ''), 0, 255) ?: null;
+                    if ($targetModel === DataDestructionItem::class) {
+                        $itemData['previous_asset_tag'] = $prevAssetTagVal;
+                        $itemData['manufacture_serial'] = $mfgSerialVal;
+                    } else {
+                        $itemData['previous_asset_tag_sn'] = $prevAssetTagVal;
+                        $itemData['manufacture_serial_number'] = $mfgSerialVal;
+                    }
                     $itemData['itir_serial'] = mb_substr((string) ($request->input('itir_serial') ?? $request->input('serial_number') ?? ''), 0, 255) ?: null;
                     if ($savedAsDraft) {
                         $itemData['status'] = 'Draft';

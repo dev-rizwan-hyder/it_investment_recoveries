@@ -36,10 +36,17 @@
         </div>
     </div>
 
-    <form action="{{ route('admin.it-assets-entries.update', ['id' => $item->id]) }}" method="POST" enctype="multipart/form-data"
+    <form id="it-assets-edit-form" action="{{ route('admin.it-assets-entries.update', ['id' => $item->id]) }}" method="POST" enctype="multipart/form-data"
         class="space-y-6">
         @csrf
         @method('POST')
+
+        @if ($errors->any() || session('error'))
+            <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-[13px] font-bold">
+                @if (session('error'))<p>{{ session('error') }}</p>@endif
+                @foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach
+            </div>
+        @endif
 
         <!-- Individual Items Edit Cards -->
         <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8">
@@ -274,54 +281,26 @@
                     <textarea name="notes" rows="4" placeholder="Enter any additional information..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">{{ old('notes', $item->notes) }}</textarea>
                 </div>
 
+                <datalist id="ita-employee-names">
+                    @foreach (collect($employees)->pluck('name')->filter()->map(fn ($n) => trim($n))->unique() as $empName)
+                        <option value="{{ $empName }}"></option>
+                    @endforeach
+                </datalist>
                 <!-- Receiving & IT Assets Employees -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                     <div class="space-y-2">
                         <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Receiving Employee</label>
-                        <select name="receiving_employee" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            <option value="">-- Select Employee --</option>
-                            @foreach ($employees as $emp)
-                                @php
-                                    $empName = $emp->name ?? '';
-                                    $isSelected = (old('receiving_employee') ?? $item->receiving_employee ?? '') === $empName;
-                                @endphp
-                                <option value="{{ $empName }}" {{ $isSelected ? 'selected' : '' }}>
-                                    {{ $empName }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <input type="text" name="receiving_employee" list="ita-employee-names" value="{{ old('receiving_employee', $item->receiving_employee) }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                     </div>
 
                     <div class="space-y-2">
                         <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Processing Employee</label>
-                        <select name="processing_employee" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            <option value="">-- Select Employee --</option>
-                            @foreach ($employees as $emp)
-                                @php
-                                    $empName = $emp->name ?? '';
-                                    $isSelected = (old('processing_employee') ?? $item->processing_employee ?? '') === $empName;
-                                @endphp
-                                <option value="{{ $empName }}" {{ $isSelected ? 'selected' : '' }}>
-                                    {{ $empName }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <input type="text" name="processing_employee" list="ita-employee-names" value="{{ old('processing_employee', $item->processing_employee) }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                     </div>
 
                     <div class="space-y-2">
                         <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">IT Assets Employee</label>
-                        <select name="it_assets_employee" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            <option value="">-- Select Employee --</option>
-                            @foreach ($employees as $emp)
-                                @php
-                                    $empName = $emp->name ?? '';
-                                    $isSelected = (old('it_assets_employee') ?? $item->it_assets_employee ?? '') === $empName;
-                                @endphp
-                                <option value="{{ $empName }}" {{ $isSelected ? 'selected' : '' }}>
-                                    {{ $empName }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <input type="text" name="it_assets_employee" list="ita-employee-names" value="{{ old('it_assets_employee', $item->it_assets_employee) }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                     </div>
                 </div>
 
@@ -397,7 +376,7 @@
     updateCalculations();
 
     // Before form submission, convert item array fields into comma-separated values
-    document.querySelector('form').addEventListener('submit', function(e) {
+    document.getElementById('it-assets-edit-form').addEventListener('submit', function(e) {
         // Collect item names, brands, models, etc. from all item rows
         const names = [];
         const brands = [];
@@ -508,13 +487,13 @@
         const processingEmp = selectedOption.getAttribute('data-processing-emp');
 
         // Auto-populate receiving employee if pallet has one
-        const receivingSelect = document.querySelector('select[name="receiving_employee"]');
+        const receivingSelect = document.querySelector('[name="receiving_employee"]');
         if (receivingEmp && receivingEmp.trim() !== '') {
             receivingSelect.value = receivingEmp;
         }
 
         // Auto-populate processing employee if pallet has one
-        const processingSelect = document.querySelector('select[name="processing_employee"]');
+        const processingSelect = document.querySelector('[name="processing_employee"]');
         if (processingEmp && processingEmp.trim() !== '') {
             processingSelect.value = processingEmp;
         }

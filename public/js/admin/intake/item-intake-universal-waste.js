@@ -16,88 +16,80 @@
     let categoriesHierarchy = {};
     let allCategories = {};
 
+    const childrenRequests = {};
+
+    function indexCategory(cat) {
+        if (!cat || cat.id === undefined || cat.id === null) return;
+        allCategories[cat.id] = cat;
+        if (!categoriesHierarchy[cat.id]) {
+            categoriesHierarchy[cat.id] = { children: [], loaded: false };
+        }
+        categoriesHierarchy[cat.id].data = cat;
+    }
+
     /**
-     * Load categories from API and build hierarchy
+     * Load top-level categories (sub-levels are fetched on demand)
      */
     function loadCategoriesData() {
-        return fetch(CATEGORIES_API, {
-            method: 'GET',
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN,
-                'Content-Type': 'application/json'
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success && data.categories) {
-                // Index all categories by ID
-                data.categories.forEach(cat => {
-                    allCategories[cat.id] = cat;
-                    if (!categoriesHierarchy[cat.id]) {
-                        categoriesHierarchy[cat.id] = { children: [] };
-                    }
-                    categoriesHierarchy[cat.id].data = cat;
-                });
+        return fetch(CATEGORIES_API, { method: 'GET', headers: { 'Accept': 'application/json' } })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && Array.isArray(data.categories)) {
+                    data.categories.forEach(indexCategory);
+                }
+            })
+            .catch(err => console.error("Failed to load categories:", err));
+    }
 
-                // Fetch and organize sub-categories and sub-sub-categories
-                return Promise.all(
-                    data.categories.map(cat =>
-                        fetch(SUB_CATEGORIES_API, {
-                            method: 'POST',
-                            headers: {
-                                'X-CSRF-TOKEN': CSRF_TOKEN,
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({ parent_id: cat.id })
-                        })
-                        .then(res => res.json())
-                        .then(subData => {
-                            if (subData.success && subData.categories) {
-                                subData.categories.forEach(subCat => {
-                                    allCategories[subCat.id] = subCat;
-                                    if (!categoriesHierarchy[subCat.id]) {
-                                        categoriesHierarchy[subCat.id] = { children: [] };
-                                    }
-                                    categoriesHierarchy[subCat.id].data = subCat;
-                                    if (categoriesHierarchy[cat.id]) {
-                                        categoriesHierarchy[cat.id].children.push(subCat.id);
-                                    }
-                                });
-                                // Fetch sub-sub-categories
-                                return Promise.all(
-                                    subData.categories.map(subCat =>
-                                        fetch(SUB_CATEGORIES_API, {
-                                            method: 'POST',
-                                            headers: {
-                                                'X-CSRF-TOKEN': CSRF_TOKEN,
-                                                'Content-Type': 'application/json'
-                                            },
-                                            body: JSON.stringify({ parent_id: subCat.id })
-                                        })
-                                        .then(res => res.json())
-                                        .then(subSubData => {
-                                            if (subSubData.success && subSubData.categories) {
-                                                subSubData.categories.forEach(subSubCat => {
-                                                    allCategories[subSubCat.id] = subSubCat;
-                                                    if (!categoriesHierarchy[subSubCat.id]) {
-                                                        categoriesHierarchy[subSubCat.id] = { children: [] };
-                                                    }
-                                                    categoriesHierarchy[subSubCat.id].data = subSubCat;
-                                                    if (categoriesHierarchy[subCat.id]) {
-                                                        categoriesHierarchy[subCat.id].children.push(subSubCat.id);
-                                                    }
-                                                });
-                                            }
-                                        })
-                                    )
-                                );
-                            }
-                        })
-                    )
-                );
+    /**
+     * Fetch (once) and cache the children of a category. The route is GET-only.
+     */
+    function fetchChildCategories(parentId) {
+        if (!parentId) return Promise.resolve([]);
+        if (categoriesHierarchy[parentId] && categoriesHierarchy[parentId].loaded) {
+            return Promise.resolve(getSubCategoriesForParent(parentId));
+        }
+        if (!childrenRequests[parentId]) {
+            const url = SUB_CATEGORIES_API + (SUB_CATEGORIES_API.includes('?') ? '&' : '?') + 'parent_id=' + encodeURIComponent(parentId);
+            childrenRequests[parentId] = fetch(url, { method: 'GET', headers: { 'Accept': 'application/json' } })
+                .then(res => res.json())
+                .then(subData => {
+                    if (!categoriesHierarchy[parentId]) categoriesHierarchy[parentId] = { children: [], loaded: false };
+                    const children = (subData.success && Array.isArray(subData.categories)) ? subData.categories : [];
+                    children.forEach(indexCategory);
+                    categoriesHierarchy[parentId].children = children.map(c => c.id);
+                    categoriesHierarchy[parentId].loaded = true;
+                    return getSubCategoriesForParent(parentId);
+                })
+                .catch(err => {
+                    console.error("Failed to load sub categories:", err);
+                    delete childrenRequests[parentId];
+                    return [];
+                });
+        }
+        return childrenRequests[parentId];
+    }
+
+    /**
+     * Fill a <select> with options, keeping the given value selected
+     */
+    function fillCategorySelect(select, placeholder, categories, selectedId) {
+        if (!select) return;
+        select.innerHTML = '';
+        const first = document.createElement('option');
+        first.value = '';
+        first.textContent = placeholder;
+        select.appendChild(first);
+        categories.forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat.id;
+            option.textContent = cat.name;
+            if (selectedId !== undefined && selectedId !== null && String(selectedId) === String(cat.id)) {
+                option.selected = true;
             }
-        })
-        .catch(err => console.error("Failed to load categories:", err));
+            select.appendChild(option);
+        });
+        select.disabled = categories.length === 0;
     }
 
     /**
@@ -105,7 +97,7 @@
      */
     function getSubCategoriesForParent(parentId) {
         if (!categoriesHierarchy[parentId]) return [];
-        return categoriesHierarchy[parentId].children.map(id => allCategories[id] || {});
+        return categoriesHierarchy[parentId].children.map(id => allCategories[id]).filter(Boolean);
     }
 
     /**
@@ -322,7 +314,7 @@
                             <div class="space-y-1.5">
                                 <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Estimated Item Count</label>
                                 <input type="number" min="0" step="1" class="uw-item-count form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#10b981] bg-white" placeholder="e.g., 25" value="${this.escapeHtml(item.estimatedItemCount || "")}">
-                                <p class="uw-qty-remaining-text text-[11px] text-[#64748b] font-medium">Remaining Quantity: ${item.estimatedItemCount || 0}</p>
+                                <p class="uw-qty-remaining-text text-[11px] text-[#64748b] font-medium ${this.selectedPalletId ? '' : 'hidden'}">Remaining Quantity: --</p>
                             </div>
                         </div>
 
@@ -341,7 +333,7 @@
                                     <p class="uw-net-weight-display text-base font-black text-white">${net.toFixed(2)} lbs</p>
                                 </div>
                             </div>
-                            <p class="uw-weight-remaining-text text-[11px] text-[#64748b] font-medium">Remaining Weight: ${net.toFixed(2)} lbs</p>
+                            <p class="uw-weight-remaining-text text-[11px] text-[#64748b] font-medium ${this.selectedPalletId ? '' : 'hidden'}">Remaining Weight: -- lbs</p>
                         </div>
 
                         <div class="mt-4 pt-4 border-t border-slate-200/60 space-y-4">
@@ -352,7 +344,7 @@
                                         <option value="">Select Category</option>
                                         ${Object.values(allCategories)
                                             .filter(cat => !cat.parent_id)
-                                            .map(cat => `<option value="${cat.id}">${cat.name}</option>`)
+                                            .map(cat => `<option value="${cat.id}" ${String(item.categoryId || '') === String(cat.id) ? 'selected' : ''}>${this.escapeHtml ? this.escapeHtml(cat.name) : cat.name}</option>`)
                                             .join('')}
                                     </select>
                                 </div>
@@ -434,7 +426,27 @@
             row.querySelector(".uw-item-location")?.addEventListener("input", (e) => {
                 this.uwItems[idx].putAwayLocation = e.target.value;
             });
-            row.querySelector(".uw-item-category")?.addEventListener("change", (e) => {
+            const catSelect = row.querySelector(".uw-item-category");
+            const subCatSelect = row.querySelector(".uw-item-sub-category");
+            const subSubCatSelect = row.querySelector(".uw-item-sub-sub-category");
+
+            // Restore sub / sub-sub lists for this row (e.g. after re-render when adding an item)
+            const restoreItem = this.uwItems[idx];
+            fillCategorySelect(subSubCatSelect, "Select Sub Sub Category", [], null);
+            if (restoreItem && restoreItem.categoryId) {
+                fetchChildCategories(restoreItem.categoryId).then(subs => {
+                    fillCategorySelect(subCatSelect, "Select Sub Category", subs, restoreItem.subCategoryId);
+                    if (restoreItem.subCategoryId) {
+                        return fetchChildCategories(restoreItem.subCategoryId).then(subSubs => {
+                            fillCategorySelect(subSubCatSelect, "Select Sub Sub Category", subSubs, restoreItem.subSubCategoryId);
+                        });
+                    }
+                });
+            } else {
+                fillCategorySelect(subCatSelect, "Select Sub Category", [], null);
+            }
+
+            catSelect?.addEventListener("change", (e) => {
                 const categoryId = e.target.value;
                 this.uwItems[idx].categoryId = categoryId;
                 this.uwItems[idx].category = getCategoryNameById(categoryId);
@@ -443,53 +455,37 @@
                 this.uwItems[idx].subSubCategoryId = "";
                 this.uwItems[idx].subSubCategory = "";
 
-                // Update sub-category dropdown
-                const subCatSelect = row.querySelector(".uw-item-sub-category");
-                const subSubCatSelect = row.querySelector(".uw-item-sub-sub-category");
-                
-                if (subCatSelect) {
-                    subCatSelect.innerHTML = '<option value="">Select Sub Category</option>';
-                    if (categoryId) {
-                        const subCategories = getSubCategoriesForParent(categoryId);
-                        subCategories.forEach(subCat => {
-                            const option = document.createElement('option');
-                            option.value = subCat.id;
-                            option.textContent = subCat.name;
-                            subCatSelect.appendChild(option);
-                        });
-                    }
+                fillCategorySelect(subCatSelect, "Loading...", [], null);
+                fillCategorySelect(subSubCatSelect, "Select Sub Sub Category", [], null);
+                if (!categoryId) {
+                    fillCategorySelect(subCatSelect, "Select Sub Category", [], null);
+                    return;
                 }
-                
-                if (subSubCatSelect) {
-                    subSubCatSelect.innerHTML = '<option value="">Select Sub Sub Category</option>';
-                }
+                fetchChildCategories(categoryId).then(subs => {
+                    if (String(this.uwItems[idx].categoryId) !== String(categoryId)) return; // changed again meanwhile
+                    fillCategorySelect(subCatSelect, "Select Sub Category", subs, null);
+                });
             });
-            
-            row.querySelector(".uw-item-sub-category")?.addEventListener("change", (e) => {
+
+            subCatSelect?.addEventListener("change", (e) => {
                 const subCategoryId = e.target.value;
                 this.uwItems[idx].subCategoryId = subCategoryId;
                 this.uwItems[idx].subCategory = getCategoryNameById(subCategoryId);
                 this.uwItems[idx].subSubCategoryId = "";
                 this.uwItems[idx].subSubCategory = "";
 
-                // Update sub-sub-category dropdown
-                const subSubCatSelect = row.querySelector(".uw-item-sub-sub-category");
-                
-                if (subSubCatSelect) {
-                    subSubCatSelect.innerHTML = '<option value="">Select Sub Sub Category</option>';
-                    if (subCategoryId) {
-                        const subSubCategories = getSubCategoriesForParent(subCategoryId);
-                        subSubCategories.forEach(subSubCat => {
-                            const option = document.createElement('option');
-                            option.value = subSubCat.id;
-                            option.textContent = subSubCat.name;
-                            subSubCatSelect.appendChild(option);
-                        });
-                    }
+                if (!subCategoryId) {
+                    fillCategorySelect(subSubCatSelect, "Select Sub Sub Category", [], null);
+                    return;
                 }
+                fillCategorySelect(subSubCatSelect, "Loading...", [], null);
+                fetchChildCategories(subCategoryId).then(subSubs => {
+                    if (String(this.uwItems[idx].subCategoryId) !== String(subCategoryId)) return;
+                    fillCategorySelect(subSubCatSelect, "Select Sub Sub Category", subSubs, null);
+                });
             });
-            
-            row.querySelector(".uw-item-sub-sub-category")?.addEventListener("change", (e) => {
+
+            subSubCatSelect?.addEventListener("change", (e) => {
                 const subSubCategoryId = e.target.value;
                 this.uwItems[idx].subSubCategoryId = subSubCategoryId;
                 this.uwItems[idx].subSubCategory = getCategoryNameById(subSubCategoryId);
@@ -505,17 +501,13 @@
                 this.uwItems[idx].netWeight = net;
                 const netEl = row.querySelector(".uw-net-weight-display");
                 if (netEl) netEl.textContent = `${net.toFixed(2)} lbs`;
-                // Update remaining weight display (same as net for now, since no inventory deduction yet)
-                const remainingWeightEl = row.querySelector(".uw-weight-remaining-text");
-                if (remainingWeightEl) remainingWeightEl.textContent = `Remaining Weight: ${net.toFixed(2)} lbs`;
+                // Remaining weight is pallet-based; updateRemainingDisplay handles it
                 this.updateRemainingDisplay();
             };
 
             row.querySelector(".uw-item-count")?.addEventListener("input", (e) => {
                 this.uwItems[idx].estimatedItemCount = e.target.value;
-                const count = parseInt(e.target.value, 10) || 0;
-                const remainingQtyEl = row.querySelector(".uw-qty-remaining-text");
-                if (remainingQtyEl) remainingQtyEl.textContent = `Remaining Quantity: ${count}`;
+                // Remaining quantity is pallet-based; updateRemainingDisplay handles it
                 this.updateRemainingDisplay();
             });
             row.querySelector(".uw-item-gross-weight")?.addEventListener("input", (e) => {
@@ -815,14 +807,18 @@
     /**
      * Update remaining display including totals
      */
+    const baseUpdateRemainingDisplay = ItemIntakeManager.prototype.updateRemainingDisplay;
     ItemIntakeManager.prototype.updateRemainingDisplay = function () {
-        // Call original updateRemainingDisplay if it exists
-        if (this.constructor.prototype.updateRemainingDisplay && this.constructor.prototype.updateRemainingDisplay !== arguments.callee) {
-            // Don't call, it might cause recursion. Just update totals.
+        // Pallet-based remaining quantity/weight (base class also fills the per-row UW texts)
+        if (typeof baseUpdateRemainingDisplay === "function") {
+            baseUpdateRemainingDisplay.call(this);
         }
 
-        // Always update totals for universal waste
         if (this.intakeType === "Universal Waste Intake" || this.intakeType === "Universal Waste") {
+            // Remaining figures only make sense against a selected pallet
+            const showRemaining = !!this.selectedPalletId;
+            document.querySelectorAll("#universal-waste-items-list .uw-qty-remaining-text, #universal-waste-items-list .uw-weight-remaining-text")
+                .forEach((el) => el.classList.toggle("hidden", !showRemaining));
             this.renderUniversalWasteTotals();
         }
     };

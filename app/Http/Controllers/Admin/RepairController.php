@@ -448,6 +448,8 @@ class RepairController extends Controller
                     $bName = trim($it['brand'] ?? '');
                     $mName = trim($it['model'] ?? '');
                     $sName = trim($it['serial'] ?? '');
+                    $pTag = trim($it['previous_asset_tag'] ?? ($it['previousAssetTag'] ?? ''));
+                    $mSerial = trim($it['manufacture_serial'] ?? ($it['manufactureSerial'] ?? ''));
                     $bCode = !empty($it['barcode']) ? $it['barcode'] : ('REP-' . mt_rand(1000000000, 9999999999));
                     $desc = trim($dName . ($bName ? ' - ' . $bName : '') . ($mName ? ' ' . $mName : ''));
 
@@ -456,6 +458,8 @@ class RepairController extends Controller
                         'brand' => $bName,
                         'model' => $mName,
                         'serial' => $sName,
+                        'previousAssetTag' => $pTag,
+                        'manufactureSerial' => $mSerial,
                         'barcode' => $bCode,
                     ];
                     $names[] = $dName;
@@ -471,6 +475,8 @@ class RepairController extends Controller
                     'item_description' => implode('; ', $descriptions),
                     'quantity' => count($structuredItems),
                     'device_specs' => json_encode($structuredItems),
+                    'previous_asset_tag_sn' => mb_substr($structuredItems[0]['previousAssetTag'] ?? '', 0, 255) ?: null,
+                    'manufacture_serial_number' => mb_substr($structuredItems[0]['manufactureSerial'] ?? '', 0, 255) ?: null,
                 ]);
             }
         }

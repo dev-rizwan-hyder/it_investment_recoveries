@@ -235,7 +235,7 @@
                                 <div class="space-y-1.5">
                                     <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
                                     <div class="flex gap-1.5">
-                                        <input type="text" name="repair_items[{{ $idx }}][previous_asset_tag]" value="{{ $item['previous_asset_tag'] ?? '' }}" placeholder="e.g. AT123456" class="repair-item-previous-asset-tag form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
+                                        <input type="text" name="repair_items[{{ $idx }}][previous_asset_tag]" value="{{ $item['previousAssetTag'] ?? ($item['previous_asset_tag'] ?? ($idx === 0 ? $entry->previous_asset_tag_sn : '')) }}" placeholder="e.g. AT123456" class="repair-item-previous-asset-tag form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
                                         <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate (fills N/A)">
                                             <i class="fas fa-magic text-[11px]"></i> Gen
                                         </button>
@@ -247,7 +247,7 @@
                                 <div class="space-y-1.5">
                                     <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Manufacture Serial Number</label>
                                     <div class="flex gap-1.5">
-                                        <input type="text" name="repair_items[{{ $idx }}][manufacture_serial]" value="{{ $item['manufacture_serial'] ?? '' }}" placeholder="e.g. MSN789012" class="repair-item-manufacture-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
+                                        <input type="text" name="repair_items[{{ $idx }}][manufacture_serial]" value="{{ $item['manufactureSerial'] ?? ($item['manufacture_serial'] ?? ($idx === 0 ? $entry->manufacture_serial_number : '')) }}" placeholder="e.g. MSN789012" class="repair-item-manufacture-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white">
                                         <button type="button" class="btn-gen-item-serial bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate (fills N/A)">
                                             <i class="fas fa-magic text-[11px]"></i> Gen
                                         </button>
