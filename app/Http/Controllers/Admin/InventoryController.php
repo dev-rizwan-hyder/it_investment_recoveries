@@ -1704,7 +1704,7 @@ class InventoryController extends Controller
         $fetched = $this->fetchEbaySingleItemDetails($itemId);
 
         if (!empty($fetched['photo_urls'])) {
-            $photoPaths = array_values(array_unique(array_merge($fetched['photo_urls'], $photoPaths)));
+            $photoPaths = $this->uniqueEbayPhotoUrls(array_merge($fetched['photo_urls'], $photoPaths));
         }
 
         $brand = !empty($fetched['brand']) ? $fetched['brand'] : $this->extractBrandFromTitle($title);
@@ -1746,6 +1746,7 @@ class InventoryController extends Controller
         if (empty($photoPaths) && $request->input('image_url')) {
             $photoPaths = [$request->input('image_url')];
         }
+        $photoPaths = $this->uniqueEbayPhotoUrls($photoPaths);
 
         // Build Notes field containing seller description
         $cleanDesc = trim(strip_tags($description ?? ''));
@@ -2263,7 +2264,7 @@ class InventoryController extends Controller
                         $allEbayItems[$foundKey]['image'] = ['imageUrl' => $imgPaths[0]];
                     }
                     $existingAdd = array_map(fn($x) => is_array($x) ? ($x['imageUrl'] ?? null) : $x, $allEbayItems[$foundKey]['additionalImages'] ?? []);
-                    $combinedAdd = array_values(array_unique(array_filter(array_merge($existingAdd, array_slice($imgPaths, 1)))));
+                    $combinedAdd = $this->uniqueEbayPhotoUrls(array_merge($existingAdd, array_slice($imgPaths, 1)));
                     $allEbayItems[$foundKey]['additionalImages'] = array_map(fn($u) => ['imageUrl' => $u], $combinedAdd);
                 }
             } else {
@@ -2901,7 +2902,7 @@ class InventoryController extends Controller
                             }
                         }
                         if (!empty($browsePhotos)) {
-                            $details['photo_urls'] = array_values(array_unique(array_filter($browsePhotos)));
+                            $details['photo_urls'] = $this->uniqueEbayPhotoUrls($browsePhotos);
                         }
                     }
                 }
@@ -3017,7 +3018,7 @@ class InventoryController extends Controller
                                     }
                                 }
                                 if (!empty($tradingPhotos)) {
-                                    $details['photo_urls'] = array_values(array_unique(array_merge($details['photo_urls'] ?? [], $tradingPhotos)));
+                                    $details['photo_urls'] = $this->uniqueEbayPhotoUrls(array_merge($details['photo_urls'] ?? [], $tradingPhotos));
                                 }
                             }
                         }
@@ -3104,7 +3105,7 @@ class InventoryController extends Controller
                 if (empty($photoPaths) || count($photoPaths) <= 1) {
                     $singleDetails = $this->fetchEbaySingleItemDetails($ebayItemId);
                     if (!empty($singleDetails['photo_urls'])) {
-                        $photoPaths = array_values(array_unique(array_merge($singleDetails['photo_urls'], $photoPaths)));
+                        $photoPaths = $this->uniqueEbayPhotoUrls(array_merge($singleDetails['photo_urls'], $photoPaths));
                     }
                 }
 
@@ -3176,8 +3177,8 @@ class InventoryController extends Controller
                             return is_string($p) && !str_starts_with($p, '/repair/http') && !str_starts_with($p, 'repair/http');
                         }));
                         $mergedPhotos = $forceResync
-                            ? array_values(array_unique(array_merge($photoPaths, $cleanExisting)))
-                            : array_values(array_unique(array_merge($cleanExisting, $photoPaths)));
+                            ? $this->uniqueEbayPhotoUrls(array_merge($photoPaths, $cleanExisting))
+                            : $this->uniqueEbayPhotoUrls(array_merge($cleanExisting, $photoPaths));
 
                         if ($mergedPhotos !== $existingPhotos) {
                             $updateData['photos_paths'] = $mergedPhotos;
@@ -3372,7 +3373,7 @@ class InventoryController extends Controller
             }
         }
 
-        return array_values(array_unique($normalized));
+        return $this->uniqueEbayPhotoUrls($normalized);
     }
 
     /**
@@ -3386,7 +3387,47 @@ class InventoryController extends Controller
             $url = 'https://' . substr($url, 7);
         }
         $url = str_replace('/thumbs/images/', '/images/', $url);
+
+        // Trading API format (".../00/s/<size>/z/<KEY>/$_57.PNG?set_id=...") and Browse API
+        // format (".../images/g/<KEY>/s-l1600.jpg") point to the same picture: canonicalise
+        // to the Browse format so the same photo is never stored twice.
+        $key = $this->ebayImageKey($url);
+        if ($key !== null && str_contains($url, 'ebayimg.com')) {
+            return 'https://i.ebayimg.com/images/g/' . $key . '/s-l1600.jpg';
+        }
+
         return preg_replace('/\/s-l\d+\.(jpg|jpeg|png|webp)/i', '/s-l1600.$1', $url);
+    }
+
+    /**
+     * The eBay picture key shared by every URL variant of one image, or null.
+     */
+    private function ebayImageKey(string $url): ?string
+    {
+        if (preg_match('#/(?:images/g|z)/([A-Za-z0-9_~-]{10,})/#', $url, $m)) {
+            return $m[1];
+        }
+        return null;
+    }
+
+    /**
+     * Normalise eBay photo URLs and drop duplicates of the same picture, keeping first-seen order.
+     */
+    private function uniqueEbayPhotoUrls(array $urls): array
+    {
+        $seen = [];
+        $result = [];
+        foreach ($urls as $url) {
+            if (!is_string($url) || trim($url) === '') continue;
+            $isEbay = str_contains($url, 'ebayimg.com');
+            $norm = $isEbay ? $this->normalizeEbayImageUrl($url) : $url;
+            if (!$norm) continue;
+            $dedupeKey = ($isEbay ? $this->ebayImageKey($norm) : null) ?? $norm;
+            if (isset($seen[$dedupeKey])) continue;
+            $seen[$dedupeKey] = true;
+            $result[] = $norm;
+        }
+        return $result;
     }
 
     /**
