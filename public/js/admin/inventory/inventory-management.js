@@ -541,12 +541,15 @@ class InventoryManager {
                     ${detail("Serial", item.serial_number || "-")}
                     ${detail("Put Away", item.put_away_location || "-")}
                     ${detail("Net Qty", netQuantity)}
-                    ${detail("Weight", item.weight != null ? item.weight : "-")}
                     ${detail("eBay Link", item.ebay_link ? `<a href="${this.escapeHtml(item.ebay_link)}" target="_blank" class="text-blue-600 hover:underline truncate">${new URL(item.ebay_link).hostname}</a>` : "-")}
                     ${detail("Website Link", item.website_link ? `<a href="${this.escapeHtml(item.website_link)}" target="_blank" class="text-blue-600 hover:underline truncate">${new URL(item.website_link).hostname}</a>` : "-")}
                     ${detail("Social Media 1", item.social_media_1 ? `<a href="${this.escapeHtml(item.social_media_1)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
                     ${detail("Social Media 2", item.social_media_2 ? `<a href="${this.escapeHtml(item.social_media_2)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
                     ${detail("Social Media 3", item.social_media_3 ? `<a href="${this.escapeHtml(item.social_media_3)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
+                </div>
+
+                <div class="mt-4 border-t border-slate-100 pt-4">
+                    ${this.renderParcelDimensionsBlock(item)}
                 </div>
 
                 <div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
@@ -581,6 +584,30 @@ class InventoryManager {
                 </div>
             </div>
         `;
+    }
+
+    renderParcelDimensionsBlock(item) {
+        const fmt = (v) => {
+            const f = parseFloat(v);
+            return Number.isFinite(f) && f > 0 ? f.toFixed(2) : "-";
+        };
+        const cells = [
+            ["Length (in)", fmt(item.parcel_length)],
+            ["Width (in)", fmt(item.parcel_width)],
+            ["Height (in)", fmt(item.parcel_height)],
+            ["Weight (lb)", fmt(item.parcel_weight)],
+        ].map(([label, value]) => `
+            <div class="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
+                <div class="truncate text-[9px] font-bold uppercase tracking-wider text-slate-400" title="${label}">${label}</div>
+                <div class="mt-0.5 truncate text-[13px] font-black text-slate-800">${value}</div>
+            </div>`).join("");
+        return `
+            <div class="min-w-0">
+                <span class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <i class="fa-solid fa-box text-[10px]"></i> Parcel Dimensions
+                </span>
+                <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">${cells}</div>
+            </div>`;
     }
 
     loadCategoryFilters() {

@@ -115,7 +115,8 @@ class InventoryController extends Controller
             }
 
             $perPage = 10;
-            $items = $query->orderByDesc('created_at')
+            $items = $query->with('shippingRates')
+                ->orderByDesc('created_at')
                 ->paginate($perPage, ['*'], 'page', $page);
 
             // Attach client name/company (via pallet barcode) for the listing
@@ -136,6 +137,14 @@ class InventoryController extends Controller
                 $client = $clientMap[$item->barcode] ?? null;
                 $data['client_name'] = $client['name'] ?? null;
                 $data['client_company'] = $client['company'] ?? null;
+
+                // Latest parcel dimensions for the listing card
+                $rate = $item->shippingRates->sortByDesc('id')->first();
+                $data['parcel_length'] = $rate?->parcel_length;
+                $data['parcel_width'] = $rate?->parcel_width;
+                $data['parcel_height'] = $rate?->parcel_height;
+                $data['parcel_weight'] = $rate?->parcel_weight;
+                unset($data['shipping_rates']);
                 return $data;
             })->values();
 
