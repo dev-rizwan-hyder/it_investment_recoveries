@@ -207,6 +207,8 @@
                         <div class="text-xs text-green-600 font-semibold space-y-1">
                             <div>REF # <span id="linked-ref-display">—</span></div>
                             <div>Barcode: <span id="linked-barcode-display">—</span></div>
+                            <div>Serial #: <span id="linked-serial-display">—</span></div>
+                            <div id="linked-links-display" class="hidden pt-1 space-y-0.5 break-all"></div>
                             <div id="linked-client-details" class="text-xs text-green-700 font-semibold mt-2 pt-2 border-t border-green-300 space-y-1 hidden">
                                 <div><strong>Client:</strong> <span id="linked-client-name">—</span></div>
                                 <div><strong>Company:</strong> <span id="linked-client-company">—</span></div>
@@ -532,45 +534,99 @@
         }
     })();
 
-    // Initialize linked product display on page load
-    (function() {
-        const lotInfoInput = document.getElementById("lot-info-input");
-        const lotInfo = lotInfoInput?.value || '';
-        
-        if (lotInfo && lotInfo.includes('Refurb/E-commerce Product #')) {
-            // Extract product number from lot_info
-            const match = lotInfo.match(/Refurb\/E-commerce Product #(\d+)/);
-            if (match && match[1]) {
-                const productNo = match[1];
-                
-                // Fetch product details
-                fetch(`/admin/inventory/search-ebay-items?q=${encodeURIComponent(productNo)}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.items && data.items.length > 0) {
-                            const item = data.items[0];
-                            document.getElementById("edit-linked-product-no").value = "REF #" + item.id;
-                            document.getElementById("edit-barcode-input").value = item.barcode || '';
-                            
-                            // Show linked status box
-                            document.getElementById("linked-ref-display").textContent = item.id;
-                            document.getElementById("linked-barcode-display").textContent = item.barcode || '—';
-                            
-                            // Show client details if available
-                            if (item.client_name || item.client_company || item.client_email || item.client_phone) {
-                                document.getElementById("linked-client-name").textContent = item.client_name || '—';
-                                document.getElementById("linked-client-company").textContent = item.client_company || '—';
-                                document.getElementById("linked-client-email").textContent = item.client_email || '—';
-                                document.getElementById("linked-client-phone").textContent = item.client_phone || '—';
-                                document.getElementById("linked-client-details").classList.remove('hidden');
-                            }
-                            
-                            document.getElementById("linked-status-box").classList.remove('hidden');
-                        }
-                    })
-                    .catch(err => console.error("Failed to load linked product:", err));
-            }
+    // ---- Refurb/E-commerce linking ----
+    const LINK_FIELDS = {
+        serial_number: 'serial_number',
+        put_away_location: 'location',
+        ebay_link: 'ebay_link',
+        website_link: 'website_link',
+        social_media_1: 'social_media_1',
+        social_media_2: 'social_media_2',
+        social_media_3: 'social_media_3',
+        parcel_length: 'parcel_length',
+        parcel_width: 'parcel_width',
+        parcel_height: 'parcel_height',
+        parcel_weight: 'parcel_weight',
+    };
+
+    function escapeHtml(v) {
+        return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function setText(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value || '—';
+    }
+
+    // Show linked item in the status box, and copy its data into the form.
+    // overwrite=true (user picked an item): linked values replace form values.
+    // overwrite=false (page load): only empty form fields are filled.
+    function applyLinkedItem(item, overwrite) {
+        // Treat junk placeholder strings saved by older forms as empty
+        Object.keys(item).forEach(k => {
+            if (typeof item[k] === 'string' && ['undefined', 'null'].includes(item[k].trim().toLowerCase())) item[k] = '';
+        });
+        document.getElementById("edit-linked-product-no").value = "REF #" + item.id;
+        document.getElementById("edit-barcode-input").value = item.barcode || '';
+        document.getElementById("lot-info-input").value = "Refurb/E-commerce Product #" + item.id;
+
+        setText("linked-ref-display", item.id);
+        setText("linked-barcode-display", item.barcode);
+        setText("linked-serial-display", item.serial_number);
+
+        const links = [
+            ['eBay', item.ebay_link], ['Website', item.website_link],
+            ['Social 1', item.social_media_1], ['Social 2', item.social_media_2], ['Social 3', item.social_media_3],
+        ].filter(([, url]) => url);
+        const linksBox = document.getElementById("linked-links-display");
+        linksBox.innerHTML = links.map(([label, url]) =>
+            `<div>${label}: <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="underline">${escapeHtml(url)}</a></div>`
+        ).join('');
+        linksBox.classList.toggle('hidden', links.length === 0);
+
+        const hasClient = item.client_name || item.client_company || item.client_email || item.client_phone;
+        if (hasClient) {
+            setText("linked-client-name", item.client_name);
+            setText("linked-client-company", item.client_company);
+            setText("linked-client-email", item.client_email);
+            setText("linked-client-phone", item.client_phone);
         }
+        document.getElementById("linked-client-details").classList.toggle('hidden', !hasClient);
+        document.getElementById("linked-status-box").classList.remove('hidden');
+
+        Object.entries(LINK_FIELDS).forEach(([inputName, key]) => {
+            const input = document.querySelector(`[name="${inputName}"]`);
+            const value = item[key];
+            if (!input || value === undefined || value === null || value === '') return;
+            if (overwrite || !input.value) input.value = value;
+        });
+
+        if (overwrite) {
+            const clientNameField = document.getElementById("client-name-field");
+            if (clientNameField && item.client_name) clientNameField.value = item.client_name;
+            const emailField = document.querySelector('input[name="customer_email"]');
+            const phoneField = document.querySelector('input[name="customer_phone"]');
+            if (emailField && item.client_email) emailField.value = item.client_email;
+            if (phoneField && item.client_phone) phoneField.value = item.client_phone;
+        }
+    }
+
+    const currentInventoryId = window.location.pathname.split('/').find(part => /^\d+$/.test(part)) || '';
+
+    // Load the already-linked product on page load
+    (function () {
+        const lotInfo = document.getElementById("lot-info-input")?.value || '';
+        const match = lotInfo.match(/Refurb\/E-commerce Product #(\d+)/);
+        if (!match) return;
+        const productNo = match[1];
+
+        fetch(`/admin/inventory/search-ebay-items?q=${encodeURIComponent(productNo)}&inventory_id=${currentInventoryId}`)
+            .then(res => res.json())
+            .then(data => {
+                const item = (data.items || []).find(i => String(i.id) === productNo);
+                if (item) applyLinkedItem(item, false);
+            })
+            .catch(err => console.error("Failed to load linked product:", err));
     })();
 
     // Handle unlink button
@@ -586,82 +642,44 @@
     });
 
     // Search for Refurb/E-commerce items to link
+    let linkSearchResults = {};
     document.getElementById("ebay-link-search")?.addEventListener("input", (e) => {
         const query = e.target.value.trim();
+        const resultsDiv = document.getElementById("ebay-link-results");
         if (!query) {
-            document.getElementById("ebay-link-results").innerHTML = "";
+            resultsDiv.innerHTML = "";
             return;
         }
 
-        // Get the current inventory ID from the URL
-        const inventoryId = window.location.pathname.split('/').find(part => /^\d+$/.test(part)) || '';
-
-        fetch(`/admin/inventory/search-ebay-items?q=${encodeURIComponent(query)}&inventory_id=${inventoryId}`)
+        fetch(`/admin/inventory/search-ebay-items?q=${encodeURIComponent(query)}&inventory_id=${currentInventoryId}`)
             .then(res => res.json())
             .then(data => {
-                const resultsDiv = document.getElementById("ebay-link-results");
                 if (!data.items || data.items.length === 0) {
                     resultsDiv.innerHTML = '<div class="p-3 text-xs text-slate-500 text-center">No items found</div>';
                     return;
                 }
 
-                resultsDiv.innerHTML = data.items.map((item, idx) => `
-                    <div class="ebay-link-option p-3 hover:bg-blue-50 cursor-pointer transition-colors flex items-center justify-between" data-id="${item.id}" data-barcode="${item.barcode}" data-client-name="${item.client_name || ''}" data-client-company="${item.client_company || ''}" data-client-email="${item.client_email || ''}" data-client-phone="${item.client_phone || ''}">
+                linkSearchResults = {};
+                data.items.forEach(item => { linkSearchResults[item.id] = item; });
+
+                resultsDiv.innerHTML = data.items.map(item => `
+                    <div class="ebay-link-option p-3 hover:bg-blue-50 cursor-pointer transition-colors flex items-center justify-between" data-id="${escapeHtml(item.id)}">
                         <div>
-                            <div class="font-bold text-xs text-slate-800"><span class="bg-slate-900 text-white px-2 py-0.5 rounded text-[11px] mr-2">REF #${item.id}</span>${item.name}</div>
-                            <div class="text-[11px] text-slate-500 mt-1">Barcode: ${item.barcode || '—'}</div>
-                            ${item.client_name ? `<div class="text-[10px] text-slate-600 font-semibold mt-1"><strong>Client:</strong> ${item.client_name}</div>` : ''}
+                            <div class="font-bold text-xs text-slate-800"><span class="bg-slate-900 text-white px-2 py-0.5 rounded text-[11px] mr-2">REF #${escapeHtml(item.id)}</span>${escapeHtml(item.name)}</div>
+                            <div class="text-[11px] text-slate-500 mt-1">Barcode: ${escapeHtml(item.barcode || '—')}${item.serial_number && item.serial_number !== 'undefined' ? ` · Serial: ${escapeHtml(item.serial_number)}` : ''}</div>
+                            ${item.client_name ? `<div class="text-[10px] text-slate-600 font-semibold mt-1"><strong>Client:</strong> ${escapeHtml(item.client_name)}</div>` : ''}
                         </div>
                         ${item.is_linked ? '<div class="text-green-600 text-lg font-bold">✓</div>' : ''}
                     </div>
                 `).join("");
 
-                // Add click handlers
-                document.querySelectorAll(".ebay-link-option").forEach(opt => {
+                resultsDiv.querySelectorAll(".ebay-link-option").forEach(opt => {
                     opt.addEventListener("click", () => {
-                        document.getElementById("edit-linked-product-no").value = "REF #" + opt.dataset.id;
-                        document.getElementById("edit-barcode-input").value = opt.dataset.barcode || '';
-                        document.getElementById("lot-info-input").value = "Refurb/E-commerce Product #" + opt.dataset.id;
-                        
-                        // Show linked status box
-                        document.getElementById("linked-ref-display").textContent = opt.dataset.id;
-                        document.getElementById("linked-barcode-display").textContent = opt.dataset.barcode || '—';
-                        
-                        // Show client details if available
-                        const clientName = opt.dataset.clientName;
-                        const clientCompany = opt.dataset.clientCompany;
-                        const clientEmail = opt.dataset.clientEmail;
-                        const clientPhone = opt.dataset.clientPhone;
-                        
-                        if (clientName || clientCompany || clientEmail || clientPhone) {
-                            document.getElementById("linked-client-name").textContent = clientName || '—';
-                            document.getElementById("linked-client-company").textContent = clientCompany || '—';
-                            document.getElementById("linked-client-email").textContent = clientEmail || '—';
-                            document.getElementById("linked-client-phone").textContent = clientPhone || '—';
-                            document.getElementById("linked-client-details").classList.remove('hidden');
-                        }
-                        
-                        document.getElementById("linked-status-box").classList.remove('hidden');
-                        
-                        // Update the client name field at the top
-                        const clientNameField = document.getElementById("client-name-field");
-                        if (clientNameField && clientName) {
-                            clientNameField.value = clientName;
-                        }
-                        
-                        // Auto-populate customer email and phone from client data
-                        const customerEmailField = document.querySelector('input[name="customer_email"]');
-                        const customerPhoneField = document.querySelector('input[name="customer_phone"]');
-                        
-                        if (customerEmailField && clientEmail) {
-                            customerEmailField.value = clientEmail;
-                        }
-                        if (customerPhoneField && clientPhone) {
-                            customerPhoneField.value = clientPhone;
-                        }
-                        
+                        const item = linkSearchResults[opt.dataset.id];
+                        if (!item) return;
+                        applyLinkedItem(item, true);
                         document.getElementById("ebay-link-search").value = "";
-                        document.getElementById("ebay-link-results").innerHTML = "";
+                        resultsDiv.innerHTML = "";
                     });
                 });
             })

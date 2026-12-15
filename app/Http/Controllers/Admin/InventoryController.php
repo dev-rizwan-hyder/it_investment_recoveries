@@ -198,7 +198,18 @@ class InventoryController extends Controller
                     'client_name' => $product['client_name'] ?? '',
                     'client_company' => $product['client_company'] ?? '',
                     'client_email' => $product['client_email'] ?? '',
-                    'client_phone' => $product['client_phone'] ?? ''
+                    'client_phone' => $product['client_phone'] ?? '',
+                    'serial_number' => $product['serial_number'] ?? '',
+                    'location' => $product['location'] ?? '',
+                    'ebay_link' => $product['ebay_link'] ?? '',
+                    'website_link' => $product['website_link'] ?? '',
+                    'social_media_1' => $product['social_media_1'] ?? '',
+                    'social_media_2' => $product['social_media_2'] ?? '',
+                    'social_media_3' => $product['social_media_3'] ?? '',
+                    'parcel_length' => $product['parcel_length'] ?? '',
+                    'parcel_width' => $product['parcel_width'] ?? '',
+                    'parcel_height' => $product['parcel_height'] ?? '',
+                    'parcel_weight' => $product['parcel_weight'] ?? '',
                 ];
             }, array_slice($matchedProducts, 0, 10)); // Limit to 10 results
 
