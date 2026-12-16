@@ -178,6 +178,14 @@
                     </div>
                 </div>
 
+                <div class="pt-2 border-t border-slate-100">
+                    <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Purchase Cost ($)</p>
+                    <div class="mt-0.5 grid grid-cols-2 gap-2.5">
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-black text-slate-900">{{ $item->purchase_cost_percent !== null ? rtrim(rtrim(number_format((float) $item->purchase_cost_percent, 2), '0'), '.') . '%' : '—' }}</div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-black text-slate-900">{{ $item->purchase_cost !== null ? '$' . number_format((float) $item->purchase_cost, 2) : '—' }}</div>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
                     <div>
                         <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Quantity</p>

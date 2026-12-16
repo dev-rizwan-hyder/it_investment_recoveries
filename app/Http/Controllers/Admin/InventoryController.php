@@ -424,6 +424,8 @@ class InventoryController extends Controller
                 'device_type' => 'nullable|string|max:255',
                 'brand_category' => 'nullable|string|max:255',
                 'price' => 'nullable|numeric|min:0',
+                'purchase_cost_percent' => 'nullable|numeric|min:0|max:100000',
+                'purchase_cost' => 'nullable|numeric|min:0',
                 'status' => ['nullable', 'string', Rule::in(['In Stock', 'Out of Stock'])],
                 'lot_info' => 'nullable|string|max:255',
                 'pallet_info' => 'nullable|string|max:255',

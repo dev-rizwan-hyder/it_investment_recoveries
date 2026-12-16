@@ -281,10 +281,28 @@
 
                 <!-- Pricing & Pallet -->
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                       <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                        <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Purchase Cost ($)</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0" name="purchase_cost_percent" id="inv-purchase-cost-percent"
+                                    value="{{ old('purchase_cost_percent', $item->purchase_cost_percent) }}" placeholder="By %"
+                                    class="w-full bg-white border border-slate-200 rounded-lg pl-2.5 pr-7 py-1.5 text-xs font-black text-slate-900 outline-none focus:border-blue-500">
+                                <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">%</span>
+                            </div>
+                            <div class="relative">
+                                <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">$</span>
+                                <input type="number" step="0.01" min="0" name="purchase_cost" id="inv-purchase-cost"
+                                    value="{{ old('purchase_cost', $item->purchase_cost) }}" placeholder="Amount"
+                                    class="w-full bg-white border border-slate-200 rounded-lg pl-6 pr-2.5 py-1.5 text-xs font-black text-slate-900 outline-none focus:border-blue-500">
+                            </div>
+                        </div>
+                    </div>
+                    
                     <div class="grid grid-cols-2 gap-2.5">
                         <div class="space-y-1.5">
                             <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Price ($)</label>
-                            <input type="number" step="0.01" name="price" value="{{ old('price', $item->price) }}"
+                            <input type="number" step="0.01" name="price" id="inv-price" value="{{ old('price', $item->price) }}"
                                 class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-black text-slate-900 outline-none focus:border-blue-500">
                         </div>
                         <div class="space-y-1.5">
@@ -434,6 +452,47 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    // Purchase Cost: % and $ amount stay in sync with each other, based on Price.
+    (function () {
+        const priceInput = document.getElementById('inv-price');
+        const percentInput = document.getElementById('inv-purchase-cost-percent');
+        const costInput = document.getElementById('inv-purchase-cost');
+        if (!priceInput || !percentInput || !costInput) return;
+
+        const num = (v) => {
+            const n = parseFloat(v);
+            return Number.isFinite(n) ? n : null;
+        };
+        const round2 = (n) => (Math.round(n * 100) / 100).toFixed(2);
+
+        // % typed -> amount = price * % / 100
+        function updateCostFromPercent() {
+            const price = num(priceInput.value);
+            const percent = num(percentInput.value);
+            if (percentInput.value === '') return;
+            if (price === null || percent === null) return;
+            costInput.value = round2(price * percent / 100);
+        }
+
+        // amount typed -> % = amount / price * 100
+        function updatePercentFromCost() {
+            const price = num(priceInput.value);
+            const cost = num(costInput.value);
+            if (costInput.value === '') { percentInput.value = ''; return; }
+            if (!price || cost === null) return;
+            percentInput.value = round2(cost / price * 100);
+        }
+
+        percentInput.addEventListener('input', updateCostFromPercent);
+        costInput.addEventListener('input', updatePercentFromCost);
+        // Price changed -> keep the % and recalculate the amount
+        priceInput.addEventListener('input', function () {
+            if (percentInput.value !== '') updateCostFromPercent();
+            else if (costInput.value !== '') updatePercentFromCost();
+        });
+    })();
+</script>
 <script>
     (function () {
         const categoriesTree = @json($categoriesTree);

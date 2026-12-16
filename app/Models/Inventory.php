@@ -41,6 +41,8 @@ class Inventory extends Model
         'device_type',
         'brand_category',
         'price',
+        'purchase_cost_percent',
+        'purchase_cost',
         'lot_info',
         'serial_number',
         'pallet_info',
