@@ -362,20 +362,17 @@ class ItAssetsEntries {
     }
 
     /**
-     * Compact quantity / weight grid shown on the product card
+     * Compact quantity / weight breakdown shown on the product card
+     * (matches the processing-intake card style)
      */
-    renderCardStatsBlock(title, icon, rows) {
-        const cells = rows.map(([label, value, highlight]) => `
-            <div class="min-w-0 rounded-lg border ${highlight ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-white'} px-2 py-1.5">
-                <div class="truncate text-[9px] font-bold uppercase tracking-wider text-slate-400" title="${this.escapeHtml(label)}">${this.escapeHtml(label)}</div>
-                <div class="mt-0.5 truncate text-[13px] font-black ${highlight ? 'text-emerald-700' : 'text-slate-800'}">${this.escapeHtml(String(value))}</div>
-            </div>`).join('');
+    renderCardStatsBlock(rows) {
+        const lines = rows.map(([label, value, valueClass]) => `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="truncate" title="${this.escapeHtml(label)}">${this.escapeHtml(label)}</span>
+                    <span class="shrink-0 ${valueClass || 'text-slate-900'}">${this.escapeHtml(String(value))}</span>
+                </div>`).join('');
         return `
-            <div class="min-w-0">
-                <span class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    <i class="${icon} text-[10px]"></i> ${this.escapeHtml(title)}
-                </span>
-                <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">${cells}</div>
+            <div class="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">${lines}
             </div>`;
     }
 
@@ -486,18 +483,21 @@ class ItAssetsEntries {
                         </div>
                     </dl>
 
-                    ${this.renderCardStatsBlock('Quantities (PCS)', 'fa-solid fa-cubes', [
-                        ['Total Qty', this.toInt(item.quantity)],
-                        ['IT Asset Qty', this.toInt(item.reuse_quantity)],
-                        ['E-Waste Qty', this.toInt(item.scrap_quantity)],
-                        ['Transferred Qty', this.toInt(item.transferred_quantity)],
-                    ])}
-                    ${this.renderCardStatsBlock('Weight (Lbs)', 'fa-solid fa-weight-hanging', [
-                        ['Total Weight', this.toFloat(item.weight).toFixed(2)],
-                        ['IT Asset Weight', this.toFloat(item.reuse_weight).toFixed(2)],
-                        ['E-Waste Weight', this.toFloat(item.scrap_weight).toFixed(2)],
-                        ['Net Available', this.availableWeight(item).toFixed(2), true],
-                    ])}
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        ${this.renderCardStatsBlock([
+                            ['Total Qty', this.toInt(item.quantity), 'text-slate-900'],
+                            ['Remain Qty', this.availableQuantity(item), 'text-emerald-700'],
+                            ['IT Assets Qty', this.toInt(item.reuse_quantity), 'text-orange-600'],
+                            ['E-Waste Recycling Qty', this.toInt(item.scrap_quantity), 'text-amber-700'],
+                            ['Transferred Qty', this.toInt(item.transferred_quantity), 'text-purple-600'],
+                        ])}
+                        ${this.renderCardStatsBlock([
+                            ['Total Wt', `${this.toFloat(item.weight).toFixed(1)} lbs`, 'text-slate-900'],
+                            ['Remain Wt', `${this.availableWeight(item).toFixed(1)} lbs`, 'text-emerald-700'],
+                            ['IT Assets Wt', `${this.toFloat(item.reuse_weight).toFixed(1)} lbs`, 'text-orange-600'],
+                            ['E-Waste Recycling Wt', `${this.toFloat(item.scrap_weight).toFixed(1)} lbs`, 'text-amber-700'],
+                        ])}
+                    </div>
                 </div>
 
                 <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
