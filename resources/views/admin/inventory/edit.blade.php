@@ -513,7 +513,7 @@
             }
         }
 
-        function populateSubCategories(catName, selectedSub) {
+        function populateSubCategories(catName, selectedSub, selectedSubSub = initialSubSub) {
             const cat = categoriesTree.find(c => c.name === catName);
             catIdInput.value = cat ? cat.id : '';
 
@@ -535,7 +535,7 @@
 
             refreshSelect2(subSelect);
             if (selectedSub) {
-                populateSubSubCategories(catName, selectedSub, initialSubSub);
+                populateSubSubCategories(catName, selectedSub, selectedSubSub);
             } else {
                 refreshSelect2(subSubSelect);
             }
@@ -571,6 +571,36 @@
         if (catSelect.value) {
             populateSubCategories(catSelect.value, initialSub);
         }
+
+        // Set Category / Sub / Sub Sub from a linked item (matched by id first, then by name).
+        // The item's `category` may hold the deepest level name, so fall back to a tree-wide search.
+        window.setInventoryCategoryPath = function (item, overwrite) {
+            if (!item || (!overwrite && catSelect.value)) return;
+            const same = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+            const pick = (list, id, name) => (list || []).find(n => id && String(n.id) === String(id))
+                || (list || []).find(n => name && same(n.name, name));
+
+            let cat = pick(categoriesTree, item.category_id, item.category);
+            let sub = cat ? pick(cat.children, item.sub_category_id, item.sub_category) : null;
+            let subSub = sub ? pick(sub.children, item.sub_sub_category_id, item.sub_sub_category) : null;
+
+            if (!cat) {
+                const names = [item.sub_sub_category, item.sub_category, item.category].filter(Boolean);
+                outer:
+                for (const c of categoriesTree) {
+                    for (const s of (c.children || [])) {
+                        if (names.some(n => same(s.name, n))) { cat = c; sub = s; subSub = pick(s.children, item.sub_sub_category_id, item.sub_sub_category); break outer; }
+                        const ss = (s.children || []).find(x => names.some(n => same(x.name, n)));
+                        if (ss) { cat = c; sub = s; subSub = ss; break outer; }
+                    }
+                }
+            }
+            if (!cat) return;
+
+            catSelect.value = cat.name;
+            refreshSelect2(catSelect);
+            populateSubCategories(cat.name, sub ? sub.name : '', subSub ? subSub.name : '');
+        };
 
         if (window.jQuery && jQuery.fn.select2) {
             jQuery('select[name="status"], select[name="pallet_number"], #inv-category-select, #inv-subcategory-select, #inv-subsubcategory-select').select2({
@@ -652,6 +682,8 @@
         }
         document.getElementById("linked-client-details").classList.toggle('hidden', !hasClient);
         document.getElementById("linked-status-box").classList.remove('hidden');
+
+        if (window.setInventoryCategoryPath) window.setInventoryCategoryPath(item, overwrite);
 
         Object.entries(LINK_FIELDS).forEach(([inputName, key]) => {
             const input = document.querySelector(`[name="${inputName}"]`);

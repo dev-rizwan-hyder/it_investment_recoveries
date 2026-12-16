@@ -219,6 +219,12 @@ class InventoryController extends Controller
                     'parcel_width' => $product['parcel_width'] ?? '',
                     'parcel_height' => $product['parcel_height'] ?? '',
                     'parcel_weight' => $product['parcel_weight'] ?? '',
+                    'category' => $product['category'] ?? '',
+                    'sub_category' => $product['sub_category'] ?? '',
+                    'sub_sub_category' => $product['sub_sub_category'] ?? '',
+                    'category_id' => $product['category_id'] ?? null,
+                    'sub_category_id' => $product['sub_category_id'] ?? null,
+                    'sub_sub_category_id' => $product['sub_sub_category_id'] ?? null,
                 ];
             }, array_slice($matchedProducts, 0, 10)); // Limit to 10 results
 
