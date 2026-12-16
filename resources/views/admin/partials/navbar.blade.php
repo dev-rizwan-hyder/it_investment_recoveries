@@ -10,6 +10,7 @@
         str_starts_with($routeName, 'admin.it-assets-entries') => ['Operations', 'IT Assets', 'fa-desktop'],
         str_starts_with($routeName, 'admin.repair-intake') => ['Operations', 'Repair Intake', 'fa-wrench'],
         str_starts_with($routeName, 'admin.universal-waste-entries') => ['Operations', 'Universal Waste', 'fa-dumpster'],
+        str_starts_with($routeName, 'admin.consignment-entries') => ['Operations', 'Consignment', 'fa-handshake'],
         str_starts_with($routeName, 'admin.shipment-intake') => ['Intake & Logistics', 'Shipment Intake', 'fa-shipping-fast'],
         str_starts_with($routeName, 'admin.downstream-vendor') => ['Intake & Logistics', 'Downstream Vendor', 'fa-truck'],
         str_starts_with($routeName, 'admin.inventory') => ['Inventory & Sales', 'Inventory Management', 'fa-warehouse'],

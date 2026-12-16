@@ -438,6 +438,7 @@ class ReportController extends Controller
             'refurb_ecommerce' => in_array($tableKey, ['refurbishing_items', 'ecommerce_items'], true),
             'nist_data' => $tableKey === 'data_destruction_items',
             'it_assets' => $tableKey === 'it_assets_items',
+            'consignment' => $tableKey === 'consignment_items',
             'repair' => $tableKey === 'repair_entries',
             'universal_waste' => $tableKey === 'universal_waste_items',
             'inventory' => $tableKey === 'inventories',
@@ -499,6 +500,7 @@ class ReportController extends Controller
             'refurbishing_items' => 'Refurb',
             'ecommerce_items' => 'E-commerce',
             'it_assets_items' => 'IT Assets',
+            'consignment_items' => 'Consignment',
             'data_destruction_items' => 'NIST / Data',
             'universal_waste_items' => 'Universal Waste',
         ];
@@ -625,6 +627,7 @@ class ReportController extends Controller
             'refurbishing_items' => 'Refurbishing',
             'ecommerce_items' => 'E-commerce',
             'it_assets_items' => 'IT Assets',
+            'consignment_items' => 'Consignment',
             'data_destruction_items' => 'NIST / Data',
             'universal_waste_items' => 'Universal Waste',
         ];

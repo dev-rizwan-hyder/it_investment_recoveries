@@ -534,6 +534,9 @@ class ItemIntakeManager {
         if (this.intakeType === "Data Destruction Intake") {
             activeColor = "#ef4444";
             activeBg = "#fef2f2";
+        } else if (this.intakeType === "Consignment Intake") {
+            activeColor = "#0d9488";
+            activeBg = "#f0fdfa";
         } else if (this.intakeType === "IT Assets Intake") {
             activeColor = "#8b5cf6";
             activeBg = "#f5f3ff";
@@ -594,7 +597,7 @@ class ItemIntakeManager {
             this.setPalletSource("barcode");
         }
 
-        if (this.intakeType === "Data Destruction Intake") {
+        if (this.intakeType === "Data Destruction Intake" || this.intakeType === "Consignment Intake") {
             document.getElementById("universal-waste-items-section")?.classList.add("hidden");
             document.getElementById("standard-item-details-heading")?.classList.remove("hidden");
             document.getElementById("standard-notes-wrapper")?.classList.remove("hidden");
@@ -679,7 +682,7 @@ class ItemIntakeManager {
             if (socialMediaLinkWrapper) socialMediaLinkWrapper.classList.add("hidden");
             if (categorySelectionWrapper) categorySelectionWrapper.classList.remove("hidden");
 
-            const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake" || this.intakeType === "IT Assets");
+            const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "Consignment Intake" || this.intakeType === "IT Assets Intake" || this.intakeType === "IT Assets");
             const itemNameWrapper = document.getElementById("item-name-wrapper");
             const serialWrapper = document.getElementById("serial-number-wrapper");
             if (brandWrapper) brandWrapper.classList.toggle("hidden", isMultiItemIntake);
@@ -951,6 +954,7 @@ class ItemIntakeManager {
         const isRefurb = (this.intakeType === "eBay Product Intake" || this.intakeType === "eBay Product" || this.intakeType === "Refurbishing Intake" || this.intakeType === "Refurbishing");
         const typePrefix = isRefurb ? "EB" : 
                           (this.intakeType === "Data Destruction Intake" ? "DD" : 
+                          this.intakeType === "Consignment Intake" ? "CN" : 
                           (this.intakeType === "IT Assets Intake" ? "IT" : "UW"));
         const url = INTAKE_API + "?type=" + typePrefix + "&intake_type=" + encodeURIComponent(this.intakeType);
 
@@ -1076,7 +1080,7 @@ class ItemIntakeManager {
             weightInput.dispatchEvent(new Event('change', { bubbles: true }));
         }
         
-        if (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake") {
+        if (this.intakeType === "Data Destruction Intake" || this.intakeType === "Consignment Intake" || this.intakeType === "IT Assets Intake") {
             if (quantityInput) {
                 quantityInput.readOnly = false;
                 quantityInput.style.backgroundColor = "";
@@ -1249,7 +1253,7 @@ class ItemIntakeManager {
             const text = selectedOption.textContent.trim();
             return text.startsWith('Select ') ? '' : text;
         };
-        const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake");
+        const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "Consignment Intake" || this.intakeType === "IT Assets Intake");
         const isUniversalWasteIntake = (this.intakeType === "Universal Waste Intake" || this.intakeType === "Universal Waste");
         const selectedMainCategoryText = getSelectedText(document.querySelector('#main-category-select'));
         const formInputs = {
@@ -1454,6 +1458,8 @@ class ItemIntakeManager {
             formData.append("refurbishing_employee", formInputs.intake_employee);
         } else if (this.intakeType === "Universal Waste Intake") {
             formData.append("universal_waste_employee", formInputs.intake_employee);
+        } else if (this.intakeType === "Consignment Intake") {
+            formData.append("consignment_employee", formInputs.intake_employee);
         } else if (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake") {
             formData.append("data_destruction_employee", formInputs.intake_employee);
         }
@@ -1550,6 +1556,9 @@ class ItemIntakeManager {
                             case "Data Destruction":
                                 targetUrl = "/admin/data-destruction-entries";
                                 break;
+                            case "Consignment Intake":
+                                targetUrl = "/admin/consignment-entries";
+                                break;
                             case "Refurbishing Intake":
                             case "Refurbishing":
                                 targetUrl = "/admin/refurbishing";
@@ -1602,7 +1611,7 @@ class ItemIntakeManager {
                 if (!isEbayIntake && !isUniversalWaste && !category) { alert("Category is required"); return false; }
                 if (!isUniversalWaste && !condition) { alert("Condition is required"); return false; }
                 
-                if (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake") {
+                if (this.intakeType === "Data Destruction Intake" || this.intakeType === "Consignment Intake" || this.intakeType === "IT Assets Intake") {
                     if (this.ddItems.length === 0) {
                         alert("Please add at least one item.");
                         return false;
@@ -1775,7 +1784,7 @@ class ItemIntakeManager {
         const dateStr = new Date().toLocaleDateString('en-US');
         this.latestBarcodeBase64 = barcodeBase64 || "";
 
-        const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake");
+        const isMultiItemIntake = (this.intakeType === "Data Destruction Intake" || this.intakeType === "Consignment Intake" || this.intakeType === "IT Assets Intake");
         if (isUniversalWasteIntake) {
             const uwTotals = typeof this.getUniversalWasteTotals === "function"
                 ? this.getUniversalWasteTotals()
@@ -2208,7 +2217,7 @@ class ItemIntakeManager {
     }
 
     updateQuantityFromSerials() {
-        if (this.intakeType === "Data Destruction Intake" || this.intakeType === "IT Assets Intake") {
+        if (this.intakeType === "Data Destruction Intake" || this.intakeType === "Consignment Intake" || this.intakeType === "IT Assets Intake") {
             const qtyInput = document.querySelector('input[name="quantity"]');
             if (qtyInput) {
                 qtyInput.value = this.serialNumbers.length;

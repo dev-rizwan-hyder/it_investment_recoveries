@@ -16,6 +16,7 @@ class PalletCompletionService
         'universal_waste_items' => 'pallet_number',
         'data_destruction_items' => 'pallet_number',
         'it_assets_items' => 'pallet_number',
+        'consignment_items' => 'pallet_number',
         'repair_entries' => 'pallet_info',
     ];
 
@@ -98,6 +99,7 @@ class PalletCompletionService
             'universal_waste_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
             'data_destruction_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
             'it_assets_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
+            'consignment_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'has_metrics' => true],
             'repair_entries' => ['barcode' => 'pallet_info', 'pallet_id' => false, 'has_metrics' => false],
         ];
 

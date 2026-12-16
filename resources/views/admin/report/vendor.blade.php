@@ -72,6 +72,7 @@
                     <option value="refurb_ecommerce" {{ ($stream ?? '') === 'refurb_ecommerce' ? 'selected' : '' }}>Refurb / E-commerce Intake</option>
                     <option value="nist_data" {{ ($stream ?? '') === 'nist_data' ? 'selected' : '' }}>Nist / Data Intake</option>
                     <option value="it_assets" {{ ($stream ?? '') === 'it_assets' ? 'selected' : '' }}>IT Assets Intake</option>
+                    <option value="consignment" {{ ($stream ?? '') === 'consignment' ? 'selected' : '' }}>Consignment Intake</option>
                     <option value="repair" {{ ($stream ?? '') === 'repair' ? 'selected' : '' }}>Repair Intake</option>
                     <option value="universal_waste" {{ ($stream ?? '') === 'universal_waste' ? 'selected' : '' }}>Universal Waste Intake</option>
                     <option value="inventory" {{ ($stream ?? '') === 'inventory' ? 'selected' : '' }}>Inventory</option>

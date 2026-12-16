@@ -7,6 +7,7 @@ use App\Models\Pallet;
 use App\Models\EcommerceItem;
 use App\Models\RefurbishingItem;
 use App\Models\UniversalWasteItem;
+use App\Models\ConsignmentItem;
 use App\Models\DataDestructionItem;
 use App\Models\ItAssetsItem;
 use App\Models\RepairEntry;
@@ -27,6 +28,9 @@ class ItemIntakeController extends Controller
     {
         $typeParam = strtolower(trim((string) ($request->query('type') ?? $request->query('intake_type') ?? '')));
         if ($typeParam !== '') {
+            if (str_contains($typeParam, 'consign')) {
+                return redirect()->route('admin.items-lot.intake.consignment');
+            }
             if (str_contains($typeParam, 'repair')) {
                 return redirect()->route('admin.items-lot.intake.repair');
             }
@@ -68,6 +72,16 @@ class ItemIntakeController extends Controller
     public function itAssets()
     {
         return $this->renderIntakePage('IT Assets Intake', [
+            'ddEntries' => false,
+            'itEntries' => false,
+            'categories' => true,
+            'clients' => false,
+        ]);
+    }
+
+    public function consignment()
+    {
+        return $this->renderIntakePage('Consignment Intake', [
             'ddEntries' => false,
             'itEntries' => false,
             'categories' => true,
@@ -170,6 +184,7 @@ class ItemIntakeController extends Controller
                 'Refurbishing Intake', 'Refurbishing', 'eBay Product Intake', 'eBay Product', 'Refurbished Intake', 'Refurbished/ECommerce intake', 'Refurbished/ECommerce Intake', 'Refurb/E-commerce Intake', 'Refurb/E-Commerce Intake' => 'EB',
                 'Universal Waste Intake' => 'UW',
                 'Data Destruction Intake' => 'DD',
+                'Consignment Intake', 'Consignment' => 'CN',
                 'IT Assets Intake', 'IT Assets' => 'IT',
                 'Repair Intake', 'Repair' => 'PAL',
                 default => 'EB',
@@ -734,6 +749,7 @@ class ItemIntakeController extends Controller
             'Refurbishing Intake' => RefurbishingItem::class,
             'Universal Waste Intake' => UniversalWasteItem::class,
             'Data Destruction Intake' => DataDestructionItem::class,
+            'Consignment Intake', 'Consignment' => ConsignmentItem::class,
             'IT Assets Intake', 'IT Assets' => ItAssetsItem::class,
             'eBay Product Intake', 'eBay Product' => EcommerceItem::class,
             default => EcommerceItem::class,
@@ -793,7 +809,7 @@ class ItemIntakeController extends Controller
             $validationRules['brand'] = 'nullable|string';
             $validationRules['model'] = 'nullable|string';
             $validationRules['category'] = 'nullable|string|max:255';
-        } else if (in_array($request->intake_type, ['Data Destruction Intake', 'IT Assets Intake', 'IT Assets', 'Universal Waste Intake', 'Universal Waste'])) {
+        } else if (in_array($request->intake_type, ['Data Destruction Intake', 'Consignment Intake', 'Consignment', 'IT Assets Intake', 'IT Assets', 'Universal Waste Intake', 'Universal Waste'])) {
             $validationRules['brand'] = 'nullable|string';
             $validationRules['model'] = 'nullable|string';
             if (in_array($request->intake_type, ['Universal Waste Intake', 'Universal Waste'])) {
@@ -835,6 +851,7 @@ class ItemIntakeController extends Controller
                     'Refurbishing Intake' => 'refurbishing',
                     'Universal Waste Intake' => 'universal-waste',
                     'Data Destruction Intake' => 'data_destruction_files',
+                    'Consignment Intake' => 'consignment_files',
                     'IT Assets Intake' => 'it_assets_files',
                 ];
                 $folder = $folderMap[$request->intake_type] ?? 'ecommerce';
@@ -962,9 +979,9 @@ class ItemIntakeController extends Controller
                 if ($nameVal === '') {
                     $nameVal = in_array($request->intake_type, ['Data Destruction Intake', 'Data Destruction'])
                         ? 'Data Destruction Item'
-                        : (in_array($request->intake_type, ['IT Assets Intake', 'IT Assets'])
+                        : (in_array($request->intake_type, ['Consignment Intake', 'Consignment']) ? 'Consignment Item' : (in_array($request->intake_type, ['IT Assets Intake', 'IT Assets'])
                             ? 'IT Assets Item'
-                            : (in_array($request->intake_type, ['Universal Waste Intake', 'Universal Waste']) ? 'Universal Waste Item' : 'Unnamed Item'));
+                            : (in_array($request->intake_type, ['Universal Waste Intake', 'Universal Waste']) ? 'Universal Waste Item' : 'Unnamed Item')));
                 }
 
                 $categoryVal = trim((string) ($request->category ?? ''));
@@ -1007,6 +1024,7 @@ class ItemIntakeController extends Controller
                     'universal_waste_employee' => $request->universal_waste_employee ?? ($request->intake_type === 'Universal Waste Intake' ? $intakeEmployeeVal : null),
                     'data_destruction_employee' => $request->data_destruction_employee ?? ($request->intake_type === 'Data Destruction Intake' ? $intakeEmployeeVal : null),
                     'it_assets_employee' => $request->it_assets_employee ?? (in_array($request->intake_type, ['IT Assets Intake', 'IT Assets']) ? $intakeEmployeeVal : null),
+                    'consignment_employee' => $request->consignment_employee ?? (in_array($request->intake_type, ['Consignment Intake', 'Consignment']) ? $intakeEmployeeVal : null),
                     'photos_paths' => $storedPhotoPaths,
                     'status' => ($enteredQuantity <= 0) ? 'Completed' : 'Recieved',
                 ];
@@ -1034,13 +1052,13 @@ class ItemIntakeController extends Controller
                     $itemData['estimated_item_count'] = $request->filled('estimated_item_count') ? (int) $request->input('estimated_item_count') : $enteredQuantity;
                     $itemData['gross_weight'] = $request->filled('gross_weight') ? (float) $request->input('gross_weight') : null;
                     $itemData['tare_weight'] = $request->filled('tare_weight') ? (float) $request->input('tare_weight') : null;
-                } elseif (in_array($request->intake_type, ['Data Destruction Intake', 'Data Destruction', 'IT Assets Intake', 'IT Assets'], true) || $targetModel === DataDestructionItem::class || $targetModel === ItAssetsItem::class) {
+                } elseif (in_array($request->intake_type, ['Data Destruction Intake', 'Data Destruction', 'Consignment Intake', 'Consignment', 'IT Assets Intake', 'IT Assets'], true) || in_array($targetModel, [DataDestructionItem::class, ConsignmentItem::class, ItAssetsItem::class], true)) {
                     // Data Destruction and IT Assets items - save the serial numbers.
                     // Column names differ: data_destruction_items uses previous_asset_tag / manufacture_serial,
                     // it_assets_items uses previous_asset_tag_sn / manufacture_serial_number.
                     $prevAssetTagVal = mb_substr((string) ($request->input('previous_asset_tag_sn') ?? $request->input('previous_asset_tag') ?? ''), 0, 255) ?: null;
                     $mfgSerialVal = mb_substr((string) ($request->input('manufacture_serial_number') ?? $request->input('manufacture_serial') ?? ''), 0, 255) ?: null;
-                    if ($targetModel === DataDestructionItem::class) {
+                    if ($targetModel === DataDestructionItem::class || $targetModel === ConsignmentItem::class) {
                         $itemData['previous_asset_tag'] = $prevAssetTagVal;
                         $itemData['manufacture_serial'] = $mfgSerialVal;
                     } else {
@@ -1169,6 +1187,7 @@ class ItemIntakeController extends Controller
                 'Refurbishing Intake', 'Refurbishing' => route('admin.refurbishing-entries.index'),
                 'Universal Waste Intake', 'Universal Waste' => route('admin.universal-waste-entries.index'),
                 'Data Destruction Intake', 'Data Destruction' => route('admin.data-destruction-entries.index'),
+                'Consignment Intake', 'Consignment' => route('admin.consignment-entries.index'),
                 'IT Assets Intake', 'IT Assets' => route('admin.it-assets-entries.index'),
                 'E-commerce Intake', 'Ecommerce Intake' => route('admin.ecommerce-entries.index'),
                 'eBay Product Intake', 'eBay Product', 'Refurbished Intake', 'Refurbished/ECommerce intake', 'Refurbished/ECommerce Intake', 'Refurb/E-commerce Intake', 'Refurb/E-Commerce Intake' => route('admin.ebay-products.index'),
@@ -1178,6 +1197,7 @@ class ItemIntakeController extends Controller
             $isDraft = $request->boolean('is_draft') || strcasecmp((string) $request->input('status'), 'draft') === 0;
             $isDraftIntakeType = in_array($request->intake_type, [
                 'Data Destruction Intake', 'Data Destruction',
+                'Consignment Intake', 'Consignment',
                 'IT Assets Intake', 'IT Assets',
                 'Universal Waste Intake', 'Universal Waste'
             ], true);
@@ -1269,6 +1289,7 @@ class ItemIntakeController extends Controller
             'universal_waste_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
             'data_destruction_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
             'it_assets_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
+            'consignment_items' => ['barcode' => 'pallet_number', 'pallet_id' => true, 'weight' => true, 'deleted_at' => true],
             'repair_entries' => ['barcode' => 'pallet_info', 'pallet_id' => false, 'weight' => false, 'deleted_at' => true],
         ];
 

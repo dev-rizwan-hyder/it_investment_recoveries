@@ -59,8 +59,8 @@
                     </a>
                 </div>
 
-                {{-- Row 2: 2 Intake Types Below Centered --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 text-center max-w-2xl mx-auto">
+                {{-- Row 2: 3 Intake Types --}}
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 text-center">
                     <a href="{{ route('admin.items-lot.intake.repair') }}" class="block border border-[#f1f5f9] rounded-2xl p-6 md:p-8 transition-all hover:border-[#f59e0b] hover:bg-[#fffbeb]/40 shadow-sm">
                         <div class="w-12 h-12 md:w-16 md:h-16 bg-[#f8fafc] rounded-2xl flex items-center justify-center mx-auto mb-4 md:mb-6">
                             <i class="fas fa-wrench text-[#f59e0b] text-xl md:text-2xl"></i>
@@ -75,6 +75,14 @@
                         </div>
                         <h4 class="text-[14px] md:text-[16px] font-bold text-[#1e293b] mb-1">Universal Waste Intake</h4>
                         <p class="text-[11px] md:text-[12px] text-[#94a3b8] font-medium leading-relaxed">Items for recycling/processing.</p>
+                    </a>
+
+                    <a href="{{ route('admin.items-lot.intake.consignment') }}" class="block border border-[#f1f5f9] rounded-2xl p-6 md:p-8 transition-all hover:border-[#0d9488] hover:bg-[#f0fdfa]/40 shadow-sm">
+                        <div class="w-12 h-12 md:w-16 md:h-16 bg-[#f8fafc] rounded-2xl flex items-center justify-center mx-auto mb-4 md:mb-6">
+                            <i class="fas fa-handshake text-[#0d9488] text-xl md:text-2xl"></i>
+                        </div>
+                        <h4 class="text-[14px] md:text-[16px] font-bold text-[#1e293b] mb-1">Consignment Intake</h4>
+                        <p class="text-[11px] md:text-[12px] text-[#94a3b8] font-medium leading-relaxed">Client-owned items sold on consignment.</p>
                     </a>
                 </div>
             </div>

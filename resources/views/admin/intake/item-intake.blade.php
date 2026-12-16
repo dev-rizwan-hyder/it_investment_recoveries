@@ -1321,7 +1321,7 @@
         const INITIAL_INTAKE_TYPE = @json($activeType ?? '');
     </script>
     <script src="{{ asset('js/admin/intake/item-intake.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake.js')) }}"></script>
-    @if(empty($activeType) || in_array($activeType, ['Data Destruction Intake', 'IT Assets Intake'], true))
+    @if(empty($activeType) || in_array($activeType, ['Data Destruction Intake', 'Consignment Intake', 'IT Assets Intake'], true))
     <script src="{{ asset('js/admin/intake/item-intake-data-destruction.js') }}?v={{ filemtime(public_path('js/admin/intake/item-intake-data-destruction.js')) }}"></script>
     @endif
     @if(empty($activeType) || $activeType === 'eBay Product Intake')
@@ -1345,7 +1345,7 @@
                     if (list && list.children.length === 0 && typeof mgr.initRepairIntake === 'function') {
                         mgr.initRepairIntake();
                     }
-                } else if (INITIAL_INTAKE_TYPE === 'Data Destruction Intake') {
+                } else if (INITIAL_INTAKE_TYPE === 'Data Destruction Intake' || INITIAL_INTAKE_TYPE === 'Consignment Intake') {
                     const list = document.getElementById('data-destruction-items-list');
                     if (list && list.children.length === 0 && typeof mgr.applyDataDestructionUI === 'function') {
                         mgr.applyDataDestructionUI();

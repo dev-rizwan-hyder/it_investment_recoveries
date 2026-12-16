@@ -370,6 +370,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/intake', 'index')->name('intake');
             Route::get('/intake/refurb', 'refurb')->name('intake.refurb');
             Route::get('/intake/nist', 'nist')->name('intake.nist');
+            Route::get('/intake/consignment', 'consignment')->name('intake.consignment');
             Route::get('/intake/it-assets', 'itAssets')->name('intake.it-assets');
             Route::get('/intake/repair', 'repair')->name('intake.repair');
             Route::get('/intake/universal-waste', 'universalWaste')->name('intake.universal-waste');
@@ -490,6 +491,28 @@ Route::middleware('auth')->group(function () {
 
         // Data Destruction Entries
         Route::controller(DataDestructionEntriesController::class)->prefix('data-destruction-entries')->name('data-destruction-entries.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/load-data', 'loadData')->name('load-data');
+            Route::get('/stats', 'getStats')->name('stats');
+            Route::get('/export-csv', 'exportCsv')->name('export-csv');
+            Route::get('/generate-barcode', 'generateInventoryBarcode')->name('generate-barcode');
+            Route::get('/{id}', 'show')->name('show');
+            Route::get('/{id}/edit-page', 'editPage')->name('edit-page');
+            Route::get('/{id}/details', 'showItemDetails')->name('details');
+            Route::get('/{id}/edit', 'loadEditModal')->name('edit-modal');
+            Route::get('/{id}/prepare-inventory', 'prepareToInventory')->name('prepare-inventory');
+            Route::post('/{id}', 'update')->name('update');
+            Route::put('/bulk-status', 'bulkUpdateStatus')->name('bulk-status');
+            Route::post('/{id}/status', 'updateStatus')->name('update-status');
+            Route::post('/{id}/quantity', 'updateQuantity')->name('update-quantity');
+            Route::post('/{id}/delete-photo', 'deletePhoto')->name('delete-photo');
+            Route::delete('/bulk-delete', 'bulkDelete')->name('bulk-delete');
+            Route::delete('/{id}', 'delete')->name('delete');
+            Route::post('/{id}/save-inventory', 'saveToInventory')->name('save-inventory');
+        });
+
+        // Consignment Entries
+        Route::controller(\App\Http\Controllers\Admin\ConsignmentEntriesController::class)->prefix('consignment-entries')->name('consignment-entries.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/load-data', 'loadData')->name('load-data');
             Route::get('/stats', 'getStats')->name('stats');

@@ -51,6 +51,7 @@ class ProcessingIntakeController extends Controller
                 'universal_waste_items' => 'pallet_number',
                 'data_destruction_items' => 'pallet_number',
                 'it_assets_items' => 'pallet_number',
+                'consignment_items' => 'pallet_number',
                 'repair_entries' => 'pallet_info',
             ];
 
@@ -629,6 +630,7 @@ class ProcessingIntakeController extends Controller
             ['table' => 'refurbishing_items', 'label' => 'Refurb/E-commerce', 'metric' => 'refurb', 'barcode_col' => 'pallet_number'],
             ['table' => 'data_destruction_items', 'label' => 'Nist / Data', 'metric' => 'nist', 'barcode_col' => 'pallet_number'],
             ['table' => 'it_assets_items', 'label' => 'IT Assets', 'metric' => 'it_assets', 'barcode_col' => 'pallet_number'],
+            ['table' => 'consignment_items', 'label' => 'Consignment', 'metric' => 'consignment', 'barcode_col' => 'pallet_number'],
             ['table' => 'repair_entries', 'label' => 'Repair', 'metric' => 'repair', 'barcode_col' => 'pallet_info'],
             ['table' => 'universal_waste_items', 'label' => 'E-waste Recycling', 'metric' => 'ewaste', 'barcode_col' => 'pallet_number'],
         ];
@@ -664,6 +666,7 @@ class ProcessingIntakeController extends Controller
             'refurb_quantity' => $metric === 'refurb' ? $qty : 0,
             'nist_quantity' => $metric === 'nist' ? $qty : 0,
             'it_assets_quantity' => $metric === 'it_assets' ? $qty : 0,
+            'consignment_quantity' => $metric === 'consignment' ? $qty : 0,
             'repair_quantity' => $metric === 'repair' ? $qty : 0,
             'ewaste_quantity' => $metric === 'ewaste' ? $qty : 0,
             'transferred_quantity' => $metric === 'nist' ? $qty : 0,
@@ -673,6 +676,7 @@ class ProcessingIntakeController extends Controller
             'refurb_weight' => $metric === 'refurb' ? $weight : 0.0,
             'nist_weight' => $metric === 'nist' ? $weight : 0.0,
             'it_assets_weight' => $metric === 'it_assets' ? $weight : 0.0,
+            'consignment_weight' => $metric === 'consignment' ? $weight : 0.0,
             'repair_weight' => $metric === 'repair' ? $weight : 0.0,
             'ewaste_weight' => $metric === 'ewaste' ? $weight : 0.0,
             'transferred_weight' => $metric === 'nist' ? $weight : 0.0,
@@ -690,6 +694,7 @@ class ProcessingIntakeController extends Controller
             'refurb_quantity',
             'nist_quantity',
             'it_assets_quantity',
+            'consignment_quantity',
             'repair_quantity',
             'ewaste_quantity',
             'transferred_quantity',
@@ -699,6 +704,7 @@ class ProcessingIntakeController extends Controller
             'refurb_weight',
             'nist_weight',
             'it_assets_weight',
+            'consignment_weight',
             'repair_weight',
             'ewaste_weight',
             'transferred_weight',
@@ -871,6 +877,7 @@ class ProcessingIntakeController extends Controller
                     'refurb_quantity',
                     'nist_quantity',
                     'it_assets_quantity',
+                    'consignment_quantity',
                     'repair_quantity',
                     'ewaste_quantity',
                     'transferred_quantity',
@@ -880,6 +887,7 @@ class ProcessingIntakeController extends Controller
                     'refurb_weight',
                     'nist_weight',
                     'it_assets_weight',
+                    'consignment_weight',
                     'repair_weight',
                     'ewaste_weight',
                     'transferred_weight',
@@ -997,6 +1005,7 @@ class ProcessingIntakeController extends Controller
                 'refurb_quantity' => $refurbQuantity,
                 'nist_quantity' => $nistQuantity,
                 'it_assets_quantity' => $itAssetsQuantity,
+                'consignment_quantity' => max(0, (int) ($intakeAggregate['consignment_quantity'] ?? 0)),
                 'repair_quantity' => $repairQuantity,
                 'ewaste_quantity' => $ewasteQuantity,
                 'transferred_quantity' => $transferredQuantity,
@@ -1007,6 +1016,7 @@ class ProcessingIntakeController extends Controller
                 'refurb_weight' => $refurbWeight,
                 'nist_weight' => $nistWeight,
                 'it_assets_weight' => $itAssetsWeight,
+                'consignment_weight' => max(0.0, (float) ($intakeAggregate['consignment_weight'] ?? 0)),
                 'repair_weight' => $repairWeight,
                 'ewaste_weight' => $ewasteWeight,
                 'transferred_weight' => $transferredWeight,
@@ -1067,6 +1077,7 @@ class ProcessingIntakeController extends Controller
                 'refurb_quantity' => $refurbQuantity,
                 'nist_quantity' => $nistQuantity,
                 'it_assets_quantity' => $itAssetsQuantity,
+                'consignment_quantity' => max(0, (int) ($intakeAggregate['consignment_quantity'] ?? 0)),
                 'repair_quantity' => $repairQuantity,
                 'ewaste_quantity' => $ewasteQuantity,
                 'transferred_quantity' => $transferredQuantity,
@@ -1077,6 +1088,7 @@ class ProcessingIntakeController extends Controller
                 'refurb_weight' => $refurbWeight,
                 'nist_weight' => $nistWeight,
                 'it_assets_weight' => $itAssetsWeight,
+                'consignment_weight' => max(0.0, (float) ($intakeAggregate['consignment_weight'] ?? 0)),
                 'repair_weight' => $repairWeight,
                 'ewaste_weight' => $ewasteWeight,
                 'transferred_weight' => $transferredWeight,
@@ -1109,6 +1121,7 @@ class ProcessingIntakeController extends Controller
                 'refurb_quantity',
                 'nist_quantity',
                 'it_assets_quantity',
+                'consignment_quantity',
                 'repair_quantity',
                 'ewaste_quantity',
                 'transferred_quantity',
@@ -1119,6 +1132,7 @@ class ProcessingIntakeController extends Controller
                 'refurb_weight',
                 'nist_weight',
                 'it_assets_weight',
+                'consignment_weight',
                 'repair_weight',
                 'ewaste_weight',
                 'transferred_weight',
@@ -1232,6 +1246,7 @@ class ProcessingIntakeController extends Controller
             'refurb_quantity' => 0,
             'nist_quantity' => 0,
             'it_assets_quantity' => 0,
+            'consignment_quantity' => 0,
             'repair_quantity' => 0,
             'ewaste_quantity' => $processingScrapQuantity,
             'transferred_quantity' => 0,
@@ -1242,6 +1257,7 @@ class ProcessingIntakeController extends Controller
             'refurb_weight' => 0.0,
             'nist_weight' => 0.0,
             'it_assets_weight' => 0.0,
+            'consignment_weight' => 0.0,
             'repair_weight' => 0.0,
             'ewaste_weight' => $processingScrapWeight,
             'transferred_weight' => 0.0,
@@ -1265,6 +1281,7 @@ class ProcessingIntakeController extends Controller
             'refurb_quantity' => 0,
             'nist_quantity' => 0,
             'it_assets_quantity' => 0,
+            'consignment_quantity' => 0,
             'repair_quantity' => 0,
             'ewaste_quantity' => 0,
             'transferred_quantity' => 0,
@@ -1275,6 +1292,7 @@ class ProcessingIntakeController extends Controller
             'refurb_weight' => 0.0,
             'nist_weight' => 0.0,
             'it_assets_weight' => 0.0,
+            'consignment_weight' => 0.0,
             'repair_weight' => 0.0,
             'ewaste_weight' => 0.0,
             'transferred_weight' => 0.0,
@@ -1306,6 +1324,7 @@ class ProcessingIntakeController extends Controller
         $breakdown['refurb_quantity'] = max(0, (int) ($breakdown['refurb_quantity'] ?? 0));
         $breakdown['nist_quantity'] = max(0, (int) ($breakdown['nist_quantity'] ?? 0));
         $breakdown['it_assets_quantity'] = max(0, (int) ($breakdown['it_assets_quantity'] ?? 0));
+        $breakdown['consignment_quantity'] = max(0, (int) ($breakdown['consignment_quantity'] ?? 0));
         $breakdown['repair_quantity'] = max(0, (int) ($breakdown['repair_quantity'] ?? 0));
         $breakdown['ewaste_quantity'] = max(0, (int) ($breakdown['ewaste_quantity'] ?? 0));
         $breakdown['transferred_quantity'] = max(0, (int) ($breakdown['transferred_quantity'] ?? 0));
@@ -1315,6 +1334,7 @@ class ProcessingIntakeController extends Controller
         $breakdown['refurb_weight'] = max(0.0, (float) ($breakdown['refurb_weight'] ?? 0));
         $breakdown['nist_weight'] = max(0.0, (float) ($breakdown['nist_weight'] ?? 0));
         $breakdown['it_assets_weight'] = max(0.0, (float) ($breakdown['it_assets_weight'] ?? 0));
+        $breakdown['consignment_weight'] = max(0.0, (float) ($breakdown['consignment_weight'] ?? 0));
         $breakdown['repair_weight'] = max(0.0, (float) ($breakdown['repair_weight'] ?? 0));
         $breakdown['ewaste_weight'] = max(0.0, (float) ($breakdown['ewaste_weight'] ?? 0));
         $breakdown['transferred_weight'] = max(0.0, (float) ($breakdown['transferred_weight'] ?? 0));
@@ -1323,11 +1343,13 @@ class ProcessingIntakeController extends Controller
         $assignedQtySum = $breakdown['refurb_quantity']
             + $breakdown['nist_quantity']
             + $breakdown['it_assets_quantity']
+            + $breakdown['consignment_quantity']
             + $breakdown['repair_quantity']
             + $breakdown['ewaste_quantity'];
         $assignedWeightSum = $breakdown['refurb_weight']
             + $breakdown['nist_weight']
             + $breakdown['it_assets_weight']
+            + $breakdown['consignment_weight']
             + $breakdown['repair_weight']
             + $breakdown['ewaste_weight'];
         $breakdown['remaining_quantity'] = $hasExplicitRemainingQuantity
@@ -1386,6 +1408,7 @@ class ProcessingIntakeController extends Controller
             'universal_waste_items',
             'data_destruction_items',
             'it_assets_items',
+            'consignment_items',
         ];
 
         foreach ($tables as $table) {
@@ -1437,6 +1460,7 @@ class ProcessingIntakeController extends Controller
             'universal_waste_items',
             'data_destruction_items',
             'it_assets_items',
+            'consignment_items',
         ];
 
         foreach ($tables as $table) {
@@ -1771,6 +1795,7 @@ class ProcessingIntakeController extends Controller
         'universal_waste_items' => true,
         'data_destruction_items' => true,
         'it_assets_items' => true,
+        'consignment_items' => true,
         'repair_entries' => true,
         'pallets' => true,
     ];
@@ -1781,6 +1806,7 @@ class ProcessingIntakeController extends Controller
         'col_universal_waste_items_pallet_id' => true,
         'col_data_destruction_items_pallet_id' => true,
         'col_it_assets_items_pallet_id' => true,
+        'col_consignment_items_pallet_id' => true,
     ];
 
     private function hasTable(string $table): bool

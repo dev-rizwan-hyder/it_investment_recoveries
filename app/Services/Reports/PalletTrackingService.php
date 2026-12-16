@@ -27,6 +27,7 @@ class PalletTrackingService
         'refurbishing_items' => ['Refurb/E-commerce', 'refurb'],
         'data_destruction_items' => ['NIST / Data', 'nist'],
         'it_assets_items' => ['IT Assets', 'it_assets'],
+        'consignment_items' => ['Consignment', 'consignment'],
         'universal_waste_items' => ['E-Waste Recycling', 'ewaste'],
     ];
 
@@ -35,6 +36,7 @@ class PalletTrackingService
         'refurbishing_items' => 'Refurb/E-commerce Entries',
         'data_destruction_items' => 'Data Destruction Entries',
         'it_assets_items' => 'IT Assets Entries',
+        'consignment_items' => 'Consignment Entries',
         'universal_waste_items' => 'Universal Waste Entries',
         'repair_entries' => 'Repair Entries',
     ];
@@ -238,7 +240,7 @@ class PalletTrackingService
         $tare = (float) ($pallet->tare_weight ?? 0);
         $totalWeight = $gross > 0 ? max(0, $gross - $tare) : max(0, (float) ($pallet->net_weight ?? 0));
 
-        $buckets = ['refurb' => [0, 0.0], 'nist' => [0, 0.0], 'it_assets' => [0, 0.0], 'repair' => [0, 0.0], 'ewaste' => [0, 0.0]];
+        $buckets = ['refurb' => [0, 0.0], 'nist' => [0, 0.0], 'it_assets' => [0, 0.0], 'consignment' => [0, 0.0], 'repair' => [0, 0.0], 'ewaste' => [0, 0.0]];
         foreach ($intakeItems as $it) {
             $buckets[$it['bucket']][0] += $it['quantity'];
             $buckets[$it['bucket']][1] += $it['weight'];
@@ -262,6 +264,7 @@ class PalletTrackingService
                 ['label' => 'Refurb/E-commerce', 'qty' => $buckets['refurb'][0], 'weight' => round($buckets['refurb'][1], 2), 'class' => 'text-purple-600'],
                 ['label' => 'NIST / Data', 'qty' => $buckets['nist'][0], 'weight' => round($buckets['nist'][1], 2), 'class' => 'text-blue-600'],
                 ['label' => 'IT Assets', 'qty' => $buckets['it_assets'][0], 'weight' => round($buckets['it_assets'][1], 2), 'class' => 'text-orange-600'],
+                ['label' => 'Consignment', 'qty' => $buckets['consignment'][0], 'weight' => round($buckets['consignment'][1], 2), 'class' => 'text-teal-600'],
                 ['label' => 'Repair', 'qty' => $buckets['repair'][0], 'weight' => round($buckets['repair'][1], 2), 'class' => 'text-rose-600'],
                 ['label' => 'E-Waste Recycling', 'qty' => $buckets['ewaste'][0], 'weight' => round($buckets['ewaste'][1], 2), 'class' => 'text-amber-700'],
             ],

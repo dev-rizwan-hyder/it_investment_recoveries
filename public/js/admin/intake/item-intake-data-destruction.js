@@ -22,9 +22,12 @@
         // per-item fields (name/brand/model/serial) are hidden by selectIntakeType.
         if (ddSection) ddSection.classList.remove("hidden");
 
-        if (headerText) headerText.textContent = "Nist / Data Items";
-        if (headerIcon) headerIcon.className = "fas fa-list text-red-500";
-        if (badge) badge.className = "bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-black";
+        const isConsignment = this.intakeType === "Consignment Intake";
+        if (headerText) headerText.textContent = isConsignment ? "Consignment Items" : "Nist / Data Items";
+        if (headerIcon) headerIcon.className = isConsignment ? "fas fa-list text-teal-600" : "fas fa-list text-red-500";
+        if (badge) badge.className = isConsignment
+            ? "bg-teal-50 text-teal-700 px-3 py-1 rounded-full text-xs font-black"
+            : "bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-black";
 
         this.ddItems = [{ name: "", brand: "", model: "", description: "", serial: "", previousAssetTag: "", manufactureSerial: "" }];
         this.renderDataDestructionItems();
@@ -285,7 +288,7 @@
         const createdDate = new Date().toLocaleDateString();
 
         const barcodeImageSrc = `https://bwipjs-api.metafloor.com/?bcid=code128&text=${encodeURIComponent(serialBarcode)}&scale=2&height=12&includetext=false`;
-        const labelSubtitle = this.intakeType === "IT Assets Intake" ? "IT Assets" : "Data Destruction";
+        const labelSubtitle = this.intakeType === "IT Assets Intake" ? "IT Assets" : (this.intakeType === "Consignment Intake" ? "Consignment" : "Data Destruction");
 
         const html = `
             <section class="recycling-print-label">
