@@ -365,14 +365,19 @@ class ItAssetsEntries {
      * Compact quantity / weight breakdown shown on the product card
      * (matches the processing-intake card style)
      */
-    renderCardStatsBlock(rows) {
+    renderCardStatsBlock(title, icon, rows) {
         const lines = rows.map(([label, value, valueClass]) => `
                 <div class="flex items-center justify-between gap-2">
                     <span class="truncate" title="${this.escapeHtml(label)}">${this.escapeHtml(label)}</span>
                     <span class="shrink-0 ${valueClass || 'text-slate-900'}">${this.escapeHtml(String(value))}</span>
                 </div>`).join('');
         return `
-            <div class="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">${lines}
+            <div class="min-w-0">
+                <span class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <i class="${icon} text-[10px]"></i> ${this.escapeHtml(title)}
+                </span>
+                <div class="rounded-xl border border-slate-100 bg-slate-50 p-2 text-[10px] font-black uppercase tracking-wide text-slate-500 space-y-0.5">${lines}
+                </div>
             </div>`;
     }
 
@@ -484,18 +489,17 @@ class ItAssetsEntries {
                     </dl>
 
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        ${this.renderCardStatsBlock([
+                        ${this.renderCardStatsBlock('Quantities (PCS)', 'fa-solid fa-cubes', [
                             ['Total Qty', this.toInt(item.quantity), 'text-slate-900'],
-                            ['Remain Qty', this.availableQuantity(item), 'text-emerald-700'],
-                            ['IT Assets Qty', this.toInt(item.reuse_quantity), 'text-orange-600'],
-                            ['E-Waste Recycling Qty', this.toInt(item.scrap_quantity), 'text-amber-700'],
+                            ['IT Asset Qty', this.toInt(item.reuse_quantity), 'text-orange-600'],
+                            ['E-Waste Qty', this.toInt(item.scrap_quantity), 'text-amber-700'],
                             ['Transferred Qty', this.toInt(item.transferred_quantity), 'text-purple-600'],
                         ])}
-                        ${this.renderCardStatsBlock([
-                            ['Total Wt', `${this.toFloat(item.weight).toFixed(1)} lbs`, 'text-slate-900'],
-                            ['Remain Wt', `${this.availableWeight(item).toFixed(1)} lbs`, 'text-emerald-700'],
-                            ['IT Assets Wt', `${this.toFloat(item.reuse_weight).toFixed(1)} lbs`, 'text-orange-600'],
-                            ['E-Waste Recycling Wt', `${this.toFloat(item.scrap_weight).toFixed(1)} lbs`, 'text-amber-700'],
+                        ${this.renderCardStatsBlock('Weight (Lbs)', 'fa-solid fa-weight-hanging', [
+                            ['Total Weight', this.toFloat(item.weight).toFixed(2), 'text-slate-900'],
+                            ['IT Asset Weight', this.toFloat(item.reuse_weight).toFixed(2), 'text-orange-600'],
+                            ['E-Waste Weight', this.toFloat(item.scrap_weight).toFixed(2), 'text-amber-700'],
+                            ['Net Available', this.availableWeight(item).toFixed(2), 'text-emerald-700'],
                         ])}
                     </div>
                 </div>
