@@ -380,6 +380,7 @@ class ReportController extends Controller
         return view('admin.report.vendor-pallet-print', [
             'pallet' => $pallet,
             'client' => $pallet->client,
+            'tracking' => app(\App\Services\Reports\PalletTrackingService::class)->forPallet($pallet),
             'items' => $items,
             'summary' => [
                 'item_rows' => count($items),
@@ -562,7 +563,10 @@ class ReportController extends Controller
         $totalWeight = 0.0;
         $totalValue = 0.0;
 
-        $enriched = $pallets->map(function ($p) use ($statsByBarcode, &$totalPalletQty, &$totalItemsQty, &$totalWeight, &$totalValue) {
+        $salesByBarcode = app(\App\Services\Reports\PalletTrackingService::class)->summariesForPallets($pallets);
+
+        $enriched = $pallets->map(function ($p) use ($statsByBarcode, $salesByBarcode, &$totalPalletQty, &$totalItemsQty, &$totalWeight, &$totalValue) {
+            $sale = $salesByBarcode[$p->barcode_number] ?? [];
             $st = $statsByBarcode[$p->barcode_number] ?? ['items_count' => 0, 'items_qty' => 0, 'total_value' => 0.0, 'streams' => []];
             $estQty = (int) ($p->estimated_count ?? 0);
             $weight = (float) ($p->net_weight ?? $p->gross_weight ?? 0);
@@ -579,6 +583,9 @@ class ReportController extends Controller
                 'weight' => $weight,
                 'total_value' => $st['total_value'],
                 'streams' => $st['streams'],
+                'inventory_qty' => (int) ($sale['inventory_qty'] ?? 0),
+                'sold_qty' => (int) ($sale['sold_qty'] ?? 0),
+                'sales_total' => (float) ($sale['revenue'] ?? 0),
                 'formatted_date' => optional($p->created_at)->format('M d, Y') ?: '-',
             ];
         });
@@ -602,6 +609,8 @@ class ReportController extends Controller
                 'total_items_qty' => $totalItemsQty,
                 'total_weight' => round($totalWeight, 2),
                 'total_value' => round($totalValue, 2),
+                'total_sold_qty' => (int) $enriched->sum('sold_qty'),
+                'total_sales' => round((float) $enriched->sum('sales_total'), 2),
             ],
         ];
     }

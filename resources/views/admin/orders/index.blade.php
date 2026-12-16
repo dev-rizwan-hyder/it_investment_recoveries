@@ -7,6 +7,20 @@
             <h1 class="text-2xl font-bold text-slate-800">Orders</h1>
         </div>
 
+        @php $orderSource = $source ?? 'store'; @endphp
+        <div class="mb-6 inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            <a href="{{ route('admin.orders.index') }}"
+                class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[12px] font-bold transition-all {{ $orderSource === 'store' ? 'bg-slate-900 text-white shadow' : 'text-slate-500 hover:bg-slate-100' }}">
+                <i class="fas fa-store text-[11px]"></i> Store Orders
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-black {{ $orderSource === 'store' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $totalCount ?? 0 }}</span>
+            </a>
+            <a href="{{ route('admin.orders.index', ['source' => 'ebay']) }}"
+                class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[12px] font-bold transition-all {{ $orderSource === 'ebay' ? 'bg-[#0064d2] text-white shadow' : 'text-slate-500 hover:bg-slate-100' }}">
+                <i class="fab fa-ebay text-[13px]"></i> eBay Orders
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-black {{ $orderSource === 'ebay' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $ebayCount ?? 0 }}</span>
+            </a>
+        </div>
+
         @if (session('success'))
             <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">
                 {{ session('success') }}
@@ -19,6 +33,9 @@
             </div>
         @endif
 
+        @if ($orderSource === 'ebay')
+            @include('admin.orders.partials.ebay-orders')
+        @else
         {{-- Action Toolbar --}}
         <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm mb-6">
             <div class="flex flex-wrap items-center gap-2 mb-4">
@@ -125,6 +142,9 @@
                                 class="order-checkbox h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                                 aria-label="Select order {{ $order->order_number }}">
                             <span class="inline-flex shrink-0 items-center rounded-lg border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-xs font-black tracking-wide text-white shadow-xs">#{{ $order->order_number }}</span>
+                            @if($order->payment_method === 'ebay')
+                                <span class="inline-flex shrink-0 items-center rounded-lg bg-[#0064d2] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white" title="Created from an eBay sale">eBay</span>
+                            @endif
                         </div>
 
                         <form action="{{ route('admin.orders.update-status', $order->id) }}" method="POST" class="shrink-0">
@@ -251,6 +271,7 @@
         <div class="mt-6">
             {{ $orders->links() }}
         </div>
+        @endif
     </div>
 
     {{-- Receipt Preview Modal --}}
@@ -791,6 +812,9 @@
             });
 
             setupOrderGalleryEvents();
+
+            // Store-tab controls are not rendered on the eBay tab
+            if (!searchInput) return;
 
             function applyFilters() {
                 const search = searchInput.value;

@@ -161,6 +161,7 @@
                 <div>
                     <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Intake Value</p>
                     <p id="kpi-total-value" class="text-2xl font-black text-emerald-600 mt-1">${{ number_format($summary['total_value'], 2) }}</p>
+                    <p class="text-[11px] text-slate-400 font-medium">Sold: <span id="kpi-total-sold-qty">{{ number_format($summary['total_sold_qty'] ?? 0) }}</span> &bull; Sales: <span id="kpi-total-sales" class="font-bold text-indigo-600">${{ number_format($summary['total_sales'] ?? 0, 2) }}</span></p>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                     <i class="fas fa-dollar-sign"></i>
@@ -199,6 +200,9 @@
                             <th class="px-4 py-3 text-right">Items Qty</th>
                             <th class="px-4 py-3 text-right">Weight (lbs)</th>
                             <th class="px-4 py-3 text-right">Total Price</th>
+                            <th class="px-4 py-3 text-right">Inv. Qty</th>
+                            <th class="px-4 py-3 text-right">Sold</th>
+                            <th class="px-4 py-3 text-right">Sales</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-right">Action</th>
                         </tr>
@@ -230,6 +234,9 @@
                                 <td class="px-4 py-3 text-right font-black text-slate-900">{{ number_format($pallet->items_qty) }}</td>
                                 <td class="px-4 py-3 text-right font-semibold text-slate-700">{{ number_format($pallet->weight, 2) }}</td>
                                 <td class="px-4 py-3 text-right font-black text-emerald-700">${{ number_format($pallet->total_value, 2) }}</td>
+                                <td class="px-4 py-3 text-right font-bold text-slate-700">{{ number_format($pallet->inventory_qty ?? 0) }}</td>
+                                <td class="px-4 py-3 text-right font-bold text-slate-700">{{ number_format($pallet->sold_qty ?? 0) }}</td>
+                                <td class="px-4 py-3 text-right font-black text-indigo-600">${{ number_format($pallet->sales_total ?? 0, 2) }}</td>
                                 <td class="px-4 py-3">
                                     <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
                                         {{ $pallet->status }}
@@ -238,7 +245,7 @@
                                 <td class="px-4 py-3 text-right">
                                     <button type="button" onclick="openPalletItemsModal({{ $pallet->id }})"
                                         class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                                        <i class="fas fa-eye text-[10px]"></i> View
+                                        <i class="fas fa-route text-[10px]"></i> Track
                                     </button>
                                 </td>
                             </tr>
@@ -386,6 +393,8 @@
             document.getElementById('kpi-total-pallet-qty').textContent = fmtNum(data.summary.total_pallet_qty, 0);
             document.getElementById('kpi-total-weight').textContent = fmtNum(data.summary.total_weight, 2);
             document.getElementById('kpi-total-value').textContent = '$' + fmtNum(data.summary.total_value, 2);
+            document.getElementById('kpi-total-sold-qty').textContent = fmtNum(data.summary.total_sold_qty || 0, 0);
+            document.getElementById('kpi-total-sales').textContent = '$' + fmtNum(data.summary.total_sales || 0, 2);
 
             // Update Table Header & Export URL
             document.getElementById('vendor-table-heading').textContent = data.client ? `Pallets from ${data.client.name}` : 'Pallets';
@@ -425,13 +434,16 @@
                             <td class="px-4 py-3 text-right font-black text-slate-900">${fmtNum(p.items_qty, 0)}</td>
                             <td class="px-4 py-3 text-right font-semibold text-slate-700">${fmtNum(p.weight, 2)}</td>
                             <td class="px-4 py-3 text-right font-black text-emerald-700">$${fmtNum(p.total_value, 2)}</td>
+                            <td class="px-4 py-3 text-right font-bold text-slate-700">${fmtNum(p.inventory_qty || 0, 0)}</td>
+                            <td class="px-4 py-3 text-right font-bold text-slate-700">${fmtNum(p.sold_qty || 0, 0)}</td>
+                            <td class="px-4 py-3 text-right font-black text-indigo-600">$${fmtNum(p.sales_total || 0, 2)}</td>
                             <td class="px-4 py-3">
                                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">${escapeHtml(p.status)}</span>
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <button type="button" onclick="openPalletItemsModal(${p.id})"
                                     class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                                    <i class="fas fa-eye text-[10px]"></i> View
+                                    <i class="fas fa-route text-[10px]"></i> Track
                                 </button>
                             </td>
                         </tr>

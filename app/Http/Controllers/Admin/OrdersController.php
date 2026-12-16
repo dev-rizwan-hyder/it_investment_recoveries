@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\EbayOrder;
 use App\Models\Order;
 use App\Services\ShippoService;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\OrderStatusUpdated;
 use Illuminate\Validation\Rule;
@@ -19,6 +21,12 @@ class OrdersController extends Controller
      */
     public function index(Request $request)
     {
+        $ebayCount = Schema::hasTable('ebay_orders') ? EbayOrder::count() : 0;
+
+        if ($request->input('source') === 'ebay') {
+            return $this->ebayOrdersIndex($request, $ebayCount);
+        }
+
         $query = Order::with(['user', 'items.inventory']);
 
         // Search functionality
@@ -63,7 +71,53 @@ class OrdersController extends Controller
         return view('admin.orders.index', [
             'orders' => $orders,
             'totalCount' => $totalCount,
+            'ebayCount' => $ebayCount,
             'currentStatus' => $request->status ?? 'All Statuses'
+        ]);
+    }
+
+    /**
+     * eBay orders tab: lists orders synced into ebay_orders (same data as the eBay Sales report).
+     */
+    private function ebayOrdersIndex(Request $request, int $ebayCount)
+    {
+        if (!Schema::hasTable('ebay_orders')) {
+            $orders = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+        } else {
+            $query = EbayOrder::with(['lineItems.inventory', 'localOrder']);
+
+            if ($request->filled('search')) {
+                $search = trim((string) $request->search);
+                $query->where(function ($q) use ($search) {
+                    $q->where('ebay_order_id', 'like', "%{$search}%")
+                        ->orWhere('buyer_username', 'like', "%{$search}%")
+                        ->orWhere('raw_data', 'like', "%{$search}%")
+                        ->orWhereHas('lineItems', function ($li) use ($search) {
+                            $li->where('title', 'like', "%{$search}%")
+                                ->orWhere('sku', 'like', "%{$search}%")
+                                ->orWhere('legacy_item_id', 'like', "%{$search}%");
+                        });
+                });
+            }
+
+            $status = (string) $request->input('ebay_status', '');
+            if ($status === 'cancelled') {
+                $query->whereRaw("UPPER(COALESCE(cancel_state, '')) IN ('CANCELED', 'CANCELLED')");
+            } elseif ($status !== '') {
+                $query->whereRaw("UPPER(COALESCE(cancel_state, '')) NOT IN ('CANCELED', 'CANCELLED')")
+                    ->where('order_fulfillment_status', $status);
+            }
+
+            $orders = $query->orderByRaw('COALESCE(ebay_created_at, created_at) DESC')
+                ->paginate(15)
+                ->appends($request->all());
+        }
+
+        return view('admin.orders.index', [
+            'source' => 'ebay',
+            'ebayOrders' => $orders,
+            'totalCount' => Order::count(),
+            'ebayCount' => $ebayCount,
         ]);
     }
 
