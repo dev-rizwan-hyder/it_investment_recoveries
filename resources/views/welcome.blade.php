@@ -66,7 +66,7 @@
             .animate-marquee-left {
                 display: flex;
                 width: max-content;
-                animation: marqueeLeft 28s linear infinite;
+                animation: marqueeLeft 100s linear infinite;
             }
             .animate-marquee-left:hover {
                 animation-play-state: paused;
@@ -74,7 +74,7 @@
             .animate-marquee-right {
                 display: flex;
                 width: max-content;
-                animation: marqueeRight 28s linear infinite;
+                animation: marqueeRight 100s linear infinite;
             }
             .animate-marquee-right:hover {
                 animation-play-state: paused;
@@ -826,7 +826,7 @@
                                     <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                         <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                         <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                        <img src="{{ asset('images/partners/' . $img) }}" alt="Community Partner" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                        <img src="{{ asset('images/partners/' . $img) }}" alt="Community Partner" class="{{ $img === 'Downtown Denver Expeditionary School.png' ? '!max-w-full scale-110' : '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                     </div>
                                 @endforeach
                             </div>
@@ -1086,7 +1086,6 @@
                                 @foreach([
                                     'WhatsApp_Image_2026-06-05_at_1.23.42_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.23.54_AM-removebg-preview.webp',
-                                    'WhatsApp_Image_2026-06-05_at_1.23.56_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.23.56_AM__1_-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.23.56_AM__2_-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.23.57_AM-removebg-preview.webp',
@@ -1095,12 +1094,25 @@
                                     'WhatsApp_Image_2026-06-05_at_1.23.59_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.24.00_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.24.00_AM__1_-removebg-preview.webp',
-                                    'WhatsApp_Image_2026-06-05_at_1.24.01_AM-removebg-preview.webp'
+                                    'WhatsApp_Image_2026-06-05_at_1.24.01_AM-removebg-preview.webp',
+                                    'AOA Dx.png',
+                                    'Buckley Powder Co.png',
+                                    'Citizen Pictures.png',
+                                    'EOG Resources.png',
+                                    'Griffiths Law.png',
+                                    'Harkins Theatres.png',
+                                    'IT Portfolio.png',
+                                    'Kleen-Tech Services.png',
+                                    'McClone Construction Company.png',
+                                    'Mile High Tax and Accounting.png',
+                                    'Next Gen Trans.png',
+                                    'Spinnaker Support.png',
+                                    'Synoptek.png'
                                 ] as $bImg)
                                     <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                         <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                         <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                        <img src="{{ asset('images/services/' . $bImg) }}" alt="Business Partner" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                        <img src="{{ asset('images/services/' . $bImg) }}" alt="{{ str_ends_with($bImg, '.png') ? pathinfo($bImg, PATHINFO_FILENAME) : 'Business Partner' }}" class="{{ str_ends_with($bImg, '.png') ? 'rounded-md !brightness-100' : '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                     </div>
                                 @endforeach
                             </div>
@@ -1108,7 +1120,6 @@
                                 @foreach([
                                     'WhatsApp_Image_2026-06-05_at_1.23.42_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.23.54_AM-removebg-preview.webp',
-                                    'WhatsApp_Image_2026-06-05_at_1.23.56_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.23.56_AM__1_-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.23.56_AM__2_-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.23.57_AM-removebg-preview.webp',
@@ -1117,12 +1128,25 @@
                                     'WhatsApp_Image_2026-06-05_at_1.23.59_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.24.00_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.24.00_AM__1_-removebg-preview.webp',
-                                    'WhatsApp_Image_2026-06-05_at_1.24.01_AM-removebg-preview.webp'
+                                    'WhatsApp_Image_2026-06-05_at_1.24.01_AM-removebg-preview.webp',
+                                    'AOA Dx.png',
+                                    'Buckley Powder Co.png',
+                                    'Citizen Pictures.png',
+                                    'EOG Resources.png',
+                                    'Griffiths Law.png',
+                                    'Harkins Theatres.png',
+                                    'IT Portfolio.png',
+                                    'Kleen-Tech Services.png',
+                                    'McClone Construction Company.png',
+                                    'Mile High Tax and Accounting.png',
+                                    'Next Gen Trans.png',
+                                    'Spinnaker Support.png',
+                                    'Synoptek.png'
                                 ] as $bImg)
                                     <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                         <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                         <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                        <img src="{{ asset('images/services/' . $bImg) }}" alt="Business Partner" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                        <img src="{{ asset('images/services/' . $bImg) }}" alt="{{ str_ends_with($bImg, '.png') ? pathinfo($bImg, PATHINFO_FILENAME) : 'Business Partner' }}" class="{{ str_ends_with($bImg, '.png') ? 'rounded-md !brightness-100' : '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                     </div>
                                 @endforeach
                             </div>
@@ -1143,12 +1167,25 @@
                                     'WhatsApp_Image_2026-06-05_at_1.24.05_AM__2_-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.24.06_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.24.06_AM__1_-removebg-preview.webp',
-                                    'WhatsApp_Image_2026-06-05_at_1.24.06_AM__2_-removebg-preview.webp'
+                                    'WhatsApp_Image_2026-06-05_at_1.24.06_AM__2_-removebg-preview.webp',
+                                    'Avid Organizing.png',
+                                    'Cator Ruma.png',
+                                    'ECC.png',
+                                    'Four Seasons Resort Vail.png',
+                                    'Harford Tax Service.png',
+                                    'Heinrich Marketing.png',
+                                    'Intrex Aerospace.png',
+                                    'Legends Global.png',
+                                    'Mikron Corporation Denver.png',
+                                    'Netirio Technology.png',
+                                    'Sandstone Care.png',
+                                    'Strata GPO.png',
+                                    'Team StandUP.png'
                                 ] as $bImg2)
                                     <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                         <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                         <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                        <img src="{{ asset('images/services/' . $bImg2) }}" alt="Business Partner" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                        <img src="{{ asset('images/services/' . $bImg2) }}" alt="{{ str_ends_with($bImg2, '.png') ? pathinfo($bImg2, PATHINFO_FILENAME) : 'Business Partner' }}" class="{{ str_ends_with($bImg2, '.png') ? 'rounded-md !brightness-100' : '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                     </div>
                                 @endforeach
                             </div>
@@ -1165,12 +1202,25 @@
                                     'WhatsApp_Image_2026-06-05_at_1.24.05_AM__2_-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.24.06_AM-removebg-preview.webp',
                                     'WhatsApp_Image_2026-06-05_at_1.24.06_AM__1_-removebg-preview.webp',
-                                    'WhatsApp_Image_2026-06-05_at_1.24.06_AM__2_-removebg-preview.webp'
+                                    'WhatsApp_Image_2026-06-05_at_1.24.06_AM__2_-removebg-preview.webp',
+                                    'Avid Organizing.png',
+                                    'Cator Ruma.png',
+                                    'ECC.png',
+                                    'Four Seasons Resort Vail.png',
+                                    'Harford Tax Service.png',
+                                    'Heinrich Marketing.png',
+                                    'Intrex Aerospace.png',
+                                    'Legends Global.png',
+                                    'Mikron Corporation Denver.png',
+                                    'Netirio Technology.png',
+                                    'Sandstone Care.png',
+                                    'Strata GPO.png',
+                                    'Team StandUP.png'
                                 ] as $bImg2)
                                     <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                         <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                         <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                        <img src="{{ asset('images/services/' . $bImg2) }}" alt="Business Partner" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                        <img src="{{ asset('images/services/' . $bImg2) }}" alt="{{ str_ends_with($bImg2, '.png') ? pathinfo($bImg2, PATHINFO_FILENAME) : 'Business Partner' }}" class="{{ str_ends_with($bImg2, '.png') ? 'rounded-md !brightness-100' : '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                     </div>
                                 @endforeach
                             </div>

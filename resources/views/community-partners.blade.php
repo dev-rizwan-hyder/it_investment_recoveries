@@ -70,6 +70,10 @@
                 will-change: transform;
             }
 
+            .business-marquee {
+                animation-duration: 75s;
+            }
+
             .animate-marquee-right:hover,
             .animate-marquee-left:hover {
                 animation-play-state: paused;
@@ -194,6 +198,7 @@
                                     ['img' => 'images/community/slider 1/WhatsApp_Image_2026-06-04_at_9.43.39_PM__2_-removebg-preview.webp', 'alt' => 'Graland'],
                                     ['img' => 'images/community/slider 1/WhatsApp_Image_2026-06-04_at_9.43.39_PM__3_-removebg-preview.webp', 'alt' => 'ScrumAlliance'],
                                     ['img' => 'images/community/slider 1/WhatsApp_Image_2026-08-02_at_12.57.31_AM-removebg-preview.webp', 'alt' => 'WallChild'],
+                                    ['img' => 'images/partners/Downtown Denver Expeditionary School.png', 'alt' => 'Downtown Denver Expeditionary School', 'class' => '!max-w-full scale-110'],
                                 ];
 
                                 $communitySlider2 = [
@@ -201,6 +206,7 @@
                                     ['img' => 'images/community/slider 2/WhatsApp_Image_2026-06-04_at_9.43.37_PM__1_-removebg-preview.webp', 'alt' => 'St. Vincent De Paul'],
                                     ['img' => 'images/community/slider 2/WhatsApp_Image_2026-06-04_at_9.43.38_PM-removebg-preview.webp', 'alt' => 'Colorado Bar Association'],
                                     ['img' => 'images/community/slider 2/WhatsApp_Image_2026-06-04_at_9.43.38_PM__1_-removebg-preview.webp', 'alt' => 'Community Partner'],
+                                    ['img' => 'images/partners/Cherry Creek Academy.png', 'alt' => 'Cherry Creek Academy'],
                                 ];
                             @endphp
 
@@ -212,7 +218,7 @@
                                             <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                                 <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                                 <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="{{ $partner['class'] ?? '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                             </div>
                                         @endforeach
                                     </div>
@@ -227,7 +233,7 @@
                                             <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                                 <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                                 <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="{{ $partner['class'] ?? '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                             </div>
                                         @endforeach
                                     </div>
@@ -275,13 +281,27 @@
                                     ['img' => 'images/community/slider 3/ChatGPT_Image_Aug_2__2026__12_34_34_AM-removebg-preview.webp', 'alt' => 'Netirio'],
                                     ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.23.42_AM-removebg-preview.webp', 'alt' => 'Kleen Tech'],
                                     ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.23.54_AM-removebg-preview.webp', 'alt' => 'Beumer Group'],
+                                    ['img' => 'images/services/AOA Dx.png', 'alt' => 'AOA Dx', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Citizen Pictures.png', 'alt' => 'Citizen Pictures', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Griffiths Law.png', 'alt' => 'Griffiths Law', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Heinrich Marketing.png', 'alt' => 'Heinrich Marketing', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Legends Global.png', 'alt' => 'Legends Global', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Mile High Tax and Accounting.png', 'alt' => 'Mile High Tax and Accounting', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Spinnaker Support.png', 'alt' => 'Spinnaker Support', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Team StandUP.png', 'alt' => 'Team StandUP', 'class' => 'rounded-md !brightness-100'],
                                 ];
 
                                 $businessSlider2 = [
                                     ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.23.55_AM-removebg-preview.webp', 'alt' => 'Kanchi Technologies'],
-                                    ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.23.56_AM-removebg-preview.webp', 'alt' => 'Vivacity'],
                                     ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.23.56_AM__1_-removebg-preview.webp', 'alt' => 'Equus Software'],
                                     ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.23.56_AM__2_-removebg-preview.webp', 'alt' => 'Four Seasons'],
+                                    ['img' => 'images/services/Avid Organizing.png', 'alt' => 'Avid Organizing', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/ECC.png', 'alt' => 'ECC', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Harford Tax Service.png', 'alt' => 'Harford Tax Service', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/IT Portfolio.png', 'alt' => 'IT Portfolio', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/McClone Construction Company.png', 'alt' => 'McClone Construction Company', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Next Gen Trans.png', 'alt' => 'Next Gen Trans', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Strata GPO.png', 'alt' => 'Strata GPO', 'class' => 'rounded-md !brightness-100'],
                                 ];
 
                                 $businessSlider3 = [
@@ -289,18 +309,25 @@
                                     ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.23.57_AM__1_-removebg-preview.webp', 'alt' => 'Streamline Organizing'],
                                     ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.23.59_AM-removebg-preview.webp', 'alt' => 'Endodontics Of Cherry Creek'],
                                     ['img' => 'images/community/slider 3/WhatsApp_Image_2026-06-05_at_1.24.00_AM-removebg-preview.webp', 'alt' => 'ComplyAI'],
+                                    ['img' => 'images/services/Buckley Powder Co.png', 'alt' => 'Buckley Powder Co', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/EOG Resources.png', 'alt' => 'EOG Resources', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Harkins Theatres.png', 'alt' => 'Harkins Theatres', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Intrex Aerospace.png', 'alt' => 'Intrex Aerospace', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Mikron Corporation Denver.png', 'alt' => 'Mikron Corporation Denver', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Sandstone Care.png', 'alt' => 'Sandstone Care', 'class' => 'rounded-md !brightness-100'],
+                                    ['img' => 'images/services/Synoptek.png', 'alt' => 'Synoptek', 'class' => 'rounded-md !brightness-100'],
                                 ];
                             @endphp
 
                             <!-- Slider 3 (Sliding Right) -->
-                            <div class="animate-marquee-right items-center">
+                            <div class="animate-marquee-right business-marquee items-center">
                                 @foreach([1, 2] as $trackCopy)
                                     <div class="flex items-center gap-8 pr-8 sm:gap-12 sm:pr-12 lg:gap-16 lg:pr-16">
                                         @foreach($businessSlider1 as $partner)
                                             <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                                 <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                                 <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="{{ $partner['class'] ?? '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                             </div>
                                         @endforeach
                                     </div>
@@ -308,14 +335,14 @@
                             </div>
 
                             <!-- Slider 4 (Sliding Left) -->
-                            <div class="animate-marquee-left items-center">
+                            <div class="animate-marquee-left business-marquee items-center">
                                 @foreach([1, 2] as $trackCopy)
                                     <div class="flex items-center gap-8 pr-8 sm:gap-12 sm:pr-12 lg:gap-16 lg:pr-16">
                                         @foreach($businessSlider2 as $partner)
                                             <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                                 <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                                 <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="{{ $partner['class'] ?? '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                             </div>
                                         @endforeach
                                     </div>
@@ -323,14 +350,14 @@
                             </div>
 
                             <!-- Slider 5 (Sliding Right) -->
-                            <div class="animate-marquee-right items-center">
+                            <div class="animate-marquee-right business-marquee items-center">
                                 @foreach([1, 2] as $trackCopy)
                                     <div class="flex items-center gap-8 pr-8 sm:gap-12 sm:pr-12 lg:gap-16 lg:pr-16">
                                         @foreach($businessSlider3 as $partner)
                                             <div class="community-logo-tile group flex h-[138px] w-[250px] shrink-0 items-center justify-center border border-white/15 bg-black/10 p-3 shadow-[0_18px_45px_rgba(0,0,0,.16)] transition-all duration-300 hover:-translate-y-1 hover:border-white/35 hover:bg-white/[0.08] hover:shadow-[0_24px_55px_rgba(0,0,0,.22)] sm:h-[156px] sm:w-[300px] sm:p-4 lg:h-[170px] lg:w-[340px] lg:p-5 rounded-xl overflow-hidden text-center">
                                                 <span class="!absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none"></span>
                                                 <span class="!absolute bottom-2 left-1/2 h-2 w-[68%] -translate-x-1/2 rounded-full bg-black/20 blur-sm pointer-events-none"></span>
-                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
+                                                <img src="{{ asset($partner['img']) }}" alt="{{ $partner['alt'] }}" class="{{ $partner['class'] ?? '' }} relative z-10 mx-auto my-auto max-h-[98px] max-w-[92%] object-contain object-center filter drop-shadow-[0_8px_16px_rgba(0,0,0,.3)] brightness-200 transition-transform duration-300 group-hover:scale-105 sm:max-h-[118px] lg:max-h-[132px]" />
                                             </div>
                                         @endforeach
                                     </div>
