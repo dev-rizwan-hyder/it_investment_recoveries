@@ -70,6 +70,7 @@ jobs:
             --exclude='storage/framework/sessions/*' \
             --exclude='storage/framework/views/*' \
             --exclude='README.md' \
+            --exclude='public/ebay-product' \
             ./ $REMOTE_USER@$REMOTE_HOST:~/$TARGET_DIR/ || \
           rsync -avz -e "ssh -p $REMOTE_PORT -o StrictHostKeyChecking=no" \
             --exclude='.git*' \
@@ -85,6 +86,7 @@ jobs:
             --exclude='storage/framework/sessions/*' \
             --exclude='storage/framework/views/*' \
             --exclude='README.md' \
+            --exclude='public/ebay-product' \
             ./ $REMOTE_USER@$REMOTE_HOST:~/public_html/
 
           echo "Running Laravel commands on Hostinger..."
