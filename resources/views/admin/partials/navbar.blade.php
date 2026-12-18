@@ -36,8 +36,14 @@
 <header
     class="h-16 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 flex items-center justify-between px-4 md:px-8 sticky top-0 z-40 shadow-sm">
 
-    <!-- Left: Breadcrumb & Page Title -->
+    <!-- Left: Sidebar Toggle + Breadcrumb & Page Title -->
     <div class="flex items-center gap-3 min-w-0">
+        <button type="button" id="desktop-sidebar-toggle"
+            title="Toggle Sidebar"
+            aria-label="Toggle Sidebar"
+            class="h-9 w-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-600 hover:border-blue-600 text-slate-600 hover:text-white flex items-center justify-center transition-all shadow-2xs shrink-0 cursor-pointer">
+            <i id="desktop-sidebar-toggle-icon" class="fas fa-bars-staggered text-sm"></i>
+        </button>
         <div class="hidden sm:flex w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white items-center justify-center shadow-sm shrink-0">
             <i class="fas {{ $pageIcon }} text-sm"></i>
         </div>

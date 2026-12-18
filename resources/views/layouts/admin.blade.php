@@ -145,6 +145,12 @@
             .lg\:ml-68 {
                 margin-left: var(--sidebar-width) !important;
             }
+            html[data-sidebar-collapsed="true"] #main-sidebar {
+                transform: translateX(-100%) !important;
+            }
+            html[data-sidebar-collapsed="true"] .lg\:ml-68 {
+                margin-left: 0 !important;
+            }
         }
 
         /* Global Drag Scroll Styles */
@@ -210,6 +216,9 @@
                 if (saved) {
                     window.__applyAdminTheme(JSON.parse(saved));
                 }
+                if (localStorage.getItem('admin_sidebar_collapsed') === 'true') {
+                    document.documentElement.setAttribute('data-sidebar-collapsed', 'true');
+                }
             } catch (e) {}
         })();
     </script>
@@ -249,6 +258,39 @@
             $('#sidebar-close, #sidebar-overlay').on('click', function() {
                 $sidebar.addClass('-translate-x-full').removeClass('translate-x-0 z-50');
                 $overlay.addClass('hidden');
+            });
+
+            function syncDesktopSidebarIcon() {
+                const isCollapsed = document.documentElement.getAttribute('data-sidebar-collapsed') === 'true';
+                const $icon = $('#desktop-sidebar-toggle-icon');
+                if ($icon.length) {
+                    $icon.toggleClass('fa-bars-staggered', !isCollapsed).toggleClass('fa-bars', isCollapsed);
+                }
+            }
+            syncDesktopSidebarIcon();
+
+            $('#desktop-sidebar-toggle').on('click', function() {
+                if (window.innerWidth < 1024) {
+                    const isClosed = $sidebar.hasClass('-translate-x-full');
+                    if (isClosed) {
+                        $sidebar.removeClass('-translate-x-full').addClass('translate-x-0 z-50');
+                        $overlay.removeClass('hidden');
+                    } else {
+                        $sidebar.addClass('-translate-x-full').removeClass('translate-x-0 z-50');
+                        $overlay.addClass('hidden');
+                    }
+                    return;
+                }
+
+                const isCollapsed = document.documentElement.getAttribute('data-sidebar-collapsed') === 'true';
+                if (isCollapsed) {
+                    document.documentElement.removeAttribute('data-sidebar-collapsed');
+                    localStorage.setItem('admin_sidebar_collapsed', 'false');
+                } else {
+                    document.documentElement.setAttribute('data-sidebar-collapsed', 'true');
+                    localStorage.setItem('admin_sidebar_collapsed', 'true');
+                }
+                syncDesktopSidebarIcon();
             });
 
             // Global horizontal drag-to-scroll for tables
