@@ -65,8 +65,35 @@
         </div>
     </div>
 
-    <!-- Right: Quick Shortcuts + Live Date/Time + User Dropdown -->
-    <div class="flex items-center gap-2.5 md:gap-4 shrink-0">
+    <!-- Center: Global Search Everything -->
+    <div id="adminGlobalSearchRoot" class="relative hidden md:block flex-1 max-w-md mx-3 lg:mx-5"
+         data-search-url="{{ route('admin.global-search') }}">
+        <div class="relative flex items-center">
+            <i class="fas fa-search absolute left-3.5 text-slate-400 text-xs pointer-events-none"></i>
+            <input type="text" id="adminGlobalSearchInput" autocomplete="off"
+                placeholder="Search modules, orders, inventory, clients, invoices..."
+                class="w-full h-9 pl-9 pr-16 rounded-xl border border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-800 placeholder:text-slate-400 outline-none transition-all focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15">
+            <button type="button" id="adminGlobalSearchClear"
+                class="hidden absolute right-11 text-slate-400 hover:text-slate-700 text-xs px-1 cursor-pointer" aria-label="Clear search">
+                <i class="fas fa-times"></i>
+            </button>
+            <kbd class="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-400 absolute right-2.5 pointer-events-none">Ctrl K</kbd>
+        </div>
+
+        <div id="adminGlobalSearchPanel"
+            class="hidden absolute left-0 right-0 top-full mt-2 rounded-2xl border border-slate-200 bg-white shadow-2xl z-[80] overflow-hidden">
+            <div id="adminGlobalSearchBody" class="max-h-[420px] overflow-y-auto divide-y divide-slate-100"></div>
+        </div>
+    </div>
+
+    <!-- Right: Mobile Search + Quick Shortcuts + Live Date/Time + User Dropdown -->
+    <div class="flex items-center gap-2 md:gap-3 shrink-0">
+        <!-- Mobile Global Search Trigger -->
+        <button type="button" id="adminMobileSearchTrigger"
+            title="Global Search"
+            class="md:hidden h-9 w-9 rounded-xl bg-slate-100 hover:bg-blue-600 text-slate-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer">
+            <i class="fas fa-search text-xs"></i>
+        </button>
         <!-- Quick Action Pills (Desktop) -->
         <div class="hidden xl:flex items-center gap-1.5">
             <a href="{{ route('admin.items-lot.intake') }}"
@@ -163,6 +190,181 @@
 
         updateNavbarClock();
         setInterval(updateNavbarClock, 1000);
+    })();
+
+    // Admin Global Search (Modules + Live Database Records)
+    (function () {
+        const root = document.getElementById('adminGlobalSearchRoot');
+        const input = document.getElementById('adminGlobalSearchInput');
+        const clearBtn = document.getElementById('adminGlobalSearchClear');
+        const panel = document.getElementById('adminGlobalSearchPanel');
+        const body = document.getElementById('adminGlobalSearchBody');
+        const mobileTrigger = document.getElementById('adminMobileSearchTrigger');
+        if (!root || !input || !panel || !body) return;
+
+        const searchUrl = root.getAttribute('data-search-url');
+        let debounceTimer = null;
+        let abortCtrl = null;
+        let activeIdx = -1;
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function openPanel() {
+            panel.classList.remove('hidden');
+        }
+
+        function closePanel() {
+            panel.classList.add('hidden');
+            activeIdx = -1;
+        }
+
+        function updateActiveRow() {
+            const rows = body.querySelectorAll('.global-search-row');
+            rows.forEach((row, idx) => {
+                row.classList.toggle('bg-blue-50', idx === activeIdx);
+                if (idx === activeIdx) {
+                    row.scrollIntoView({ block: 'nearest' });
+                }
+            });
+        }
+
+        function renderGroups(groups, query) {
+            activeIdx = -1;
+            if (!groups || groups.length === 0) {
+                body.innerHTML = `<div class="px-4 py-6 text-center text-xs font-semibold text-slate-400">
+                    <i class="fas fa-search text-slate-300 text-lg mb-2 block"></i>
+                    No matches found for "<span class="text-slate-600">${escapeHtml(query)}</span>"
+                </div>`;
+                openPanel();
+                return;
+            }
+
+            let html = '';
+            groups.forEach(group => {
+                html += `<div class="py-1.5">
+                    <div class="px-3.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-slate-50/70">${escapeHtml(group.group)}</div>`;
+                group.items.forEach(item => {
+                    html += `<a href="${escapeHtml(item.url)}" class="global-search-row flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-blue-50/80 transition-colors">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 text-xs">
+                                <i class="fas ${escapeHtml(item.icon || 'fa-link')}"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.title)}</p>
+                                ${item.subtitle ? `<p class="text-[10.5px] font-medium text-slate-500 truncate">${escapeHtml(item.subtitle)}</p>` : ''}
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">${escapeHtml(item.badge || '')}</span>
+                    </a>`;
+                });
+                html += `</div>`;
+            });
+            body.innerHTML = html;
+            openPanel();
+        }
+
+        async function runSearch(query) {
+            if (abortCtrl) abortCtrl.abort();
+            abortCtrl = new AbortController();
+
+            try {
+                const res = await fetch(`${searchUrl}?q=${encodeURIComponent(query)}`, {
+                    headers: { 'Accept': 'application/json' },
+                    signal: abortCtrl.signal
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                renderGroups(data.groups || [], query);
+            } catch (e) {
+                if (e.name !== 'AbortError') {
+                    body.innerHTML = '<div class="px-4 py-4 text-xs text-rose-500 font-semibold">Search error. Please try again.</div>';
+                    openPanel();
+                }
+            }
+        }
+
+        input.addEventListener('focus', function () {
+            if (!body.innerHTML.trim()) {
+                runSearch(input.value.trim());
+            } else {
+                openPanel();
+            }
+        });
+
+        input.addEventListener('input', function () {
+            const val = input.value.trim();
+            clearBtn?.classList.toggle('hidden', val.length === 0);
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => runSearch(val), 200);
+        });
+
+        input.addEventListener('keydown', function (e) {
+            const rows = body.querySelectorAll('.global-search-row');
+            if (e.key === 'ArrowDown' && rows.length) {
+                e.preventDefault();
+                activeIdx = (activeIdx + 1) % rows.length;
+                updateActiveRow();
+            } else if (e.key === 'ArrowUp' && rows.length) {
+                e.preventDefault();
+                activeIdx = (activeIdx - 1 + rows.length) % rows.length;
+                updateActiveRow();
+            } else if (e.key === 'Enter' && activeIdx >= 0 && rows[activeIdx]) {
+                e.preventDefault();
+                window.location.href = rows[activeIdx].getAttribute('href');
+            } else if (e.key === 'Escape') {
+                closePanel();
+                input.blur();
+            }
+        });
+
+        clearBtn?.addEventListener('click', function () {
+            input.value = '';
+            clearBtn.classList.add('hidden');
+            runSearch('');
+            input.focus();
+        });
+
+        mobileTrigger?.addEventListener('click', function () {
+            root.classList.toggle('hidden');
+            root.classList.toggle('fixed');
+            root.classList.toggle('inset-x-3');
+            root.classList.toggle('top-2.5');
+            root.classList.toggle('z-[90]');
+            root.classList.toggle('bg-white');
+            root.classList.toggle('p-1.5');
+            root.classList.toggle('rounded-2xl');
+            root.classList.toggle('shadow-xl');
+            if (!root.classList.contains('hidden')) {
+                input.focus();
+                runSearch(input.value.trim());
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                if (root.classList.contains('hidden')) {
+                    mobileTrigger?.click();
+                } else {
+                    input.focus();
+                    input.select();
+                }
+            }
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!root.contains(e.target) && e.target !== mobileTrigger && !mobileTrigger?.contains(e.target)) {
+                closePanel();
+                if (window.innerWidth < 768 && !root.classList.contains('hidden')) {
+                    root.classList.add('hidden');
+                    root.classList.remove('fixed', 'inset-x-3', 'top-2.5', 'z-[90]', 'bg-white', 'p-1.5', 'rounded-2xl', 'shadow-xl');
+                }
+            }
+        });
     })();
 </script>
 
