@@ -18,6 +18,13 @@
         ];
         $paymentMethodLabel = $paymentMethodMap[$paymentMethodRaw] ?? ($order->payment_method ? ucwords(str_replace('_', ' ', $order->payment_method)) : 'N/A');
 
+        // Older status values share a label with the current choice, so preselect that one.
+        $selectedStatus = [
+            \App\Models\Order::STATUS_COMPLETED => \App\Models\Order::STATUS_SHIPPED,
+            \App\Models\Order::STATUS_IN_STORE_PAYMENT => \App\Models\Order::STATUS_IN_STORE_PURCHASED,
+            \App\Models\Order::STATUS_ONLINE_PAYMENT => \App\Models\Order::STATUS_ONLINE_PURCHASED,
+        ][$order->status] ?? $order->status;
+
         $totalQty = $order->items->sum('quantity');
         $fulfillmentType = $order->fulfillment_type ?? 'shipping';
         $customerInitial = strtoupper(mb_substr(trim((string) ($order->customer_name ?: 'C')), 0, 1));
@@ -625,6 +632,30 @@
                             </span>
                         </div>
 
+                        <form action="{{ route('admin.orders.update-payment-status', $order->id) }}" method="POST" class="pt-3 border-t border-slate-100">
+                            @csrf
+                            @method('PUT')
+                            <label for="payment-status" class="block text-slate-500 text-xs uppercase font-bold tracking-wider mb-2">Change Payment Status</label>
+                            <div class="flex items-center gap-2">
+                                <select id="payment-status" name="payment_status" required
+                                    class="min-w-0 flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+                                    @unless (array_key_exists((string) $order->payment_status, \App\Models\Order::PAYMENT_STATUS_CHOICES))
+                                        <option value="" selected disabled>Select payment status</option>
+                                    @endunless
+                                    @foreach (\App\Models\Order::PAYMENT_STATUS_CHOICES as $value => $label)
+                                        <option value="{{ $value }}" @selected($order->payment_status === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit"
+                                    class="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-blue-700">
+                                    Update
+                                </button>
+                            </div>
+                            @error('payment_status')
+                                <p class="mt-2 text-xs font-bold text-red-600">{{ $message }}</p>
+                            @enderror
+                        </form>
+
                         @if($order->payment_id)
                             <div class="pt-3 border-t border-slate-100">
                                 <p class="text-slate-400 text-[11px] uppercase font-bold tracking-wider">Payment Reference</p>
@@ -634,7 +665,7 @@
                     </div>
                 </div>
 
-                {{-- Order Status (View Only) --}}
+                {{-- Order Status --}}
                 <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                     <div class="bg-slate-50/70 border-b border-slate-100 px-6 py-4">
                         <h3 class="font-bold text-slate-800 text-base flex items-center gap-2.5">
@@ -651,6 +682,31 @@
                                 {{ $statusLabel }}
                             </span>
                         </div>
+
+                        <form action="{{ route('admin.orders.update-status', $order->id) }}" method="POST" class="pt-3 border-t border-slate-100">
+                            @csrf
+                            @method('PUT')
+                            <label for="order-status" class="block text-slate-500 text-xs uppercase font-bold tracking-wider mb-2">Change Status</label>
+                            <div class="flex items-center gap-2">
+                                <select id="order-status" name="status" required
+                                    class="min-w-0 flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+                                    @unless (array_key_exists($selectedStatus, $statusChoices))
+                                        <option value="" selected disabled>Select status</option>
+                                    @endunless
+                                    @foreach ($statusChoices as $value => $label)
+                                        <option value="{{ $value }}" @selected($selectedStatus === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit"
+                                    class="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-blue-700">
+                                    Update
+                                </button>
+                            </div>
+                            @error('status')
+                                <p class="mt-2 text-xs font-bold text-red-600">{{ $message }}</p>
+                            @enderror
+                        </form>
+
                         <div class="pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-500">
                             <div class="flex justify-between">
                                 <span>Placed</span>
