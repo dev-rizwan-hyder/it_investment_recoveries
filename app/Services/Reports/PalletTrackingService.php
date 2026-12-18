@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Schema;
  *  - stream items      : pallet_id = pallet.id OR pallet_number = pallet.barcode (repair: pallet_info / item_barcode)
  *  - inventory items   : pallet_number / barcode = pallet barcode, OR barcode = one of the pallet's intake item
  *                        barcodes, OR lot_info = "Refurb/E-commerce Product #N" where product N carries one of those barcodes
- *  - store order lines : order_items.product_type = 'inventory' AND product_id = inventory.id
+ *  - store order lines : order_items.product_id = inventory.id. product_type is not a usable filter: every writer
+ *                        stores the inventory id, but the storefront checkout labels its lines 'refurbishing'.
  *  - eBay order lines  : ebay_order_line_items.inventory_id = inventory.id
  * Store orders created by the eBay sync (payment_method = 'ebay') are skipped so eBay sales are not counted twice.
  */
@@ -399,7 +400,6 @@ class PalletTrackingService
             $rows = DB::table('order_items as oi')
                 ->join('orders as o', 'o.id', '=', 'oi.order_id')
                 ->whereNull('o.deleted_at')
-                ->where('oi.product_type', 'inventory')
                 ->whereIn('oi.product_id', $inventoryIds)
                 ->where(fn ($q) => $q->whereNull('o.payment_method')->orWhere('o.payment_method', '!=', 'ebay'))
                 ->orderBy('o.created_at')
