@@ -31,19 +31,43 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {{-- Total Gross Revenue --}}
         <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.05)] hover:shadow-xl hover:border-emerald-200 transition-all group">
-            <div class="flex justify-between items-start mb-4">
+            <div class="flex justify-between items-start mb-4 gap-2">
                 <div class="p-3.5 bg-emerald-50 text-emerald-600 rounded-2xl group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-sm">
                     <i class="fas fa-dollar-sign text-xl"></i>
                 </div>
-                <span class="text-[11px] font-black uppercase tracking-wider px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-100">
-                    Gross Revenue
-                </span>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="revenueEyeBtn"
+                        title="{{ ($hasRevenuePassword && !$revenueUnlocked) ? 'Unlock & Show Revenue' : ($hasRevenuePassword ? 'Hide & Lock Revenue' : 'Set Password to Hide Revenue') }}"
+                        class="h-8 w-8 inline-flex items-center justify-center rounded-full bg-slate-100 hover:bg-emerald-600 text-slate-600 hover:text-white transition-colors cursor-pointer">
+                        <i id="revenueEyeIcon" class="fas {{ ($hasRevenuePassword && !$revenueUnlocked) ? 'fa-eye' : 'fa-eye-slash' }} text-xs"></i>
+                    </button>
+                    <button type="button" id="revenueSetPassBtn"
+                        title="{{ $hasRevenuePassword ? 'Change Revenue Password' : 'Set Revenue Password' }}"
+                        class="h-8 w-8 inline-flex items-center justify-center rounded-full bg-slate-100 hover:bg-blue-600 text-slate-600 hover:text-white transition-colors cursor-pointer">
+                        <i class="fas fa-key text-xs"></i>
+                    </button>
+                    <span class="text-[11px] font-black uppercase tracking-wider px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-100">
+                        Gross Revenue
+                    </span>
+                </div>
             </div>
-            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider">Total Sales & Revenue</p>
-            <h3 class="text-3xl font-black text-slate-900 tracking-tight mt-1">${{ number_format($totalRevenue, 2) }}</h3>
+            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider">Total Sales &amp; Revenue</p>
+            <h3 id="revenueTotalValue" class="text-3xl font-black text-slate-900 tracking-tight mt-1">
+                @if ($revenueUnlocked && $totalRevenue !== null)
+                    ${{ number_format($totalRevenue, 2) }}
+                @else
+                    <span class="tracking-widest text-slate-400 select-none">••••••</span>
+                @endif
+            </h3>
             <div class="mt-4 pt-3 border-t border-slate-50 flex items-center justify-between text-xs">
                 <span class="text-slate-500 font-medium">Store Sales + Paid Invoices</span>
-                <span class="font-bold text-emerald-600">${{ number_format($todayStoreRevenue, 2) }} today</span>
+                <span id="revenueTodayValue" class="font-bold text-emerald-600">
+                    @if ($revenueUnlocked && $todayStoreRevenue !== null)
+                        ${{ number_format($todayStoreRevenue, 2) }} today
+                    @else
+                        •••••• today
+                    @endif
+                </span>
             </div>
         </div>
 
@@ -340,8 +364,220 @@
     </div>
 </div>
 
+{{-- Unlock Revenue Modal --}}
+<div id="revenueUnlockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <i class="fas fa-lock"></i>
+                </span>
+                <h4 class="text-lg font-black text-slate-900">Unlock Revenue KPI</h4>
+            </div>
+            <button type="button" onclick="closeRevenueModal('revenueUnlockModal')" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form id="revenueUnlockForm" class="mt-4 space-y-4">
+            <p class="text-xs font-semibold text-slate-500">Enter your revenue password to view Total Sales &amp; Revenue.</p>
+            <div>
+                <label class="block text-xs font-black uppercase text-slate-500 mb-1.5">Password</label>
+                <input type="password" id="unlockRevenuePassword" required autocomplete="current-password"
+                    placeholder="Enter revenue password"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500 focus:bg-white">
+            </div>
+            <p id="unlockRevenueError" class="hidden text-xs font-bold text-rose-600"></p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeRevenueModal('revenueUnlockModal')"
+                    class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">Cancel</button>
+                <button type="submit"
+                    class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-md cursor-pointer">
+                    Unlock
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Set / Change Revenue Password Modal --}}
+<div id="revenuePasswordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <i class="fas fa-key"></i>
+                </span>
+                <h4 id="revenuePassModalTitle" class="text-lg font-black text-slate-900">
+                    {{ $hasRevenuePassword ? 'Change Revenue Password' : 'Set Revenue Password' }}
+                </h4>
+            </div>
+            <button type="button" onclick="closeRevenueModal('revenuePasswordModal')" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form id="revenuePasswordForm" class="mt-4 space-y-4">
+            <div id="currentPassGroup" class="{{ $hasRevenuePassword ? '' : 'hidden' }}">
+                <label class="block text-xs font-black uppercase text-slate-500 mb-1.5">Current Password</label>
+                <input type="password" id="revCurrentPassword" autocomplete="current-password"
+                    placeholder="Enter current password"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold outline-none focus:border-blue-500 focus:bg-white">
+            </div>
+            <div>
+                <label class="block text-xs font-black uppercase text-slate-500 mb-1.5">New Password (min 4 chars)</label>
+                <input type="password" id="revNewPassword" required minlength="4" autocomplete="new-password"
+                    placeholder="Enter new password"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold outline-none focus:border-blue-500 focus:bg-white">
+            </div>
+            <div>
+                <label class="block text-xs font-black uppercase text-slate-500 mb-1.5">Confirm New Password</label>
+                <input type="password" id="revConfirmPassword" required minlength="4" autocomplete="new-password"
+                    placeholder="Confirm new password"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold outline-none focus:border-blue-500 focus:bg-white">
+            </div>
+            <p id="setPassError" class="hidden text-xs font-bold text-rose-600"></p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeRevenueModal('revenuePasswordModal')"
+                    class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">Cancel</button>
+                <button type="submit"
+                    class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-wider shadow-md cursor-pointer">
+                    Save Password
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let revenueHasPassword = @json((bool) $hasRevenuePassword);
+let revenueIsUnlocked = @json((bool) $revenueUnlocked);
+
+function openRevenueModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+}
+
+function closeRevenueModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('hidden');
+    el.classList.remove('flex');
+}
+
+function setRevenueLockedUI() {
+    revenueIsUnlocked = false;
+    document.getElementById('revenueTotalValue').innerHTML = '<span class="tracking-widest text-slate-400 select-none">••••••</span>';
+    document.getElementById('revenueTodayValue').textContent = '•••••• today';
+    const icon = document.getElementById('revenueEyeIcon');
+    if (icon) {
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
+    const eyeBtn = document.getElementById('revenueEyeBtn');
+    const setPassBtn = document.getElementById('revenueSetPassBtn');
+
+    if (eyeBtn) {
+        eyeBtn.addEventListener('click', async function() {
+            if (!revenueHasPassword) {
+                openRevenueModal('revenuePasswordModal');
+                return;
+            }
+            if (!revenueIsUnlocked) {
+                document.getElementById('unlockRevenueError').classList.add('hidden');
+                document.getElementById('unlockRevenuePassword').value = '';
+                openRevenueModal('revenueUnlockModal');
+                setTimeout(() => document.getElementById('unlockRevenuePassword').focus(), 60);
+                return;
+            }
+            await fetch(@json(route('admin.dashboard.revenue.lock')), {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
+            });
+            setRevenueLockedUI();
+        });
+    }
+
+    if (setPassBtn) {
+        setPassBtn.addEventListener('click', function() {
+            document.getElementById('setPassError').classList.add('hidden');
+            document.getElementById('revenuePasswordForm').reset();
+            document.getElementById('currentPassGroup').classList.toggle('hidden', !revenueHasPassword);
+            document.getElementById('revenuePassModalTitle').textContent = revenueHasPassword ? 'Change Revenue Password' : 'Set Revenue Password';
+            openRevenueModal('revenuePasswordModal');
+        });
+    }
+
+    document.getElementById('revenueUnlockForm')?.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const errEl = document.getElementById('unlockRevenueError');
+        errEl.classList.add('hidden');
+
+        const res = await fetch(@json(route('admin.dashboard.revenue.unlock')), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ password: document.getElementById('unlockRevenuePassword').value })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            errEl.textContent = data.message || 'Incorrect password.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        revenueIsUnlocked = true;
+        document.getElementById('revenueTotalValue').textContent = data.totalRevenue;
+        document.getElementById('revenueTodayValue').textContent = data.todayStoreRevenue;
+        const icon = document.getElementById('revenueEyeIcon');
+        if (icon) {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        }
+        closeRevenueModal('revenueUnlockModal');
+    });
+
+    document.getElementById('revenuePasswordForm')?.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const errEl = document.getElementById('setPassError');
+        errEl.classList.add('hidden');
+
+        const payload = {
+            current_password: document.getElementById('revCurrentPassword').value,
+            new_password: document.getElementById('revNewPassword').value,
+            new_password_confirmation: document.getElementById('revConfirmPassword').value
+        };
+
+        const res = await fetch(@json(route('admin.dashboard.revenue.password')), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            const firstErr = data.errors ? Object.values(data.errors)[0][0] : null;
+            errEl.textContent = firstErr || data.message || 'Could not save password.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        revenueHasPassword = true;
+        setRevenueLockedUI();
+        closeRevenueModal('revenuePasswordModal');
+    });
+});
+</script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // 1. Revenue & Orders Trend Chart

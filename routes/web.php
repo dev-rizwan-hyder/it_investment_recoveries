@@ -324,6 +324,9 @@ Route::middleware('auth')->group(function () {
 
         // Main Dashboards
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::post('/dashboard/revenue/unlock', [DashboardController::class, 'unlockRevenue'])->name('dashboard.revenue.unlock');
+        Route::post('/dashboard/revenue/lock', [DashboardController::class, 'lockRevenue'])->name('dashboard.revenue.lock');
+        Route::post('/dashboard/revenue/password', [DashboardController::class, 'setRevenuePassword'])->name('dashboard.revenue.password');
         Route::get('/sales', [DashboardController::class, 'sales'])->name('sales');
 
         // Intake Section - Recycling
