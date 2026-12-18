@@ -322,8 +322,12 @@ Route::middleware('auth')->group(function () {
             ]);
         })->name('cache.clear');
 
-        // Main Dashboards
+        // Main Dashboards & Global Search
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/global-search', [\App\Http\Controllers\Admin\GlobalSearchController::class, 'search'])->name('global-search');
+        Route::post('/dashboard/revenue/unlock', [DashboardController::class, 'unlockRevenue'])->name('dashboard.revenue.unlock');
+        Route::post('/dashboard/revenue/lock', [DashboardController::class, 'lockRevenue'])->name('dashboard.revenue.lock');
+        Route::post('/dashboard/revenue/password', [DashboardController::class, 'setRevenuePassword'])->name('dashboard.revenue.password');
         Route::get('/sales', [DashboardController::class, 'sales'])->name('sales');
 
         // Intake Section - Recycling

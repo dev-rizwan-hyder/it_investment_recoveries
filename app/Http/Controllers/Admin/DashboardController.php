@@ -16,7 +16,10 @@ use App\Models\RepairEntry;
 use App\Models\SalesInvoice;
 use App\Models\UniversalWasteItem;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 
 class DashboardController extends Controller
 {
@@ -35,13 +38,11 @@ class DashboardController extends Controller
         $hasEmployees = DB::getSchemaBuilder()->hasTable('employees');
 
         // 1. Revenue & Financial Overview
-        $storeRevenue = $hasOrders ? Order::whereNotIn('status', ['cancelled'])->sum('total') : 0;
-        $paidInvoicesRevenue = $hasSalesInvoices ? SalesInvoice::where('status', 'paid')->sum('total') : 0;
-        $totalRevenue = $storeRevenue + $paidInvoicesRevenue;
-
-        $todayStoreRevenue = $hasOrders ? Order::whereNotIn('status', ['cancelled'])
-            ->whereDate('created_at', Carbon::today())
-            ->sum('total') : 0;
+        $hasRevenuePassword = $this->hasRevenuePassword();
+        $revenueUnlocked = !$hasRevenuePassword || (bool) session('admin_revenue_unlocked', false);
+        $revenueMetrics = $revenueUnlocked ? $this->computeRevenueMetrics() : ['totalRevenue' => null, 'todayStoreRevenue' => null];
+        $totalRevenue = $revenueMetrics['totalRevenue'];
+        $todayStoreRevenue = $revenueMetrics['todayStoreRevenue'];
 
         $pendingInvoicesCount = $hasSalesInvoices ? SalesInvoice::whereIn('status', ['pending', 'unpaid', 'draft'])->count() : 0;
         $pendingInvoicesAmount = $hasSalesInvoices ? SalesInvoice::whereIn('status', ['pending', 'unpaid', 'draft'])->sum('total') : 0;
@@ -160,8 +161,114 @@ class DashboardController extends Controller
             'recentOrders',
             'chartMonths',
             'chartRevenue',
-            'chartOrders'
+            'chartOrders',
+            'hasRevenuePassword',
+            'revenueUnlocked'
         ));
+    }
+
+    public function unlockRevenue(Request $request)
+    {
+        $request->validate([
+            'password' => 'required|string',
+        ]);
+
+        $hash = $this->getRevenuePasswordHash();
+        if (!$hash) {
+            return response()->json(['message' => 'No revenue password has been set yet.'], 422);
+        }
+
+        if (!Hash::check($request->password, $hash)) {
+            return response()->json(['message' => 'Incorrect password. Please try again.'], 422);
+        }
+
+        session(['admin_revenue_unlocked' => true]);
+        $metrics = $this->computeRevenueMetrics();
+
+        return response()->json([
+            'unlocked' => true,
+            'totalRevenue' => '$' . number_format((float) $metrics['totalRevenue'], 2),
+            'todayStoreRevenue' => '$' . number_format((float) $metrics['todayStoreRevenue'], 2) . ' today',
+        ]);
+    }
+
+    public function lockRevenue()
+    {
+        session()->forget('admin_revenue_unlocked');
+
+        return response()->json(['unlocked' => false]);
+    }
+
+    public function setRevenuePassword(Request $request)
+    {
+        $hasExisting = $this->hasRevenuePassword();
+
+        $rules = [
+            'new_password' => 'required|string|min:4|confirmed',
+        ];
+        if ($hasExisting) {
+            $rules['current_password'] = 'required|string';
+        }
+        $request->validate($rules);
+
+        if ($hasExisting && !Hash::check($request->current_password, $this->getRevenuePasswordHash())) {
+            return response()->json(['message' => 'Current password is incorrect.'], 422);
+        }
+
+        $path = $this->getRevenueLockPath();
+        File::ensureDirectoryExists(dirname($path));
+        File::put($path, json_encode([
+            'password_hash' => Hash::make($request->new_password),
+            'updated_at' => now()->toIso8601String(),
+        ], JSON_PRETTY_PRINT));
+
+        session()->forget('admin_revenue_unlocked');
+
+        return response()->json([
+            'saved' => true,
+            'hasPassword' => true,
+            'unlocked' => false,
+            'message' => 'Revenue password saved. KPI box is now locked.',
+        ]);
+    }
+
+    private function getRevenueLockPath(): string
+    {
+        return storage_path('app/revenue_lock.json');
+    }
+
+    private function getRevenuePasswordHash(): ?string
+    {
+        $path = $this->getRevenueLockPath();
+        if (!File::exists($path)) {
+            return null;
+        }
+        $data = json_decode(File::get($path), true);
+        return !empty($data['password_hash']) ? (string) $data['password_hash'] : null;
+    }
+
+    private function hasRevenuePassword(): bool
+    {
+        return $this->getRevenuePasswordHash() !== null;
+    }
+
+    private function computeRevenueMetrics(): array
+    {
+        $hasOrders = DB::getSchemaBuilder()->hasTable('orders');
+        $hasSalesInvoices = DB::getSchemaBuilder()->hasTable('sales_invoices');
+
+        $storeRevenue = $hasOrders ? Order::whereNotIn('status', ['cancelled'])->sum('total') : 0;
+        $paidInvoicesRevenue = $hasSalesInvoices ? SalesInvoice::where('status', 'paid')->sum('total') : 0;
+        $totalRevenue = $storeRevenue + $paidInvoicesRevenue;
+
+        $todayStoreRevenue = $hasOrders ? Order::whereNotIn('status', ['cancelled'])
+            ->whereDate('created_at', Carbon::today())
+            ->sum('total') : 0;
+
+        return [
+            'totalRevenue' => $totalRevenue,
+            'todayStoreRevenue' => $todayStoreRevenue,
+        ];
     }
 
     public function sales()
