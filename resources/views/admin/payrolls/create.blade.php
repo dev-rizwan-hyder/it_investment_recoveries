@@ -326,6 +326,17 @@
                 document.getElementById('absent_days').value = data.attendance.absent_days;
                 document.getElementById('total_hours_worked').value = data.attendance.total_hours_worked;
 
+                if (data.payroll_suggestion) {
+                    const s = data.payroll_suggestion;
+                    document.getElementById('basic_salary').value = Number(s.basic_salary || 0).toFixed(2);
+                    document.getElementById('overtime_hours').value = Number(s.overtime_hours || 0).toFixed(2);
+                    document.getElementById('overtime_rate').value = Number(s.overtime_rate || 0).toFixed(2);
+                    if (s.total_hours > 0) {
+                        document.getElementById('total_hours_worked').value = Number(s.total_hours).toFixed(2);
+                    }
+                    recalcPayroll();
+                }
+
                 bar?.classList.remove('hidden');
             } catch (e) {}
         }

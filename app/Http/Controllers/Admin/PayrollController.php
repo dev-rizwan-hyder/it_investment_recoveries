@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Payroll;
+use App\Services\Hr\PayrollCalculator;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PayrollController extends Controller
 {
@@ -41,6 +44,7 @@ class PayrollController extends Controller
 
         $statsRow = DB::table('payrolls')
             ->whereNull('deleted_at')
+            ->where('payment_status', '!=', 'Cancelled')
             ->selectRaw("
                 COUNT(*) as total_count,
                 COALESCE(SUM(net_salary), 0) as total_net,
@@ -74,7 +78,7 @@ class PayrollController extends Controller
     /**
      * AJAX helper: return employee profile & attendance summary for the selected pay period.
      */
-    public function employeeSummary(Request $request)
+    public function employeeSummary(Request $request, PayrollCalculator $calculator)
     {
         $employeeId = (int) $request->input('employee_id');
         $start = trim((string) $request->input('start', now(config('hr.timezone'))->startOfMonth()->format('Y-m-d')));
@@ -107,6 +111,13 @@ class PayrollController extends Controller
         $periodEnd = \Carbon\Carbon::parse($end);
         $workingDays = max(1, $periodStart->diffInDaysFiltered(fn ($d) => !$d->isWeekend(), $periodEnd) + ($periodEnd->isWeekend() ? 0 : 1));
 
+        $tz = config('hr.timezone');
+        $suggestion = $calculator->suggest(
+            $employee,
+            CarbonImmutable::parse($start, $tz),
+            CarbonImmutable::parse($end, $tz)
+        );
+
         return response()->json([
             'success' => true,
             'employee' => [
@@ -124,6 +135,7 @@ class PayrollController extends Controller
                 'absent_days' => $absentDays,
                 'total_hours_worked' => $totalHours,
             ],
+            'payroll_suggestion' => $suggestion,
         ]);
     }
 
@@ -150,6 +162,18 @@ class PayrollController extends Controller
             'payment_status' => ['required', 'in:Pending,Paid,Cancelled'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $duplicate = Payroll::where('employee_id', $validated['employee_id'])
+            ->where('payment_status', '!=', 'Cancelled')
+            ->whereDate('pay_period_start', '<=', $validated['pay_period_end'])
+            ->whereDate('pay_period_end', '>=', $validated['pay_period_start'])
+            ->exists();
+
+        if ($duplicate) {
+            throw ValidationException::withMessages([
+                'pay_period_start' => 'A payroll already exists for this employee in an overlapping pay period.',
+            ]);
+        }
 
         $basic = (float) $validated['basic_salary'];
         $otHours = (float) ($validated['overtime_hours'] ?? 0);
@@ -218,6 +242,10 @@ class PayrollController extends Controller
 
     public function markPaid(Payroll $payroll)
     {
+        if ($payroll->payment_status === 'Cancelled') {
+            return back()->with('error', "Cancelled payroll {$payroll->payroll_number} cannot be marked as Paid.");
+        }
+
         $payroll->update([
             'payment_status' => 'Paid',
             'payment_date' => $payroll->payment_date ?: now(config('hr.timezone'))->format('Y-m-d'),

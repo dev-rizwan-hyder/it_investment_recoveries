@@ -9,6 +9,9 @@ use App\Models\Employee;
 use App\Models\Policy;
 use App\Services\Hr\AttendanceHoursCalculator;
 use App\Services\Hr\InvalidAttendanceTimes;
+use App\Services\Hr\OpenSquareTimecardException;
+use App\Services\Hr\SquareHrException;
+use App\Services\Hr\SquareTimecardPusher;
 use App\Services\Hr\SquareTimecardSync;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
@@ -68,7 +71,7 @@ class AttendanceController extends Controller
         ));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, SquareTimecardPusher $pusher)
     {
         try {
             $data = $request->validate([
@@ -149,8 +152,44 @@ class AttendanceController extends Controller
                 $attendance->policy_id = $data['policy_id'] ?? null;
             }
 
+            $pushError = null;
+            $employee = Employee::find($data['employee_id']);
+            $shouldPush = (bool) config('hr.square.push_timecards') && $employee?->square_team_member_id;
+
+            if ($data['action'] === 'checkin' && $shouldPush) {
+                try {
+                    $pusher->assertNoOpenTimecard($employee);
+                } catch (OpenSquareTimecardException $e) {
+                    return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
+                } catch (SquareHrException $e) {
+                    $pushError = $e->getMessage();
+                }
+            }
+
             // Save the record - will automatically detect changes
             $attendance->save();
+
+            if ($shouldPush && in_array($data['action'], ['checkin', 'checkout', 'break', 'resume'], true)) {
+                if ($pushError !== null) {
+                    $attendance->forceFill([
+                        'square_push_status' => 'failed',
+                        'square_push_error' => $pushError,
+                    ])->save();
+                } else {
+                    try {
+                        if ($data['action'] === 'checkin') {
+                            $pusher->pushCheckIn($employee, $attendance, $nowInDenver, checkOpen: false);
+                        } else {
+                            $pusher->pushUpdate($employee, $attendance);
+                        }
+                    } catch (SquareHrException $e) {
+                        $attendance->forceFill([
+                            'square_push_status' => 'failed',
+                            'square_push_error' => $e->getMessage(),
+                        ])->save();
+                    }
+                }
+            }
 
             return response()->json([
                 'status' => 'success',
@@ -374,6 +413,24 @@ class AttendanceController extends Controller
         );
 
         return redirect()->back()->with('success', 'Updated attendance with Square timecard times.');
+    }
+
+    public function retrySquarePush($id, SquareTimecardPusher $pusher)
+    {
+        $attendance = Attendance::with('employee')->findOrFail($id);
+
+        try {
+            $pusher->retry($attendance);
+        } catch (SquareHrException $e) {
+            $attendance->forceFill([
+                'square_push_status' => 'failed',
+                'square_push_error' => $e->getMessage(),
+            ])->save();
+
+            return redirect()->back()->with('error', 'Square sync failed: '.$e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Attendance pushed to Square.');
     }
 
     /** The time picker has no seconds, so don't lose them when the minute wasn't changed. */

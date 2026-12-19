@@ -667,6 +667,7 @@ Route::middleware('auth')->group(function () {
         Route::get('attendance/{id}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');
         Route::put('attendance/{id}', [AttendanceController::class, 'update'])->name('attendance.update');
         Route::post('attendance/{id}/resolve-square-conflict', [AttendanceController::class, 'resolveSquareConflict'])->name('attendance.resolve-square-conflict');
+        Route::post('attendance/{id}/retry-square-push', [AttendanceController::class, 'retrySquarePush'])->name('attendance.retry-square-push');
         Route::delete('attendance/{id}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
 
         // Sales & Finance
