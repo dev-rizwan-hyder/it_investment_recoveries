@@ -64,8 +64,8 @@ class PayrollController extends Controller
     public function create(Request $request)
     {
         $employees = Employee::orderBy('name')->get(['id', 'employee_id', 'name', 'email', 'mobile_number', 'account_number', 'employee_department_id', 'designation_id']);
-        $defaultStart = now()->startOfMonth()->format('Y-m-d');
-        $defaultEnd = now()->endOfMonth()->format('Y-m-d');
+        $defaultStart = now(config('hr.timezone'))->startOfMonth()->format('Y-m-d');
+        $defaultEnd = now(config('hr.timezone'))->endOfMonth()->format('Y-m-d');
         $selectedEmployeeId = $request->filled('employee_id') ? (int) $request->input('employee_id') : null;
 
         return view('admin.payrolls.create', compact('employees', 'defaultStart', 'defaultEnd', 'selectedEmployeeId'));
@@ -77,8 +77,8 @@ class PayrollController extends Controller
     public function employeeSummary(Request $request)
     {
         $employeeId = (int) $request->input('employee_id');
-        $start = trim((string) $request->input('start', now()->startOfMonth()->format('Y-m-d')));
-        $end = trim((string) $request->input('end', now()->endOfMonth()->format('Y-m-d')));
+        $start = trim((string) $request->input('start', now(config('hr.timezone'))->startOfMonth()->format('Y-m-d')));
+        $end = trim((string) $request->input('end', now(config('hr.timezone'))->endOfMonth()->format('Y-m-d')));
 
         $employee = Employee::with('department')->find($employeeId);
         if (!$employee) {
@@ -177,7 +177,7 @@ class PayrollController extends Controller
             'pay_period_end' => $validated['pay_period_end'],
             'pay_month' => $payMonth,
             'payment_date' => $validated['payment_status'] === 'Paid'
-                ? ($validated['payment_date'] ?? now()->format('Y-m-d'))
+                ? ($validated['payment_date'] ?? now(config('hr.timezone'))->format('Y-m-d'))
                 : ($validated['payment_date'] ?? null),
             'basic_salary' => $basic,
             'overtime_hours' => $otHours,
@@ -220,7 +220,7 @@ class PayrollController extends Controller
     {
         $payroll->update([
             'payment_status' => 'Paid',
-            'payment_date' => $payroll->payment_date ?: now()->format('Y-m-d'),
+            'payment_date' => $payroll->payment_date ?: now(config('hr.timezone'))->format('Y-m-d'),
         ]);
 
         return back()->with('success', "Payroll {$payroll->payroll_number} marked as Paid.");

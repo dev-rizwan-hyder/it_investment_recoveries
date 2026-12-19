@@ -46,7 +46,7 @@
                     <form method="GET" action="{{ route('admin.attendance') }}"
                         class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
                         <input type="month" name="month"
-                            value="{{ request('month', $selectedMonth ?? now()->format('Y-m')) }}"
+                            value="{{ $selectedMonth }}"
                             class="bg-transparent border-none text-sm font-semibold text-slate-700 focus:ring-0 py-1 cursor-pointer">
                         <button type="submit"
                             class="px-4 py-1.5 bg-[#153d77] text-white text-xs font-bold rounded-lg hover:bg-blue-800 transition shadow-sm">Filter</button>
@@ -83,12 +83,9 @@
 
                                     @for ($i = 1; $i <= $daysInMonth; $i++)
                                         @php
-                                            $date = \Carbon\Carbon::createFromFormat('Y-m', $selectedMonth)
-                                                ->startOfMonth()
-                                                ->addDays($i - 1)
-                                                ->format('Y-m-d');
+                                            $date = sprintf('%s-%02d', $selectedMonth, $i);
                                             $attendance = $emp->attendances->firstWhere('attendance_date', $date);
-                                            $isToday = $date === now()->format('Y-m-d');
+                                            $isToday = $date === $today;
                                         @endphp
 
                                         <td class="p-2 border-r text-center {{ $isToday ? 'cursor-pointer hover:bg-blue-100 transition-colors' : 'bg-slate-50/20' }}"
@@ -145,7 +142,7 @@
                                     Month</label>
                                 <input type="month" name="month"
                                     class="w-full rounded-xl border-slate-200 bg-slate-50 text-sm font-semibold focus:ring-2 focus:ring-[#153d77] transition"
-                                    value="{{ now()->format('Y-m') }}" required>
+                                    value="{{ substr($today, 0, 7) }}" required>
                             </div>
                         </div>
                     </div>

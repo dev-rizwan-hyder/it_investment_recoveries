@@ -208,20 +208,20 @@ class EmployeesController extends Controller
         $activeTab = $request->input('tab', 'personal');
 
         // Get date range from request or set defaults (3 days ago to today)
-        $toDate = $request->input('to_date') ? Carbon::parse($request->input('to_date')) : Carbon::now();
-        $fromDate = $request->input('from_date') ? Carbon::parse($request->input('from_date')) : Carbon::now()->subDays(3);
+        $toDate = $request->input('to_date') ? Carbon::parse($request->input('to_date')) : Carbon::now(config('hr.timezone'));
+        $fromDate = $request->input('from_date') ? Carbon::parse($request->input('from_date')) : Carbon::now(config('hr.timezone'))->subDays(3);
 
         // Fetch present records within date range
         $attendances = Attendance::where('employee_id', $employee->id)
             ->where('attendance', 'Present')
-            ->whereBetween('attendance_date', [$fromDate, $toDate])
+            ->whereBetween('attendance_date', [$fromDate->toDateString(), $toDate->toDateString()])
             ->orderBy('attendance_date', 'desc')
             ->get();
 
         // Fetch absent records within date range
         $absents = Attendance::where('employee_id', $employee->id)
             ->where('attendance', 'Absent')
-            ->whereBetween('attendance_date', [$fromDate, $toDate])
+            ->whereBetween('attendance_date', [$fromDate->toDateString(), $toDate->toDateString()])
             ->orderBy('attendance_date', 'desc')
             ->get();
 

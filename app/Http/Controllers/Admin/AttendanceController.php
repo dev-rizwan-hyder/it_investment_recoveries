@@ -19,15 +19,15 @@ class AttendanceController extends Controller
     public function index(Request $request)
     {
         Carbon::setLocale('en');
-        $tz = 'America/Denver';
+        $tz = config('hr.timezone');
 
         $nowInDenver = Carbon::now($tz);
 
         // Agar user ne month filter nahi kiya toh Denver ka current month uthayen
         $selectedMonth = $request->input('month', $nowInDenver->format('Y-m'));
 
-        $startDate = Carbon::createFromFormat('Y-m', $selectedMonth, $tz)->startOfMonth();
-        $endDate = Carbon::createFromFormat('Y-m', $selectedMonth, $tz)->endOfMonth();
+        $startDate = Carbon::createFromFormat('!Y-m', $selectedMonth, $tz)->startOfMonth();
+        $endDate = Carbon::createFromFormat('!Y-m', $selectedMonth, $tz)->endOfMonth();
 
         $employees = Employee::where('is_resigned', 0)
             ->with([
@@ -71,7 +71,7 @@ class AttendanceController extends Controller
                 'policy_id' => 'nullable|integer|exists:policies,id',
             ]);
 
-            $tz = 'America/Denver';
+            $tz = config('hr.timezone');
             $nowInDenver = \Carbon\Carbon::now($tz);
             $currentTime = $nowInDenver->format('H:i:s');
             $currentHour = (int)$nowInDenver->format('H');
@@ -241,7 +241,7 @@ class AttendanceController extends Controller
     public function getStatus(Request $request)
     {
         try {
-            $tz = 'America/Denver';
+            $tz = config('hr.timezone');
             $nowInDenver = \Carbon\Carbon::now($tz);
             $currentHour = (int)$nowInDenver->format('H');
 
@@ -413,7 +413,7 @@ class AttendanceController extends Controller
         }
 
         // Default to Current Day if no date is provided
-        $selectedDate = $request->input('date', now('America/Denver')->format('Y-m-d'));
+        $selectedDate = $request->input('date', now(config('hr.timezone'))->format('Y-m-d'));
         $query->whereDate('attendance_date', $selectedDate);
 
         $attendances = $query->orderBy('attendance_date', 'desc')->paginate(20);
@@ -460,7 +460,7 @@ class AttendanceController extends Controller
 
     public function workingHoursReport(Request $request)
     {
-        $month = $request->input('month', now()->format('Y-m'));
+        $month = $request->input('month', now(config('hr.timezone'))->format('Y-m'));
         $search = $request->input('employee_name');
 
         // Query ko yahan complete karein aur semi-colon lagayein
