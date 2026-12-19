@@ -242,12 +242,6 @@
                     <p id="absentPolicyDisplay" class="text-sm font-semibold text-rose-700 hidden"><strong>Policy:</strong> <span id="policyName"></span></p>
                     <p id="absentReasonDisplay" class="text-sm font-semibold text-rose-700"></p>
                 </div>
-                
-                <!-- Checkout disabled message -->
-                <div id="checkoutDisabledMsg"
-                    class="hidden p-4 bg-amber-50 text-amber-700 rounded-2xl font-bold text-center border border-amber-100 text-sm">
-                    Checkout closed after 12:00 AM
-                </div>
             </div>
 
             <button onclick="closeModal()"
@@ -298,7 +292,7 @@
             // AJAX callback will selectively enable only the correct buttons
             $('#btnCheckIn, #btnCheckOut, #btnAbsent, #btnBreak, #btnResume').prop('disabled', true);
 
-            $('#checkInTimeDisplay, #checkOutTimeDisplay, #breakTimeDisplay, #resumeTimeDisplay, #checkoutDisabledMsg, #breakActiveMsg, #attendanceLog')
+            $('#checkInTimeDisplay, #checkOutTimeDisplay, #breakTimeDisplay, #resumeTimeDisplay, #breakActiveMsg, #attendanceLog')
                 .addClass('hidden');
             $('#checkInTimeDisplay, #checkOutTimeDisplay, #breakTimeDisplay, #resumeTimeDisplay').text('');
             $('#absenceReasonInput').val('');
@@ -343,7 +337,6 @@
                             displayAttendanceLog(data.records);
                         }
 
-                        const checkoutDisabled = data.checkoutDisabled === true;
                         const records = Array.isArray(data.records) ? data.records : [];
 
                         console.log('=== MODAL DATA ===');
@@ -665,12 +658,6 @@
                             setTimeout(() => {
                                 openAttendanceModal(currentEmp, $('#modalEmpName').text(), currentDate);
                             }, 300);
-                        } else if (response.checkoutDisabled) {
-                            // Handle checkout disabled error
-                            alert(
-                                'Checkout is disabled after 12:00 AM. Please try again after midnight passes.'
-                            );
-                            closeModal();
                         }
                     },
                     error: function(xhr) {
@@ -688,11 +675,6 @@
                                 Object.keys(response.errors).forEach(field => {
                                     errorMsg += response.errors[field][0] + '\n';
                                 });
-                            }
-                            // Handle checkout disabled error (403)
-                            else if (response.checkoutDisabled) {
-                                errorMsg =
-                                    'Checkout is disabled after 12:00 AM. Please try again after midnight passes.';
                             }
                             // Handle already on break error
                             else if (response.alreadyOnBreak) {

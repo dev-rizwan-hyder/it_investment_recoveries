@@ -80,16 +80,6 @@ class AttendanceController extends Controller
             $tz = config('hr.timezone');
             $nowInDenver = $this->hours->now();
             $currentTime = $nowInDenver->format('H:i:s');
-            $currentHour = (int)$nowInDenver->format('H');
-
-            // Check if trying to checkout after 12:00 AM (hour is less than 1 means 00:00-00:59)
-            if ($data['action'] === 'checkout' && $currentHour === 0) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Checkout is disabled after 12:00 AM. Please checkout before midnight.',
-                    'checkoutDisabled' => true
-                ], 403);
-            }
 
             // Find or create attendance record for this employee on this date
             $attendance = Attendance::where('employee_id', $data['employee_id'])
@@ -185,8 +175,6 @@ class AttendanceController extends Controller
     {
         try {
             $tz = config('hr.timezone');
-            $nowInDenver = \Carbon\Carbon::now($tz);
-            $currentHour = (int)$nowInDenver->format('H');
 
             $attendance = Attendance::where('employee_id', $request->employee_id)
                 ->where('attendance_date', $request->attendance_date)
@@ -196,7 +184,6 @@ class AttendanceController extends Controller
                 return response()->json([
                     'type' => null,
                     'last_action' => null,
-                    'checkoutDisabled' => false,
                     'records' => []
                 ]);
             }
@@ -250,9 +237,6 @@ class AttendanceController extends Controller
                 }
             }
 
-            // Check if checkout is disabled (after 12:00 AM)
-            $checkoutDisabled = $currentHour === 0; // Hour 0 means 00:00-00:59
-
             // Get check_in and check_out times from the last recorded entries
             // These were already formatted above in the records loop
             $checkInTime = null;
@@ -277,7 +261,6 @@ class AttendanceController extends Controller
                 'last_action' => $lastAction, // 'checkin' or 'checkout'
                 'check_in' => $checkInTime,
                 'check_out' => $checkOutTime,
-                'checkoutDisabled' => $checkoutDisabled,
                 'absence_reason' => $attendance->absence_reason,
                 'policy_name' => $attendance->policy ? $attendance->policy->name : null,
                 'records' => $records
@@ -287,7 +270,6 @@ class AttendanceController extends Controller
             return response()->json([
                 'type' => null,
                 'last_action' => null,
-                'checkoutDisabled' => false,
                 'records' => [],
                 'error' => $e->getMessage()
             ], 500);

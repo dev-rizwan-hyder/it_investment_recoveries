@@ -74,6 +74,16 @@ class AttendanceHoursTest extends HrTestCase
         $this->assertSame(7.5, $this->payrollHours($employee));
     }
 
+    public function test_an_overnight_shift_can_check_out_at_half_past_midnight(): void
+    {
+        $employee = $this->employee();
+        $this->clock($employee, 'checkin', '2026-12-01 16:00')->assertOk();
+        $this->clock($employee, 'checkout', '2026-12-02 00:30')->assertOk();
+
+        $this->assertHours($this->record($employee), '8.50', '0.00', '8.50');
+        $this->assertSame('00:30:00', $this->record($employee)->check_out);
+    }
+
     public function test_a_correction_replaces_hours_entries_and_payroll(): void
     {
         $employee = $this->employee();
