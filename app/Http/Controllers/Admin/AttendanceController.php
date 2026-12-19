@@ -6,15 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Policy;
+use App\Services\Hr\AttendanceHoursCalculator;
+use App\Services\Hr\InvalidAttendanceTimes;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use PDF;
 
 class AttendanceController extends Controller
 {
+    public function __construct(private AttendanceHoursCalculator $hours)
+    {
+    }
 
     public function index(Request $request)
     {
@@ -72,7 +78,7 @@ class AttendanceController extends Controller
             ]);
 
             $tz = config('hr.timezone');
-            $nowInDenver = \Carbon\Carbon::now($tz);
+            $nowInDenver = $this->hours->now();
             $currentTime = $nowInDenver->format('H:i:s');
             $currentHour = (int)$nowInDenver->format('H');
 
@@ -103,10 +109,7 @@ class AttendanceController extends Controller
 
             if ($data['action'] === 'checkin') {
                 // Add checkin entry
-                $entries[] = [
-                    'type' => 'checkin',
-                    'time' => $currentTime
-                ];
+                $entries[] = $this->hours->entry('checkin', $nowInDenver);
                 $attendance->entries = $entries;
                 $attendance->attendance = 'Present';
                 // Set check_in if not already set (for backward compatibility)
@@ -114,61 +117,15 @@ class AttendanceController extends Controller
                     $attendance->check_in = $currentTime;
                 }
             } elseif ($data['action'] === 'checkout') {
+                $this->hours->assertCanCheckOut($attendance, $nowInDenver);
+
                 // Add checkout entry
-                $entries[] = [
-                    'type' => 'checkout',
-                    'time' => $currentTime
-                ];
+                $entries[] = $this->hours->entry('checkout', $nowInDenver);
                 $attendance->entries = $entries;
                 // Set check_out to latest checkout time
                 $attendance->check_out = $currentTime;
 
-                // Calculate working hours and break hours from entries
-                $workingMinutes = 0;
-                $breakMinutes = 0;
-                $lastCheckinTime = null;
-                $breakStartTime = null;
-
-                foreach ($entries as $entry) {
-                    if ($entry['type'] === 'checkin') {
-                        $lastCheckinTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                        if ($breakStartTime) {
-                            // Break just ended, add break duration
-                            $breakEnd = $lastCheckinTime;
-                            $breakMinutes += $breakStartTime->diffInMinutes($breakEnd);
-                            $breakStartTime = null;
-                        }
-                    } elseif ($entry['type'] === 'break' && $lastCheckinTime) {
-                        // Break started
-                        $breakStartTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                        // Add working time from last checkin to break start
-                        $workingMinutes += $lastCheckinTime->diffInMinutes($breakStartTime);
-                        $lastCheckinTime = null;
-                    } elseif ($entry['type'] === 'resume') {
-                        $breakStartTime = null;
-                        $lastCheckinTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                    } elseif ($entry['type'] === 'checkout') {
-                        if ($lastCheckinTime) {
-                            $checkoutTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                            $workingMinutes += $lastCheckinTime->diffInMinutes($checkoutTime);
-                            $lastCheckinTime = null;
-                        }
-                    }
-                }
-
-                // Store calculated hours
-                if ($workingMinutes > 0) {
-                    $attendance->working_hours = round($workingMinutes / 60, 2);
-                }
-                if ($breakMinutes > 0) {
-                    $attendance->total_break_hours = round($breakMinutes / 60, 2);
-                }
-                
-                // stay_hours is total time (working + break)
-                $totalMinutes = $workingMinutes + $breakMinutes;
-                if ($totalMinutes > 0) {
-                    $attendance->stay_hours = round($totalMinutes / 60, 2);
-                }
+                $this->hours->applyHours($attendance);
             } elseif ($data['action'] === 'break') {
                 // Check if already on break
                 if (count($entries) > 0) {
@@ -183,35 +140,19 @@ class AttendanceController extends Controller
                 }
                 
                 // Add break entry and track start time
-                $entries[] = [
-                    'type' => 'break',
-                    'time' => $currentTime
-                ];
+                $entries[] = $this->hours->entry('break', $nowInDenver);
                 $attendance->entries = $entries;
                 $attendance->break_start_time = $currentTime;
             } elseif ($data['action'] === 'resume') {
                 // Add resume entry and calculate break duration
-                $entries[] = [
-                    'type' => 'resume',
-                    'time' => $currentTime
-                ];
+                $entries[] = $this->hours->entry('resume', $nowInDenver);
                 $attendance->entries = $entries;
                 $attendance->break_end_time = $currentTime;
                 
-                // Calculate break duration if break_start_time is set
-                if ($attendance->break_start_time) {
-                    $breakStart = \Carbon\Carbon::parse($attendance->break_start_time, $tz);
-                    $breakEnd = \Carbon\Carbon::parse($currentTime, $tz);
-                    $breakMinutes = $breakStart->diffInMinutes($breakEnd);
-                    $attendance->total_break_hours = round($breakMinutes / 60, 2);
-                }
+                $this->hours->applyHours($attendance);
             } else {
                 // Mark as Absent
-                $attendance->attendance = 'Absent';
-                $attendance->check_in = null;
-                $attendance->check_out = null;
-                $attendance->stay_hours = null;
-                $attendance->entries = [];
+                $attendance->markAbsent();
                 $attendance->absence_reason = $data['absence_reason'] ?? null;
                 $attendance->policy_id = $data['policy_id'] ?? null;
             }
@@ -224,6 +165,8 @@ class AttendanceController extends Controller
                 'message' => 'Attendance updated in Denver Time'
             ]);
 
+        } catch (InvalidAttendanceTimes $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             \Log::error('Attendance store error', [
                 'error' => $e->getMessage(),
@@ -351,57 +294,6 @@ class AttendanceController extends Controller
         }
     }
 
-    // Calculate working hours and break hours from entries
-    private function calculateWorkingHours($entries, $tz = 'America/Denver')
-    {
-        if (!is_array($entries) || count($entries) === 0) {
-            return ['working_hours' => 0, 'break_hours' => 0, 'total_hours' => 0];
-        }
-
-        $workingMinutes = 0;
-        $breakMinutes = 0;
-        $lastCheckinTime = null;
-        $breakStartTime = null;
-
-        foreach ($entries as $entry) {
-            if ($entry['type'] === 'checkin') {
-                $lastCheckinTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                if ($breakStartTime) {
-                    // Break just ended, add break duration
-                    $breakEnd = $lastCheckinTime;
-                    $breakMinutes += $breakStartTime->diffInMinutes($breakEnd);
-                    $breakStartTime = null;
-                }
-            } elseif ($entry['type'] === 'break' && $lastCheckinTime) {
-                // Break started
-                $breakStartTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                // Add working time from last checkin to break start
-                $workingMinutes += $lastCheckinTime->diffInMinutes($breakStartTime);
-                $lastCheckinTime = null;
-            } elseif ($entry['type'] === 'resume') {
-                $breakStartTime = null;
-                $lastCheckinTime = \Carbon\Carbon::parse($entry['time'], $tz);
-            } elseif ($entry['type'] === 'checkout') {
-                if ($lastCheckinTime) {
-                    $checkoutTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                    $workingMinutes += $lastCheckinTime->diffInMinutes($checkoutTime);
-                    $lastCheckinTime = null;
-                }
-                // If on break, don't add to working time
-            }
-        }
-
-        $workingHours = round($workingMinutes / 60, 2);
-        $breakHours = round($breakMinutes / 60, 2);
-        $totalHours = round(($workingMinutes + $breakMinutes) / 60, 2);
-
-        return [
-            'working_hours' => $workingHours,
-            'break_hours' => $breakHours,
-            'total_hours' => $totalHours
-        ];
-    }
-
     // Saari attendance history dekhne ke liye
     public function list(Request $request)
     {
@@ -434,21 +326,49 @@ class AttendanceController extends Controller
     {
         $attendance = Attendance::findOrFail($id);
 
-        $attendance->update([
-            'check_in' => $request->check_in,
-            'check_out' => $request->check_out,
-            'attendance' => $request->attendance, // Present or Absent
+        $data = $request->validate([
+            'attendance' => 'required|in:Present,Absent',
+            'check_in' => 'nullable|date_format:H:i,H:i:s',
+            'check_out' => 'nullable|date_format:H:i,H:i:s',
+            'checkout_next_day' => 'nullable|boolean',
         ]);
 
-        // Stay hours recalculate karein agar check_in/out update hue hain
-        if ($attendance->check_in && $attendance->check_out) {
-            $start = \Carbon\Carbon::parse($attendance->check_in);
-            $end = \Carbon\Carbon::parse($attendance->check_out);
-            $attendance->stay_hours = round($end->diffInMinutes($start) / 60, 2);
+        if ($data['attendance'] === 'Absent') {
+            $attendance->markAbsent();
             $attendance->save();
+
+            return redirect()->back()->with('success', 'Record updated successfully');
         }
 
+        $checkIn = $this->keepSeconds($data['check_in'] ?? null, $attendance->check_in);
+        $checkOut = $this->keepSeconds($data['check_out'] ?? null, $attendance->check_out);
+
+        try {
+            $entries = $this->hours->correctedEntries($attendance, $checkIn, $checkOut, $request->boolean('checkout_next_day'));
+        } catch (InvalidAttendanceTimes $e) {
+            throw ValidationException::withMessages(['check_out' => $e->getMessage()]);
+        }
+
+        $breakTimes = fn (string $type) => collect($entries)->where('type', $type)->last()['time'] ?? null;
+
+        $attendance->fill([
+            'attendance' => 'Present',
+            'check_in' => $checkIn,
+            'check_out' => $checkOut,
+            'entries' => $entries,
+            'break_start_time' => $breakTimes('break'),
+            'break_end_time' => $breakTimes('resume'),
+        ]);
+        $this->hours->applyHours($attendance);
+        $attendance->save();
+
         return redirect()->back()->with('success', 'Record updated successfully');
+    }
+
+    /** The time picker has no seconds, so don't lose them when the minute wasn't changed. */
+    private function keepSeconds(?string $submitted, ?string $stored): ?string
+    {
+        return $submitted && $stored && str_starts_with($stored, $submitted) ? $stored : $submitted;
     }
 
     // Delete karne ke liye

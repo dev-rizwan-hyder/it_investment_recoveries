@@ -17,6 +17,14 @@
             </div>
         </div>
 
+        @if ($errors->any())
+            <div class="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-sm font-bold text-rose-700">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+
         {{-- Stats Cards (Optional but Professional) --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
@@ -150,93 +158,15 @@
                                 </td>
                                 <td class="p-5">
                                     @php
-                                        $tz = 'America/Denver';
-                                        $workingHours = 0;
-                                        $breakHours = 0;
-                                        $workingMins = 0;
-                                        $breakMins = 0;
-                                        $workingDuration = '0h 0m 0s';
-                                        $breakDuration = '--:--';
-                                        
-                                        // Helper function to decode entries
-                                        $entries = $record->entries;
-                                        if (is_string($entries)) {
-                                            $entries = json_decode($entries, true);
-                                        }
-                                        if (!is_array($entries)) {
-                                            $entries = [];
-                                        }
-                                        
-                                        // Calculate from entries (using seconds for accuracy)
-                                        if (!empty($entries)) {
-                                            $workingSeconds = 0;
-                                            $breakSeconds = 0;
-                                            $lastCheckinTime = null;
-                                            $breakStartTime = null;
-                                            
-                                            foreach ($entries as $entry) {
-                                                if ($entry['type'] === 'checkin') {
-                                                    $lastCheckinTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                } elseif ($entry['type'] === 'break' && $lastCheckinTime) {
-                                                    // Break started
-                                                    $breakStartTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                    $workingSeconds += $lastCheckinTime->diffInSeconds($breakStartTime);
-                                                    $lastCheckinTime = null;
-                                                } elseif ($entry['type'] === 'resume' && $breakStartTime) {
-                                                    // Break ended
-                                                    $resumeTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                    $breakSeconds += $breakStartTime->diffInSeconds($resumeTime);
-                                                    $breakStartTime = null;
-                                                    $lastCheckinTime = $resumeTime;
-                                                } elseif ($entry['type'] === 'checkout') {
-                                                    if ($lastCheckinTime) {
-                                                        $checkoutTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                        $workingSeconds += $lastCheckinTime->diffInSeconds($checkoutTime);
-                                                        $lastCheckinTime = null;
-                                                    }
-                                                    // If still on break at checkout, calculate remaining break time
-                                                    if ($breakStartTime) {
-                                                        $checkoutTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                        $breakSeconds += $breakStartTime->diffInSeconds($checkoutTime);
-                                                        $breakStartTime = null;
-                                                    }
-                                                }
-                                            }
-                                            
-                                            // Convert seconds to hours:minutes:seconds
-                                            $workingHours = intval($workingSeconds / 3600);
-                                            $workingMins = intval(($workingSeconds % 3600) / 60);
-                                            $workingSecs = intval($workingSeconds % 60);
-                                            
-                                            $breakHours = intval($breakSeconds / 3600);
-                                            $breakMins = intval(($breakSeconds % 3600) / 60);
-                                            $breakSecs = intval($breakSeconds % 60);
-                                            
-                                            $workingDuration = "{$workingHours}h {$workingMins}m {$workingSecs}s";
-                                            $breakDuration = $breakHours > 0 || $breakMins > 0 || $breakSecs > 0 ? "{$breakHours}h {$breakMins}m {$breakSecs}s" : "--:--";
-                                        }
-                                        // Override with database values if they exist and are greater than calculated
-                                        elseif ($record->working_hours > 0 || $record->total_break_hours > 0) {
-                                            if ($record->working_hours > 0) {
-                                                $totalWorkingSeconds = $record->working_hours * 3600;
-                                                $workingHours = intval($totalWorkingSeconds / 3600);
-                                                $workingMins = intval(($totalWorkingSeconds % 3600) / 60);
-                                                $workingSecs = intval($totalWorkingSeconds % 60);
-                                                $workingDuration = "{$workingHours}h {$workingMins}m {$workingSecs}s";
-                                            }
-                                            if ($record->total_break_hours > 0) {
-                                                $totalBreakSeconds = $record->total_break_hours * 3600;
-                                                $breakHours = intval($totalBreakSeconds / 3600);
-                                                $breakMins = intval(($totalBreakSeconds % 3600) / 60);
-                                                $breakSecs = intval($totalBreakSeconds % 60);
-                                                $breakDuration = "{$breakHours}h {$breakMins}m {$breakSecs}s";
-                                            }
-                                        }
+                                        $hours = app(\App\Services\Hr\AttendanceHoursCalculator::class);
+                                        ['working_seconds' => $workingSeconds, 'break_seconds' => $breakSeconds] = $hours->summarize($record);
+                                        $workingDuration = $hours->format($workingSeconds);
+                                        $breakDuration = $breakSeconds > 0 ? $hours->format($breakSeconds) : '--:--';
                                     @endphp
 
                                     <span
                                         class="inline-flex items-center text-xs font-bold 
-                                        {{ $workingHours >= 8 ? 'text-emerald-600 bg-emerald-50' : 'text-blue-600 bg-blue-50' }} 
+                                        {{ $workingSeconds >= 8 * 3600 ? 'text-emerald-600 bg-emerald-50' : 'text-blue-600 bg-blue-50' }} 
                                         px-3 py-1.5 rounded-xl border border-current opacity-80">
                                         <i class="fas fa-clock mr-1.5 text-[10px]"></i>
                                         {{ $workingDuration }}
@@ -245,7 +175,7 @@
                                 <td class="p-5">
                                     <span
                                         class="inline-flex items-center text-xs font-bold 
-                                        {{ ($breakHours > 0 || $breakMins > 0) ? 'text-amber-600 bg-amber-50' : 'text-slate-400 bg-slate-50' }} 
+                                        {{ $breakSeconds >= 60 ? 'text-amber-600 bg-amber-50' : 'text-slate-400 bg-slate-50' }} 
                                         px-3 py-1.5 rounded-xl border border-current opacity-80">
                                         <i class="fas fa-pause-circle mr-1.5 text-[10px]"></i>
                                         {{ $breakDuration }}
@@ -321,6 +251,11 @@
                             class="w-full px-4 py-3 bg-slate-50 border-2 border-transparent rounded-2xl text-sm font-bold text-slate-700 focus:border-blue-500 focus:bg-white transition-all outline-none">
                     </div>
                 </div>
+
+                <label class="flex items-center gap-2 ml-1 text-xs font-bold text-slate-600 cursor-pointer">
+                    <input type="checkbox" name="checkout_next_day" id="edit_checkout_next_day" value="1" class="rounded border-slate-300">
+                    Checked out the next day (overnight shift)
+                </label>
 
                 <div class="pt-4 flex flex-col gap-3">
                     <button type="submit"
@@ -423,6 +358,9 @@
                 } else {
                     $('#edit_check_out').val('');
                 }
+
+                // Times are stored without a date: an earlier check-out means the next day
+                $('#edit_checkout_next_day').prop('checked', !!(data.check_in && data.check_out && data.check_out < data.check_in));
             },
             error: function(xhr) {
                 console.error("Error:", xhr.responseText);

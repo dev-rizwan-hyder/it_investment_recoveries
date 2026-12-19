@@ -341,64 +341,10 @@
                                     </td>
                                     <td class="p-5">
                                         @php
-                                            $tz = 'America/Denver';
-                                            $workingDuration = '0h 0m 0s';
-                                            $breakDuration = '--:--';
-                                            
-                                            $entries = $record->entries;
-                                            if (is_string($entries)) {
-                                                $entries = json_decode($entries, true);
-                                            }
-                                            if (!is_array($entries)) {
-                                                $entries = [];
-                                            }
-                                            
-                                            if (!empty($entries)) {
-                                                $workingSeconds = 0;
-                                                $breakSeconds = 0;
-                                                $lastCheckinTime = null;
-                                                $breakStartTime = null;
-                                                
-                                                foreach ($entries as $entry) {
-                                                    if ($entry['type'] === 'checkin') {
-                                                        $lastCheckinTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                    } elseif ($entry['type'] === 'break' && $lastCheckinTime) {
-                                                        $breakStartTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                        $workingSeconds += $lastCheckinTime->diffInSeconds($breakStartTime);
-                                                        $lastCheckinTime = null;
-                                                    } elseif ($entry['type'] === 'resume' && $breakStartTime) {
-                                                        $resumeTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                        $breakSeconds += $breakStartTime->diffInSeconds($resumeTime);
-                                                        $breakStartTime = null;
-                                                        $lastCheckinTime = $resumeTime;
-                                                    } elseif ($entry['type'] === 'checkout') {
-                                                        if ($lastCheckinTime) {
-                                                            $checkoutTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                            $workingSeconds += $lastCheckinTime->diffInSeconds($checkoutTime);
-                                                            $lastCheckinTime = null;
-                                                        }
-                                                        if ($breakStartTime) {
-                                                            $checkoutTime = \Carbon\Carbon::parse($entry['time'], $tz);
-                                                            $breakSeconds += $breakStartTime->diffInSeconds($checkoutTime);
-                                                            $breakStartTime = null;
-                                                        }
-                                                    }
-                                                }
-                                                
-                                                $workingHours = intval($workingSeconds / 3600);
-                                                $workingMins = intval(($workingSeconds % 3600) / 60);
-                                                $workingSecs = intval($workingSeconds % 60);
-                                                
-                                                $breakHours = intval($breakSeconds / 3600);
-                                                $breakMins = intval(($breakSeconds % 3600) / 60);
-                                                $breakSecs = intval($breakSeconds % 60);
-                                                
-                                                $workingDuration = "{$workingHours}h {$workingMins}m {$workingSecs}s";
-                                                $breakDuration = $breakHours > 0 || $breakMins > 0 || $breakSecs > 0 ? "{$breakHours}h {$breakMins}m {$breakSecs}s" : "--:--";
-                                            } elseif ($record->working_hours > 0 || $record->total_break_hours > 0) {
-                                                $workingDuration = $record->working_hours ?? '0h 0m 0s';
-                                                $breakDuration = $record->total_break_hours ?? '--:--';
-                                            }
+                                            $hours = app(\App\Services\Hr\AttendanceHoursCalculator::class);
+                                            ['working_seconds' => $workingSeconds, 'break_seconds' => $breakSeconds] = $hours->summarize($record);
+                                            $workingDuration = $hours->format($workingSeconds);
+                                            $breakDuration = $breakSeconds > 0 ? $hours->format($breakSeconds) : '--:--';
                                         @endphp
                                         <div class="flex flex-col gap-2">
                                             <div class="flex flex-col">

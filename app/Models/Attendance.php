@@ -24,4 +24,20 @@ class Attendance extends Model
     {
         return $this->belongsTo(Policy::class);
     }
+
+    /** An absence has no times or hours, so nothing is left for payroll to count. */
+    public function markAbsent(): void
+    {
+        $this->fill([
+            'attendance' => 'Absent',
+            'check_in' => null,
+            'check_out' => null,
+            'entries' => [],
+            'break_start_time' => null,
+            'break_end_time' => null,
+            'working_hours' => null,
+            'total_break_hours' => null,
+            'stay_hours' => null,
+        ]);
+    }
 }
