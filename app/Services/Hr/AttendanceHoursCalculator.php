@@ -108,10 +108,28 @@ class AttendanceHoursCalculator
         return $entries;
     }
 
-    /** @return array{type: string, time: string, date: string} */
-    public function entry(string $type, CarbonImmutable $at): array
+    /** @return array{state: string, shift_started_at: ?CarbonImmutable, working_seconds: int, break_seconds: int} */
+    public function currentState(Attendance $attendance): array
     {
-        return ['type' => $type, 'time' => $at->format('H:i:s'), 'date' => $at->toDateString()];
+        $day = $this->walk($attendance);
+
+        return [
+            'state' => $day['state'],
+            'shift_started_at' => $day['shift_started'],
+            'working_seconds' => $day['working'],
+            'break_seconds' => $day['break'],
+        ];
+    }
+
+    /** @return array{type: string, time: string, date: string, is_paid?: bool} */
+    public function entry(string $type, CarbonImmutable $at, ?bool $isPaid = null): array
+    {
+        $entry = ['type' => $type, 'time' => $at->format('H:i:s'), 'date' => $at->toDateString()];
+        if ($isPaid !== null) {
+            $entry['is_paid'] = $isPaid;
+        }
+
+        return $entry;
     }
 
     public function now(): CarbonImmutable
@@ -137,30 +155,38 @@ class AttendanceHoursCalculator
     /**
      * Follow the log from start to end.
      *
-     * @return array{state: string, started: ?CarbonImmutable, since: ?CarbonImmutable, working: int, break: int, pauses: array}
+     * @return array{state: string, started: ?CarbonImmutable, shift_started: ?CarbonImmutable, since: ?CarbonImmutable, working: int, break: int, pauses: array}
      */
     private function walk(Attendance $attendance): array
     {
         $state = 'none';
-        $started = $since = null;
+        $started = $shiftStarted = $since = null;
         $working = $break = 0;
-        $pauses = []; // breaks, and any time between checking out and back in
+        $breakIsPaid = false;
+        $pauses = []; // unpaid breaks, and any time between checking out and back in
 
-        foreach ($this->timeline($attendance) as [$type, $at]) {
+        foreach ($this->timeline($attendance) as [$type, $at, $entry]) {
             $elapsed = $since ? max(0, $at->getTimestamp() - $since->getTimestamp()) : 0;
 
             if ($state === 'working' && in_array($type, ['break', 'checkout'], true)) {
                 $working += $elapsed;
                 $state = $type === 'break' ? 'break' : 'out';
+                $breakIsPaid = $type === 'break' && (bool) ($entry['is_paid'] ?? false);
             } elseif ($state === 'break' && in_array($type, ['resume', 'checkin', 'checkout'], true)) {
-                $break += $elapsed;
-                $pauses[] = [$since, $at];
+                if ($breakIsPaid) {
+                    $working += $elapsed;
+                } else {
+                    $break += $elapsed;
+                    $pauses[] = [$since, $at];
+                }
+                $breakIsPaid = false;
                 $state = $type === 'checkout' ? 'out' : 'working';
             } elseif ($state === 'out' && $type === 'checkin') {
                 $pauses[] = [$since, $at];
+                $shiftStarted = $at;
                 $state = 'working';
             } elseif ($state === 'none' && $type === 'checkin') {
-                $started = $at;
+                $started = $shiftStarted = $at;
                 $state = 'working';
             } else {
                 continue; // out of sequence, e.g. a repeated check-in
@@ -169,14 +195,22 @@ class AttendanceHoursCalculator
             $since = $at;
         }
 
-        if ($state === 'break') {
+        if ($state === 'break' && ! $breakIsPaid) {
             $pauses[] = [$since, null];
         }
 
-        return compact('state', 'started', 'since', 'working', 'break', 'pauses');
+        return [
+            'state' => $state,
+            'started' => $started,
+            'shift_started' => $shiftStarted,
+            'since' => $since,
+            'working' => $working,
+            'break' => $break,
+            'pauses' => $pauses,
+        ];
     }
 
-    /** @return array<int, array{0: string, 1: CarbonImmutable}> */
+    /** @return array<int, array{0: string, 1: CarbonImmutable, 2: array}> */
     private function timeline(Attendance $attendance): array
     {
         $entries = $this->storedEntries($attendance);
@@ -199,7 +233,7 @@ class AttendanceHoursCalculator
                 $at = $at->addDay();
             }
 
-            $timeline[] = [$entry['type'], $at];
+            $timeline[] = [$entry['type'], $at, $entry];
             $previous = $at;
             $date = $at->toDateString();
         }
