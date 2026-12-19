@@ -17,6 +17,20 @@ return [
         'allow_production' => env('HR_SQUARE_ALLOW_PRODUCTION', false),
         'sync_timecards_enabled' => env('HR_SQUARE_SYNC_TIMECARDS', true),
         'sync_days' => (int) env('HR_SQUARE_SYNC_DAYS', 14),
+        'push_timecards' => env('HR_SQUARE_PUSH_TIMECARDS', false),
+    ],
+
+    /*
+    | Overtime rules (Colorado COMPS defaults; configurable per business).
+    */
+    'payroll' => [
+        'workweek_start' => env('HR_WORKWEEK_START', 'Sunday'),
+        'overtime' => [
+            'weekly_threshold' => (float) env('HR_OT_WEEKLY_THRESHOLD', 40),
+            'daily_threshold' => (float) env('HR_OT_DAILY_THRESHOLD', 12),
+            'consecutive_threshold' => (float) env('HR_OT_CONSECUTIVE_THRESHOLD', 12),
+            'multiplier' => (float) env('HR_OT_MULTIPLIER', 1.5),
+        ],
     ],
 
 ];

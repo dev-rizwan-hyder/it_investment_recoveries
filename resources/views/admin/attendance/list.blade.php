@@ -140,6 +140,19 @@
                                             </div>
                                         @endif
 
+                                        @if ($record->square_push_status === 'failed')
+                                            <div class="mt-1 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-800">
+                                                <p class="font-bold">Not synced to Square</p>
+                                                @if ($record->square_push_error)
+                                                    <p class="text-rose-700">{{ $record->square_push_error }}</p>
+                                                @endif
+                                                <form method="POST" action="{{ route('admin.attendance.retry-square-push', $record->id) }}" class="mt-1">
+                                                    @csrf
+                                                    <button type="submit" class="font-bold text-indigo-700 hover:underline">Retry Square sync</button>
+                                                </form>
+                                            </div>
+                                        @endif
+
                                         @if ($record->square_conflict_at)
                                             <div class="mt-1 p-2 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-800">
                                                 <p class="font-bold">Square conflict: manual edit kept</p>
