@@ -26,6 +26,10 @@
         <env name="DB_CONNECTION" value="mysql" force="true"/>
         <env name="DB_DATABASE" value="hr_test" force="true"/>
         <env name="DB_URL" value="" force="true"/>
+        <env name="SQUARE_ENVIRONMENT" value="sandbox" force="true"/>
+        <env name="SQUARE_ACCESS_TOKEN" value="" force="true"/>
+        <env name="SQUARE_LOCATION_ID" value="" force="true"/>
+        <env name="HR_SQUARE_ALLOW_PRODUCTION" value="" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

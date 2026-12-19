@@ -13,7 +13,15 @@ class Attendance extends Model
     // Cast entries to array for JSON support
     protected $casts = [
         'entries' => 'array',
+        'manually_edited_at' => 'datetime',
+        'square_synced_at' => 'datetime',
+        'square_conflict_at' => 'datetime',
     ];
+
+    public function squareTimecards()
+    {
+        return $this->hasMany(SquareTimecard::class);
+    }
 
     public function employee()
     {

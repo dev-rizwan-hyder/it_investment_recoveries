@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Hr\ResolveSquareConflictRequest;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Policy;
 use App\Services\Hr\AttendanceHoursCalculator;
 use App\Services\Hr\InvalidAttendanceTimes;
+use App\Services\Hr\SquareTimecardSync;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -317,6 +319,8 @@ class AttendanceController extends Controller
 
         if ($data['attendance'] === 'Absent') {
             $attendance->markAbsent();
+            $attendance->manually_edited_at = now();
+            $attendance->square_conflict_at = null;
             $attendance->save();
 
             return redirect()->back()->with('success', 'Record updated successfully');
@@ -340,11 +344,36 @@ class AttendanceController extends Controller
             'entries' => $entries,
             'break_start_time' => $breakTimes('break'),
             'break_end_time' => $breakTimes('resume'),
+            'manually_edited_at' => now(),
+            'square_conflict_at' => null,
         ]);
         $this->hours->applyHours($attendance);
         $attendance->save();
 
         return redirect()->back()->with('success', 'Record updated successfully');
+    }
+
+    public function resolveSquareConflict(ResolveSquareConflictRequest $request, $id, SquareTimecardSync $sync)
+    {
+        $attendance = Attendance::findOrFail($id);
+
+        if ($request->validated('action') === 'keep_manual') {
+            $attendance->update(['square_conflict_at' => null]);
+
+            return redirect()->back()->with('success', 'Kept manual attendance times.');
+        }
+
+        $attendance->update([
+            'manually_edited_at' => null,
+            'square_conflict_at' => null,
+        ]);
+
+        $sync->rebuildAttendanceFor(
+            (int) $attendance->employee_id,
+            substr((string) $attendance->attendance_date, 0, 10)
+        );
+
+        return redirect()->back()->with('success', 'Updated attendance with Square timecard times.');
     }
 
     /** The time picker has no seconds, so don't lose them when the minute wasn't changed. */
