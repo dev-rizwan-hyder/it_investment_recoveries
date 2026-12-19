@@ -73,7 +73,7 @@ class SquareTeamSync
             }
         }
 
-        $waiting = $employees->whereNull('square_team_member_id')->keyBy('id');
+        $waiting = $employees->whereNull('square_team_member_id')->whereNull('square_link_locked_at')->keyBy('id');
 
         foreach (['email' => 'email', 'phone' => 'mobile_number'] as $by => $column) {
             $normalize = fn (?string $value) => $by === 'email' ? $this->email($value) : $this->phone($value);
@@ -134,7 +134,11 @@ class SquareTeamSync
         $previous = $employee->square_team_member_id;
 
         try {
-            $employee->update(['square_team_member_id' => $memberId, 'square_synced_at' => now()]);
+            $employee->update([
+                'square_team_member_id' => $memberId,
+                'square_synced_at' => now(),
+                'square_link_locked_at' => null,
+            ]);
         } catch (UniqueConstraintViolationException) {
             throw new SquareHrException('That team member was just linked to another employee.');
         }
@@ -145,9 +149,18 @@ class SquareTeamSync
     public function unlink(Employee $employee): void
     {
         $previous = $employee->square_team_member_id;
-        $employee->update(['square_team_member_id' => null, 'square_synced_at' => null]);
+        $employee->update([
+            'square_team_member_id' => null,
+            'square_synced_at' => null,
+            'square_link_locked_at' => now(),
+        ]);
 
         Log::info('HR employee unlinked from Square team member', ['employee_id' => $employee->id, 'from' => $previous]);
+    }
+
+    public function unlockAutoLink(Employee $employee): void
+    {
+        $employee->update(['square_link_locked_at' => null]);
     }
 
     /** @return Member */

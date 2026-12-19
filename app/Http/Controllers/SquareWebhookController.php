@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SyncSquareTimecardWebhookJob;
 use App\Models\SalesInvoice;
+use App\Models\SquareWebhookEvent;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -31,6 +34,16 @@ class SquareWebhookController extends Controller
 
         $payload = $request->all();
         $eventType = $payload['type'] ?? null;
+        $eventId = $payload['event_id'] ?? null;
+
+        if (is_string($eventType) && in_array($eventType, [
+            'labor.timecard.created',
+            'labor.timecard.updated',
+            'labor.timecard.deleted',
+        ], true)) {
+            return $this->handleLaborTimecardEvent($eventId, $eventType, $payload);
+        }
+
         $eventData = $payload['data']['object']['invoice'] ?? null;
 
         Log::info('Square Webhook received', [
@@ -81,5 +94,28 @@ class SquareWebhookController extends Controller
         $freshInvoice?->syncInventoryStockAndEbay();
 
         return response()->json(['status' => 'success', 'invoice_number' => $invoice->invoice_number], 200);
+    }
+
+    private function handleLaborTimecardEvent(?string $eventId, string $eventType, array $payload)
+    {
+        if ($eventId && SquareWebhookEvent::where('event_id', $eventId)->exists()) {
+            return response()->json(['status' => 'duplicate'], 200);
+        }
+
+        $recordedId = $eventId ?: uniqid('evt_', true);
+
+        try {
+            SquareWebhookEvent::create([
+                'event_id' => $recordedId,
+                'event_type' => $eventType,
+                'received_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return response()->json(['status' => 'duplicate'], 200);
+        }
+
+        SyncSquareTimecardWebhookJob::dispatch($recordedId, $eventType, $payload);
+
+        return response()->json(['status' => 'queued'], 200);
     }
 }

@@ -49,7 +49,14 @@ class EmployeeSquareController extends Controller
     {
         $this->sync->unlink($employee);
 
-        return $this->back($employee)->with('success', 'Unlinked from Square. Nothing was changed in Square.');
+        return $this->back($employee)->with('success', 'Unlinked from Square. Auto-link is off for this employee.');
+    }
+
+    public function unlock(Employee $employee)
+    {
+        $this->sync->unlockAutoLink($employee);
+
+        return $this->back($employee)->with('success', 'Auto-link turned back on.');
     }
 
     private function back(Employee $employee)

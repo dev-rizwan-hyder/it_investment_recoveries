@@ -20,3 +20,9 @@ Schedule::command('shippo:sync-transactions')
     ->onFailure(function () {
         \Illuminate\Support\Facades\Log::error('Shippo scheduled sync failed.');
     });
+
+Schedule::command('hr:square-sync-timecards')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->runInBackground()
+    ->when(fn () => (bool) config('hr.square.sync_timecards_enabled', true));

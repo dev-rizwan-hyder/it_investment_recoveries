@@ -601,6 +601,7 @@ Route::middleware('auth')->group(function () {
         Route::get('employees/{employee}/square', [EmployeeSquareController::class, 'show'])->name('employees.square.show');
         Route::put('employees/{employee}/square', [EmployeeSquareController::class, 'update'])->name('employees.square.update');
         Route::delete('employees/{employee}/square', [EmployeeSquareController::class, 'destroy'])->name('employees.square.destroy');
+        Route::post('employees/{employee}/square/auto-link', [EmployeeSquareController::class, 'unlock'])->name('employees.square.auto-link');
         Route::resource('employees', EmployeesController::class);
 
         // HR Payroll Management
@@ -665,6 +666,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/attendance/list', [AttendanceController::class, 'list'])->name('attendance.list');
         Route::get('attendance/{id}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');
         Route::put('attendance/{id}', [AttendanceController::class, 'update'])->name('attendance.update');
+        Route::post('attendance/{id}/resolve-square-conflict', [AttendanceController::class, 'resolveSquareConflict'])->name('attendance.resolve-square-conflict');
         Route::delete('attendance/{id}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
 
         // Sales & Finance

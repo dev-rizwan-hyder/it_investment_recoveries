@@ -110,25 +110,54 @@
                                         class="text-sm font-bold text-slate-600 italic opacity-80">{{ date('d M, Y', strtotime($record->attendance_date)) }}</span>
                                 </td>
                                 <td class="p-5">
-                                    @if ($record->attendance == 'Present')
-                                        <span
-                                            class="px-3 py-1 bg-emerald-100/70 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-wider">Present</span>
-                                    @else
-                                        <div class="flex flex-col gap-2">
+                                    <div class="flex flex-col gap-1.5">
+                                        @if ($record->attendance == 'Present')
                                             <span
-                                                class="px-3 py-1 bg-rose-100/70 text-rose-600 rounded-full text-[10px] font-black uppercase tracking-wider inline-block w-fit">Absent</span>
-                                            @if ($record->policy)
-                                                <p class="text-xs font-semibold text-blue-700 bg-blue-50 p-2 rounded-lg border border-blue-200">
-                                                    <span class="font-black">Policy: </span>{{ $record->policy->name }}
-                                                </p>
-                                            @endif
-                                            @if ($record->absence_reason)
-                                                <p class="text-xs font-semibold text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200">
-                                                    <span class="font-black">Reason: </span>{{ $record->absence_reason }}
-                                                </p>
-                                            @endif
-                                        </div>
-                                    @endif
+                                                class="px-3 py-1 bg-emerald-100/70 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-wider inline-block w-fit">Present</span>
+                                        @else
+                                            <div class="flex flex-col gap-2">
+                                                <span
+                                                    class="px-3 py-1 bg-rose-100/70 text-rose-600 rounded-full text-[10px] font-black uppercase tracking-wider inline-block w-fit">Absent</span>
+                                                @if ($record->policy)
+                                                    <p class="text-xs font-semibold text-blue-700 bg-blue-50 p-2 rounded-lg border border-blue-200">
+                                                        <span class="font-black">Policy: </span>{{ $record->policy->name }}
+                                                    </p>
+                                                @endif
+                                                @if ($record->absence_reason)
+                                                    <p class="text-xs font-semibold text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200">
+                                                        <span class="font-black">Reason: </span>{{ $record->absence_reason }}
+                                                    </p>
+                                                @endif
+                                            </div>
+                                        @endif
+
+                                        @if ($record->source === 'square')
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-full text-[10px] font-bold">Square</span>
+                                                @if ($record->square_synced_at)
+                                                    <span class="text-[10px] text-slate-400">Synced {{ $record->square_synced_at->timezone(config('hr.timezone'))->format('d M, h:i A') }}</span>
+                                                @endif
+                                            </div>
+                                        @endif
+
+                                        @if ($record->square_conflict_at)
+                                            <div class="mt-1 p-2 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-800">
+                                                <p class="font-bold">Square conflict: manual edit kept</p>
+                                                <div class="mt-1 flex items-center gap-2">
+                                                    <form method="POST" action="{{ route('admin.attendance.resolve-square-conflict', $record->id) }}">
+                                                        @csrf
+                                                        <input type="hidden" name="action" value="use_square">
+                                                        <button type="submit" class="font-bold text-indigo-700 hover:underline">Use Square</button>
+                                                    </form>
+                                                    <form method="POST" action="{{ route('admin.attendance.resolve-square-conflict', $record->id) }}">
+                                                        @csrf
+                                                        <input type="hidden" name="action" value="keep_manual">
+                                                        <button type="submit" class="font-bold text-slate-600 hover:underline">Keep manual</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="p-5">
                                     <div class="flex items-center gap-4">

@@ -307,6 +307,7 @@ class SquareTeamLinkTest extends HrTestCase
             $this->get(route('admin.employees.square.show', $employee))->assertRedirect();
             $this->put(route('admin.employees.square.update', $employee), ['square_team_member_id' => 'TM-2'])->assertRedirect();
             $this->delete(route('admin.employees.square.destroy', $employee))->assertRedirect();
+            $this->post(route('admin.employees.square.auto-link', $employee))->assertRedirect();
         };
 
         $this->actingAs($customer);
@@ -316,5 +317,31 @@ class SquareTeamLinkTest extends HrTestCase
 
         $this->assertSame('TM-1', $this->linkOf($employee));
         $this->assertCount(0, $this->square->requests);
+    }
+
+    public function test_manual_unlink_sticks_until_auto_link_is_turned_back_on(): void
+    {
+        $employee = $this->employee(['email' => 'ana@example.test', 'square_team_member_id' => 'TM-1']);
+
+        $this->delete(route('admin.employees.square.destroy', $employee))->assertRedirect();
+        $this->assertNull($this->linkOf($employee));
+        $this->assertNotNull($employee->fresh()->square_link_locked_at);
+
+        $this->team($this->member('TM-1', ['email_address' => 'ana@example.test']));
+        $this->runLink();
+        $this->assertNull($this->linkOf($employee));
+
+        $this->team($this->member('TM-1', ['email_address' => 'ana@example.test']));
+        $this->get(route('admin.employees.square.show', $employee))
+            ->assertOk()
+            ->assertSee('Auto-link off')
+            ->assertSee('Turn auto-link on');
+
+        $this->post(route('admin.employees.square.auto-link', $employee))->assertRedirect();
+        $this->assertNull($employee->fresh()->square_link_locked_at);
+
+        $this->team($this->member('TM-1', ['email_address' => 'ana@example.test']));
+        $this->runLink();
+        $this->assertSame('TM-1', $this->linkOf($employee));
     }
 }

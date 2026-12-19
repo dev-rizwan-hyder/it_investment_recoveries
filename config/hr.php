@@ -15,6 +15,8 @@ return [
     */
     'square' => [
         'allow_production' => env('HR_SQUARE_ALLOW_PRODUCTION', false),
+        'sync_timecards_enabled' => env('HR_SQUARE_SYNC_TIMECARDS', true),
+        'sync_days' => (int) env('HR_SQUARE_SYNC_DAYS', 14),
     ],
 
 ];

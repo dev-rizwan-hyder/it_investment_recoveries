@@ -36,6 +36,7 @@ abstract class TestCase extends BaseTestCase
         $this->guardAgainstRealDatabase();
 
         self::$schemaLoaded = false;
+        DB::connection()->getSchemaBuilder()->dropAllTables();
         DB::unprepared(file_get_contents(__DIR__.'/database/schema.sql'));
         DB::disconnect();
     }

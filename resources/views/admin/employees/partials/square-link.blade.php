@@ -21,7 +21,18 @@
         <button type="submit" class="text-xs font-bold text-rose-600 hover:underline">Unlink</button>
     </form>
 @else
-    <p class="text-sm font-bold text-slate-700 mb-4">Not linked</p>
+    <div class="mb-4">
+        <p class="text-sm font-bold text-slate-700">Not linked</p>
+        @if($employee->square_link_locked_at)
+            <div class="mt-2 flex items-center gap-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Auto-link off</span>
+                <form method="POST" action="{{ route('admin.employees.square.auto-link', $employee) }}">
+                    @csrf
+                    <button type="submit" class="text-xs font-bold text-indigo-600 hover:underline">Turn auto-link on</button>
+                </form>
+            </div>
+        @endif
+    </div>
 @endif
 
 @if(!$error)
