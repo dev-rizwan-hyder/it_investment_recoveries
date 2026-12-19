@@ -94,6 +94,7 @@
                         'submenu' => [
                             ['label' => 'Employees', 'route' => 'admin.employees.index'],
                             ['label' => 'Attendance Sheet', 'route' => 'admin.attendance'],
+                            ['label' => 'Time Clock', 'route' => 'admin.attendance.clock'],
                             ['label' => 'Attendance Detail', 'route' => 'admin.attendance.list'],
                             ['label' => 'Departments', 'route' => 'admin.departments.index'],
                             ['label' => 'Payroll & Slips', 'route' => 'admin.payrolls.index'],

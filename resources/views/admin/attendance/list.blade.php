@@ -9,6 +9,11 @@
                 <p class="text-sm text-slate-500 font-medium">Review and manage detailed employee time logs.</p>
             </div>
             <div class="flex items-center gap-3">
+                <a href="{{ route('admin.attendance.clock') }}"
+                    class="inline-flex items-center px-4 py-2.5 bg-indigo-600 text-white text-sm font-bold rounded-xl shadow-sm hover:bg-indigo-700 transition-all active:scale-95">
+                    <i class="fas fa-clock mr-2"></i>
+                    Go to Time Clock
+                </a>
                 <a href="{{ route('admin.attendance') }}"
                     class="inline-flex items-center px-4 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl shadow-sm hover:bg-slate-50 transition-all active:scale-95">
                     <i class="fas fa-calendar-alt mr-2 text-blue-600"></i>

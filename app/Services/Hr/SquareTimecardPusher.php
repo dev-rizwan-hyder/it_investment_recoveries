@@ -232,6 +232,7 @@ class SquareTimecardPusher
         $entries = is_array($attendance->entries) ? $attendance->entries : [];
         $pairs = [];
         $openStart = null;
+        $openPaid = false;
 
         foreach ($entries as $entry) {
             $type = $entry['type'] ?? null;
@@ -244,14 +245,16 @@ class SquareTimecardPusher
             $at = CarbonImmutable::parse("{$date} {$time}", $tz);
             if ($type === 'break') {
                 $openStart = $at;
+                $openPaid = (bool) ($entry['is_paid'] ?? false);
             } elseif ($type === 'resume' && $openStart) {
-                $pairs[] = [$openStart, $at];
+                $pairs[] = [$openStart, $at, $openPaid];
                 $openStart = null;
+                $openPaid = false;
             }
         }
 
         if ($openStart) {
-            $pairs[] = [$openStart, null];
+            $pairs[] = [$openStart, null, $openPaid];
         }
 
         if ($pairs === []) {
@@ -261,15 +264,17 @@ class SquareTimecardPusher
         $breakTypes = iterator_to_array($client->labor->breakTypes->list(
             new ListBreakTypesRequest(['locationId' => $locationId])
         ));
-        $breakType = collect($breakTypes)->first(fn ($bt) => ! $bt->getIsPaid()) ?? ($breakTypes[0] ?? null);
+        $paidBreakType = collect($breakTypes)->first(fn ($bt) => $bt->getIsPaid());
+        $unpaidBreakType = collect($breakTypes)->first(fn ($bt) => ! $bt->getIsPaid());
 
-        return array_map(function ($pair) use ($breakType) {
-            [$start, $end] = $pair;
+        return array_map(function ($pair) use ($paidBreakType, $unpaidBreakType) {
+            [$start, $end, $isPaid] = $pair;
+            $bt = $isPaid ? ($paidBreakType ?? $unpaidBreakType) : ($unpaidBreakType ?? $paidBreakType);
             $data = [
-                'breakTypeId' => $breakType?->getId() ?: 'break',
-                'name' => $breakType?->getBreakName() ?: 'Break',
-                'expectedDuration' => $breakType?->getExpectedDuration() ?: 'PT30M',
-                'isPaid' => $breakType ? $breakType->getIsPaid() : false,
+                'breakTypeId' => $bt?->getId() ?: ($isPaid ? 'paid-break' : 'unpaid-break'),
+                'name' => $bt?->getBreakName() ?: ($isPaid ? 'Paid Break' : 'Unpaid Break'),
+                'expectedDuration' => $bt?->getExpectedDuration() ?: ($isPaid ? 'PT10M' : 'PT30M'),
+                'isPaid' => $isPaid,
                 'startAt' => $start->toRfc3339String(),
             ];
             if ($end) {

@@ -146,6 +146,7 @@ use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\EmployeeSquareController;
 use App\Http\Controllers\Admin\EmployeesController;
 use App\Http\Controllers\Admin\AttendanceController;
+use App\Http\Controllers\Admin\TimeClockController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\TimeTrackingController;
 use App\Http\Controllers\Admin\ReportController;
@@ -663,6 +664,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/orders/{id}/payment-status', [OrdersController::class, 'updatePaymentStatus'])->name('orders.update-payment-status');
         Route::put('/orders/{id}/status', [OrdersController::class, 'updateStatus'])->name('orders.update-status');
         Route::delete('/orders/{id}', [OrdersController::class, 'destroy'])->name('orders.destroy');
+        Route::get('/attendance/clock', [TimeClockController::class, 'index'])->name('attendance.clock');
+        Route::post('/attendance/clock/action', [TimeClockController::class, 'store'])->name('attendance.clock.action');
         Route::get('/attendance/list', [AttendanceController::class, 'list'])->name('attendance.list');
         Route::get('attendance/{id}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');
         Route::put('attendance/{id}', [AttendanceController::class, 'update'])->name('attendance.update');
