@@ -143,6 +143,7 @@ use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\RepairController;
 use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\ClientController;
+use App\Http\Controllers\Admin\EmployeeSquareController;
 use App\Http\Controllers\Admin\EmployeesController;
 use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\PayrollController;
@@ -597,6 +598,9 @@ Route::middleware('auth')->group(function () {
 
         // Employee Management
         Route::get('employees/{employee}/profile-report', [EmployeesController::class, 'profileReport'])->name('employees.profile-report');
+        Route::get('employees/{employee}/square', [EmployeeSquareController::class, 'show'])->name('employees.square.show');
+        Route::put('employees/{employee}/square', [EmployeeSquareController::class, 'update'])->name('employees.square.update');
+        Route::delete('employees/{employee}/square', [EmployeeSquareController::class, 'destroy'])->name('employees.square.destroy');
         Route::resource('employees', EmployeesController::class);
 
         // HR Payroll Management

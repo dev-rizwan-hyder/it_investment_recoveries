@@ -9,4 +9,12 @@ return [
     */
     'timezone' => 'America/Denver',
 
+    /*
+    | HR uses the same Square credentials as payments (config/services.php).
+    | When those are for production, HR refuses to call Square unless this is on.
+    */
+    'square' => [
+        'allow_production' => env('HR_SQUARE_ALLOW_PRODUCTION', false),
+    ],
+
 ];

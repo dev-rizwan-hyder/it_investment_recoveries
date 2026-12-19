@@ -103,5 +103,6 @@ class Employee extends Model
     protected $casts = [
         'application_data' => 'array',
         'is_resigned' => 'boolean',
+        'square_synced_at' => 'datetime',
     ];
 }

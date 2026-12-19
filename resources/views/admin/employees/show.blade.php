@@ -104,6 +104,8 @@
                     </p>
                 </div>
             </div>
+
+            @include('admin.employees.partials.square-card')
         </div>
 
         <!-- Main Body Particulars -->
