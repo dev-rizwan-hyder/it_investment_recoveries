@@ -274,6 +274,10 @@ class TrashController extends Controller
         $modelClass = self::SECTION_MAP[$section];
         $item = $modelClass::onlyTrashed()->findOrFail($id);
         
+        if ($blocker = $this->permanentDeleteBlocker($item)) {
+            return response()->json(['success' => false, 'message' => $blocker], 422);
+        }
+
         // Clean up files before permanent delete
         $this->cleanupFilesForItem($item, $section);
         
@@ -318,6 +322,7 @@ class TrashController extends Controller
         ]);
         
         $deleted = 0;
+        $kept = 0;
         foreach ($validated['items'] as $item) {
             if ($item['section'] === 'ebay-products') {
                 $this->forceDeleteEbayProduct($item['id']);
@@ -327,6 +332,10 @@ class TrashController extends Controller
             if (!isset(self::SECTION_MAP[$item['section']])) continue;
             $modelClass = self::SECTION_MAP[$item['section']];
             $record = $modelClass::onlyTrashed()->find($item['id']);
+            if ($record && $this->permanentDeleteBlocker($record)) {
+                $kept++;
+                continue;
+            }
             if ($record) {
                 $this->cleanupFilesForItem($record, $item['section']);
                 $record->forceDelete();
@@ -334,7 +343,7 @@ class TrashController extends Controller
             }
         }
         
-        return response()->json(['success' => true, 'message' => "{$deleted} item(s) permanently deleted"]);
+        return $this->permanentDeleteResponse("{$deleted} item(s) permanently deleted", $deleted, $kept);
     }
 
     public function emptyTrash(Request $request, $section)
@@ -350,16 +359,37 @@ class TrashController extends Controller
         $modelClass = self::SECTION_MAP[$section];
         $items = $modelClass::onlyTrashed()->get();
         $count = 0;
+        $kept = 0;
         foreach ($items as $item) {
+            if ($this->permanentDeleteBlocker($item)) {
+                $kept++;
+                continue;
+            }
             $this->cleanupFilesForItem($item, $section);
             $item->forceDelete();
             $count++;
         }
         
-        return response()->json(['success' => true, 'message' => "{$count} item(s) permanently deleted from " . (self::SECTION_LABELS[$section] ?? $section)]);
+        return $this->permanentDeleteResponse("{$count} item(s) permanently deleted from " . (self::SECTION_LABELS[$section] ?? $section), $count, $kept);
     }
 
     // --- Helper methods ---
+
+    private function permanentDeleteBlocker($item): ?string
+    {
+        return $item instanceof \App\Models\Employee ? $item->permanentDeleteBlocker() : null;
+    }
+
+    private function permanentDeleteResponse(string $message, int $deleted, int $kept)
+    {
+        if ($kept > 0) {
+            $message .= ". {$kept} employee(s) kept because they have payroll or attendance records";
+        }
+
+        $failed = $kept > 0 && $deleted === 0;
+
+        return response()->json(['success' => !$failed, 'message' => $message], $failed ? 422 : 200);
+    }
     
     private function getItemTitle($record, $section)
     {

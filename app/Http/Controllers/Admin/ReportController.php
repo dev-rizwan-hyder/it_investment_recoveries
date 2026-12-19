@@ -1062,8 +1062,8 @@ class ReportController extends Controller
         $search = trim((string) $request->input('search', ''));
         $employeeId = $request->filled('employee_id') ? (int) $request->input('employee_id') : null;
         $departmentId = $request->filled('department_id') ? (int) $request->input('department_id') : null;
-        $startDate = trim((string) $request->input('start_date', '')) ?: now()->startOfMonth()->format('Y-m-d');
-        $endDate = trim((string) $request->input('end_date', '')) ?: now()->endOfMonth()->format('Y-m-d');
+        $startDate = trim((string) $request->input('start_date', '')) ?: now(config('hr.timezone'))->startOfMonth()->format('Y-m-d');
+        $endDate = trim((string) $request->input('end_date', '')) ?: now(config('hr.timezone'))->endOfMonth()->format('Y-m-d');
 
         $empQuery = DB::table('employees as e')
             ->leftJoin('departments as d', 'e.employee_department_id', '=', 'd.id')

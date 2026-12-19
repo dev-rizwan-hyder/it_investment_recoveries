@@ -247,7 +247,7 @@
                         </div>
                         <div class="space-y-1">
                             <label class="block text-xs font-bold text-slate-700">Payment Date</label>
-                            <input type="date" name="payment_date" value="{{ old('payment_date', now()->format('Y-m-d')) }}"
+                            <input type="date" name="payment_date" value="{{ old('payment_date', now(config('hr.timezone'))->format('Y-m-d')) }}"
                                 class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold outline-none focus:border-blue-500">
                         </div>
                     </div>

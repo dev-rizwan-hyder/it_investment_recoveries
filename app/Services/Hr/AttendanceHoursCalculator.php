@@ -1,0 +1,235 @@
+<?php
+
+namespace App\Services\Hr;
+
+use App\Models\Attendance;
+use Carbon\CarbonImmutable;
+
+/**
+ * The only place attendance hours are worked out.
+ *
+ * Entries are the attendance log: [['type' => 'checkin|break|resume|checkout', 'time' => 'H:i:s', 'date' => 'Y-m-d'], ...].
+ * Older entries have no date. They were logged in order, so a time earlier than the one before it means the next day.
+ */
+class AttendanceHoursCalculator
+{
+    /** @return array{working_seconds: int, break_seconds: int} */
+    public function summarize(Attendance $attendance): array
+    {
+        // Records from before the log existed only have the stored totals.
+        if ($this->storedEntries($attendance) === [] && $attendance->working_hours !== null) {
+            return [
+                'working_seconds' => max(0, (int) round($attendance->working_hours * 3600)),
+                'break_seconds' => max(0, (int) round($attendance->total_break_hours * 3600)),
+            ];
+        }
+
+        $day = $this->walk($attendance);
+
+        return ['working_seconds' => $day['working'], 'break_seconds' => $day['break']];
+    }
+
+    /** Set the hour columns from the log. An unfinished shift has no worked hours yet. */
+    public function applyHours(Attendance $attendance): void
+    {
+        $day = $this->walk($attendance);
+        $finished = $day['state'] === 'out';
+
+        $attendance->working_hours = $finished ? $this->toHours($day['working']) : null;
+        $attendance->stay_hours = $finished ? $this->toHours($day['working'] + $day['break']) : null;
+        $attendance->total_break_hours = $this->toHours($day['break']);
+    }
+
+    /** @throws InvalidAttendanceTimes */
+    public function assertCanCheckOut(Attendance $attendance, CarbonImmutable $at): void
+    {
+        $day = $this->walk($attendance);
+
+        if (! in_array($day['state'], ['working', 'break'], true)) {
+            throw new InvalidAttendanceTimes('Check-out needs a check-in first.');
+        }
+
+        $this->assertOrder($day['started'], $at);
+
+        if ($at->lessThan($day['since'])) {
+            throw new InvalidAttendanceTimes('Check-out is before the last recorded entry.');
+        }
+    }
+
+    /**
+     * Rebuild the log for a manual correction. Breaks inside the new times are kept;
+     * the parts that fall outside are dropped.
+     *
+     * @return array<int, array{type: string, time: string, date: string}>
+     *
+     * @throws InvalidAttendanceTimes
+     */
+    public function correctedEntries(Attendance $attendance, ?string $checkIn, ?string $checkOut, bool $checkOutNextDay): array
+    {
+        if (! $checkIn) {
+            if ($checkOut) {
+                throw new InvalidAttendanceTimes('Check-out needs a check-in time.');
+            }
+
+            return [];
+        }
+
+        $date = $this->attendanceDate($attendance);
+        $in = $this->at($date, $checkIn);
+        $out = $checkOut ? $this->at($date, $checkOut) : null;
+
+        if ($out && $checkOutNextDay) {
+            $out = $out->addDay();
+        }
+        if ($out) {
+            $this->assertOrder($in, $out);
+        }
+
+        $entries = [$this->entry('checkin', $in)];
+
+        foreach ($this->walk($attendance)['pauses'] as [$start, $end]) {
+            $start = $start->max($in);
+            $end = $out ? ($end ?? $out)->min($out) : $end;
+
+            if ($end && $end->lessThanOrEqualTo($start)) {
+                continue;
+            }
+
+            $entries[] = $this->entry('break', $start);
+            if ($end) {
+                $entries[] = $this->entry('resume', $end);
+            }
+        }
+
+        if ($out) {
+            $entries[] = $this->entry('checkout', $out);
+        }
+
+        return $entries;
+    }
+
+    /** @return array{type: string, time: string, date: string} */
+    public function entry(string $type, CarbonImmutable $at): array
+    {
+        return ['type' => $type, 'time' => $at->format('H:i:s'), 'date' => $at->toDateString()];
+    }
+
+    public function now(): CarbonImmutable
+    {
+        return CarbonImmutable::now(config('hr.timezone'));
+    }
+
+    public function format(int $seconds): string
+    {
+        return sprintf('%dh %dm %ds', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
+    }
+
+    private function assertOrder(CarbonImmutable $in, CarbonImmutable $out): void
+    {
+        if ($out->lessThan($in)) {
+            throw new InvalidAttendanceTimes('Check-out is before check-in. If the shift ended the next day, tick "Checked out the next day".');
+        }
+        if ($out->greaterThan($in->addDay())) {
+            throw new InvalidAttendanceTimes('Check-out is more than 24 hours after check-in. Please correct the times manually.');
+        }
+    }
+
+    /**
+     * Follow the log from start to end.
+     *
+     * @return array{state: string, started: ?CarbonImmutable, since: ?CarbonImmutable, working: int, break: int, pauses: array}
+     */
+    private function walk(Attendance $attendance): array
+    {
+        $state = 'none';
+        $started = $since = null;
+        $working = $break = 0;
+        $pauses = []; // breaks, and any time between checking out and back in
+
+        foreach ($this->timeline($attendance) as [$type, $at]) {
+            $elapsed = $since ? max(0, $at->getTimestamp() - $since->getTimestamp()) : 0;
+
+            if ($state === 'working' && in_array($type, ['break', 'checkout'], true)) {
+                $working += $elapsed;
+                $state = $type === 'break' ? 'break' : 'out';
+            } elseif ($state === 'break' && in_array($type, ['resume', 'checkin', 'checkout'], true)) {
+                $break += $elapsed;
+                $pauses[] = [$since, $at];
+                $state = $type === 'checkout' ? 'out' : 'working';
+            } elseif ($state === 'out' && $type === 'checkin') {
+                $pauses[] = [$since, $at];
+                $state = 'working';
+            } elseif ($state === 'none' && $type === 'checkin') {
+                $started = $at;
+                $state = 'working';
+            } else {
+                continue; // out of sequence, e.g. a repeated check-in
+            }
+
+            $since = $at;
+        }
+
+        if ($state === 'break') {
+            $pauses[] = [$since, null];
+        }
+
+        return compact('state', 'started', 'since', 'working', 'break', 'pauses');
+    }
+
+    /** @return array<int, array{0: string, 1: CarbonImmutable}> */
+    private function timeline(Attendance $attendance): array
+    {
+        $entries = $this->storedEntries($attendance);
+
+        if ($entries === [] && $attendance->check_in) {
+            $entries[] = ['type' => 'checkin', 'time' => $attendance->check_in];
+            if ($attendance->check_out) {
+                $entries[] = ['type' => 'checkout', 'time' => $attendance->check_out];
+            }
+        }
+
+        $date = $this->attendanceDate($attendance);
+        $previous = null;
+        $timeline = [];
+
+        foreach ($entries as $entry) {
+            $at = $this->at($entry['date'] ?? $date, $entry['time']);
+
+            if (! isset($entry['date']) && $previous && $at->lessThan($previous)) {
+                $at = $at->addDay();
+            }
+
+            $timeline[] = [$entry['type'], $at];
+            $previous = $at;
+            $date = $at->toDateString();
+        }
+
+        return $timeline;
+    }
+
+    private function storedEntries(Attendance $attendance): array
+    {
+        $entries = $attendance->entries;
+
+        if (is_string($entries)) {
+            $entries = json_decode($entries, true);
+        }
+
+        return is_array($entries) ? $entries : [];
+    }
+
+    private function attendanceDate(Attendance $attendance): string
+    {
+        return substr((string) $attendance->attendance_date, 0, 10);
+    }
+
+    private function at(string $date, string $time): CarbonImmutable
+    {
+        return CarbonImmutable::parse("{$date} {$time}", config('hr.timezone'));
+    }
+
+    private function toHours(int $seconds): float
+    {
+        return round($seconds / 3600, 2);
+    }
+}

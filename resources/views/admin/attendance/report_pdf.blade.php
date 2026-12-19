@@ -117,7 +117,7 @@
 
     <!-- Footer -->
     <div class="footer">
-        This is a system generated attendance report. © {{ date('Y') }} ADCC.
+        This is a system generated attendance report. © {{ now(config('hr.timezone'))->format('Y') }} ADCC.
     </div>
 
 </body>

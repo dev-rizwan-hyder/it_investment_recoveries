@@ -46,6 +46,26 @@ class Employee extends Model
         return $this->hasMany(Attendance::class, 'employee_id', 'id');
     }
 
+    // Payroll relation
+    public function payrolls()
+    {
+        return $this->hasMany(Payroll::class, 'employee_id', 'id');
+    }
+
+    /** Why this employee can't be permanently deleted, or null if they can. Trashed records count too. */
+    public function permanentDeleteBlocker(): ?string
+    {
+        $payrolls = $this->payrolls()->withTrashed()->count();
+        $attendances = $this->attendances()->withTrashed()->count();
+
+        if ($payrolls + $attendances === 0) {
+            return null;
+        }
+
+        return "{$this->name} can't be permanently deleted: they have {$payrolls} payroll and {$attendances} attendance record(s). "
+            .'These must be kept, so the employee stays in the trash.';
+    }
+
     // Leaves relation
     public function leaves()
     {

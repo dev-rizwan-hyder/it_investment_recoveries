@@ -46,7 +46,7 @@
                     <form method="GET" action="{{ route('admin.attendance') }}"
                         class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
                         <input type="month" name="month"
-                            value="{{ request('month', $selectedMonth ?? now()->format('Y-m')) }}"
+                            value="{{ $selectedMonth }}"
                             class="bg-transparent border-none text-sm font-semibold text-slate-700 focus:ring-0 py-1 cursor-pointer">
                         <button type="submit"
                             class="px-4 py-1.5 bg-[#153d77] text-white text-xs font-bold rounded-lg hover:bg-blue-800 transition shadow-sm">Filter</button>
@@ -83,12 +83,9 @@
 
                                     @for ($i = 1; $i <= $daysInMonth; $i++)
                                         @php
-                                            $date = \Carbon\Carbon::createFromFormat('Y-m', $selectedMonth)
-                                                ->startOfMonth()
-                                                ->addDays($i - 1)
-                                                ->format('Y-m-d');
+                                            $date = sprintf('%s-%02d', $selectedMonth, $i);
                                             $attendance = $emp->attendances->firstWhere('attendance_date', $date);
-                                            $isToday = $date === now()->format('Y-m-d');
+                                            $isToday = $date === $today;
                                         @endphp
 
                                         <td class="p-2 border-r text-center {{ $isToday ? 'cursor-pointer hover:bg-blue-100 transition-colors' : 'bg-slate-50/20' }}"
@@ -145,7 +142,7 @@
                                     Month</label>
                                 <input type="month" name="month"
                                     class="w-full rounded-xl border-slate-200 bg-slate-50 text-sm font-semibold focus:ring-2 focus:ring-[#153d77] transition"
-                                    value="{{ now()->format('Y-m') }}" required>
+                                    value="{{ substr($today, 0, 7) }}" required>
                             </div>
                         </div>
                     </div>
@@ -245,12 +242,6 @@
                     <p id="absentPolicyDisplay" class="text-sm font-semibold text-rose-700 hidden"><strong>Policy:</strong> <span id="policyName"></span></p>
                     <p id="absentReasonDisplay" class="text-sm font-semibold text-rose-700"></p>
                 </div>
-                
-                <!-- Checkout disabled message -->
-                <div id="checkoutDisabledMsg"
-                    class="hidden p-4 bg-amber-50 text-amber-700 rounded-2xl font-bold text-center border border-amber-100 text-sm">
-                    Checkout closed after 12:00 AM
-                </div>
             </div>
 
             <button onclick="closeModal()"
@@ -301,7 +292,7 @@
             // AJAX callback will selectively enable only the correct buttons
             $('#btnCheckIn, #btnCheckOut, #btnAbsent, #btnBreak, #btnResume').prop('disabled', true);
 
-            $('#checkInTimeDisplay, #checkOutTimeDisplay, #breakTimeDisplay, #resumeTimeDisplay, #checkoutDisabledMsg, #breakActiveMsg, #attendanceLog')
+            $('#checkInTimeDisplay, #checkOutTimeDisplay, #breakTimeDisplay, #resumeTimeDisplay, #breakActiveMsg, #attendanceLog')
                 .addClass('hidden');
             $('#checkInTimeDisplay, #checkOutTimeDisplay, #breakTimeDisplay, #resumeTimeDisplay').text('');
             $('#absenceReasonInput').val('');
@@ -346,7 +337,6 @@
                             displayAttendanceLog(data.records);
                         }
 
-                        const checkoutDisabled = data.checkoutDisabled === true;
                         const records = Array.isArray(data.records) ? data.records : [];
 
                         console.log('=== MODAL DATA ===');
@@ -668,12 +658,6 @@
                             setTimeout(() => {
                                 openAttendanceModal(currentEmp, $('#modalEmpName').text(), currentDate);
                             }, 300);
-                        } else if (response.checkoutDisabled) {
-                            // Handle checkout disabled error
-                            alert(
-                                'Checkout is disabled after 12:00 AM. Please try again after midnight passes.'
-                            );
-                            closeModal();
                         }
                     },
                     error: function(xhr) {
@@ -691,11 +675,6 @@
                                 Object.keys(response.errors).forEach(field => {
                                     errorMsg += response.errors[field][0] + '\n';
                                 });
-                            }
-                            // Handle checkout disabled error (403)
-                            else if (response.checkoutDisabled) {
-                                errorMsg =
-                                    'Checkout is disabled after 12:00 AM. Please try again after midnight passes.';
                             }
                             // Handle already on break error
                             else if (response.alreadyOnBreak) {
