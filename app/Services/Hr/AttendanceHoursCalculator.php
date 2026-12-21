@@ -126,7 +126,7 @@ class AttendanceHoursCalculator
 
         $entries = [$this->entry('checkin', $in)];
 
-        foreach ($this->walk($attendance)['pauses'] as [$start, $end]) {
+        foreach ($this->walk($attendance)['breaks'] as [$start, $end, $isPaid]) {
             $start = $start->max($in);
             $end = $out ? ($end ?? $out)->min($out) : $end;
 
@@ -134,7 +134,7 @@ class AttendanceHoursCalculator
                 continue;
             }
 
-            $entries[] = $this->entry('break', $start);
+            $entries[] = $this->entry('break', $start, $isPaid);
             if ($end) {
                 $entries[] = $this->entry('resume', $end);
             }
@@ -203,6 +203,7 @@ class AttendanceHoursCalculator
         $working = $break = $paidBreak = 0;
         $breakIsPaid = false;
         $pauses = []; // unpaid breaks, and any time between checking out and back in
+        $breaks = []; // all breaks (paid and unpaid) with is_paid flag
 
         foreach ($this->timeline($attendance) as [$type, $at, $entry]) {
             $elapsed = $since ? max(0, $at->getTimestamp() - $since->getTimestamp()) : 0;
@@ -212,6 +213,7 @@ class AttendanceHoursCalculator
                 $state = $type === 'break' ? 'break' : 'out';
                 $breakIsPaid = $type === 'break' && (bool) ($entry['is_paid'] ?? false);
             } elseif ($state === 'break' && in_array($type, ['resume', 'checkin', 'checkout'], true)) {
+                $breaks[] = [$since, $at, $breakIsPaid];
                 if ($breakIsPaid) {
                     $working += $elapsed;
                     $paidBreak += $elapsed;
@@ -235,8 +237,11 @@ class AttendanceHoursCalculator
             $since = $at;
         }
 
-        if ($state === 'break' && ! $breakIsPaid) {
-            $pauses[] = [$since, null];
+        if ($state === 'break') {
+            $breaks[] = [$since, null, $breakIsPaid];
+            if (! $breakIsPaid) {
+                $pauses[] = [$since, null];
+            }
         }
 
         return [
@@ -249,6 +254,7 @@ class AttendanceHoursCalculator
             'paid_break' => $paidBreak,
             'break_is_paid' => $breakIsPaid,
             'pauses' => $pauses,
+            'breaks' => $breaks,
         ];
     }
 

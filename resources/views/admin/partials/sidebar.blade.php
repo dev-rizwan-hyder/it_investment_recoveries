@@ -97,6 +97,7 @@
                             ['label' => 'Daily check in', 'route' => 'admin.attendance.clock'],
                             ['label' => 'Attendance Detail', 'route' => 'admin.attendance.list'],
                             ['label' => 'Departments', 'route' => 'admin.departments.index'],
+                            ['label' => 'Leaves & PTO', 'route' => 'admin.leaves.index'],
                             ['label' => 'Payroll & Slips', 'route' => 'admin.payrolls.index'],
                         ],
                     ],

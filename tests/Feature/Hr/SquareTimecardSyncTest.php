@@ -25,6 +25,7 @@ class SquareTimecardSyncTest extends HrTestCase
             'services.square.location_id' => 'LOC-1',
             'services.square.webhook_signature_key' => 'secret-key',
             'services.square.webhook_notification_url' => self::WEBHOOK_URL,
+            'hr.square.push_timecards' => false,
         ]);
 
         $this->square = new FakeSquareHttp;

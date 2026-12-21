@@ -15,7 +15,6 @@ use App\Services\Hr\SquareTimecardPusher;
 use App\Services\Hr\SquareTimecardSync;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -86,88 +85,116 @@ class AttendanceController extends Controller
             $nowInDenver = $this->hours->now();
             $currentTime = $nowInDenver->format('H:i:s');
 
-            // Find or create attendance record for this employee on this date
-            $attendance = Attendance::where('employee_id', $data['employee_id'])
-                ->where('attendance_date', $data['attendance_date'])
-                ->first();
+            $earlyError = null;
+            $pushError = null;
+            $employee = null;
+            $attendance = null;
+            $shouldPush = false;
 
-            if (!$attendance) {
-                $attendance = new Attendance();
-                $attendance->employee_id = $data['employee_id'];
-                $attendance->attendance_date = $data['attendance_date'];
-                $attendance->entries = [];
-                $attendance->attendance = 'Present'; // Default to Present
-            }
+            DB::transaction(function () use (
+                $data,
+                $nowInDenver,
+                $currentTime,
+                $pusher,
+                &$earlyError,
+                &$pushError,
+                &$employee,
+                &$attendance,
+                &$shouldPush
+            ) {
+                $employee = Employee::lockForUpdate()->findOrFail($data['employee_id']);
+                $attendance = Attendance::where('employee_id', $employee->id)
+                    ->whereDate('attendance_date', $data['attendance_date'])
+                    ->lockForUpdate()
+                    ->first();
 
-            // Get current entries (fix for indirect modification issue)
-            $entries = is_array($attendance->entries) ? $attendance->entries : [];
-
-            if ($data['action'] === 'checkin') {
-                // Add checkin entry
-                $entries[] = $this->hours->entry('checkin', $nowInDenver);
-                $attendance->entries = $entries;
-                $attendance->attendance = 'Present';
-                // Set check_in if not already set (for backward compatibility)
-                if (!$attendance->check_in) {
-                    $attendance->check_in = $currentTime;
+                if (! $attendance) {
+                    $attendance = new Attendance();
+                    $attendance->employee_id = $employee->id;
+                    $attendance->attendance_date = $data['attendance_date'];
+                    $attendance->entries = [];
+                    $attendance->attendance = 'Present';
                 }
-            } elseif ($data['action'] === 'checkout') {
-                $this->hours->assertCanCheckOut($attendance, $nowInDenver);
 
-                // Add checkout entry
-                $entries[] = $this->hours->entry('checkout', $nowInDenver);
-                $attendance->entries = $entries;
-                // Set check_out to latest checkout time
-                $attendance->check_out = $currentTime;
+                $entries = is_array($attendance->entries) ? $attendance->entries : [];
+                $state = $attendance->exists ? $this->hours->currentState($attendance)['state'] : 'none';
 
-                $this->hours->applyHours($attendance);
-            } elseif ($data['action'] === 'break') {
-                // Check if already on break
-                if (count($entries) > 0) {
-                    $lastEntry = end($entries);
-                    if ($lastEntry['type'] === 'break') {
-                        return response()->json([
-                            'status' => 'error',
-                            'message' => 'You are already on break. Please resume work first before taking another break.',
-                            'alreadyOnBreak' => true
-                        ], 400);
+                if ($data['action'] === 'checkin' && ! in_array($state, ['none', 'out'], true)) {
+                    $earlyError = 'Employee is already clocked in.';
+
+                    return;
+                }
+                if ($data['action'] === 'break' && $state !== 'working') {
+                    $earlyError = 'Employee must be clocked in to start a break.';
+
+                    return;
+                }
+                if ($data['action'] === 'resume' && $state !== 'break') {
+                    $earlyError = 'Employee is not currently on a break.';
+
+                    return;
+                }
+                if ($data['action'] === 'checkout') {
+                    if ($state === 'break') {
+                        $earlyError = 'End the active break before checking out.';
+
+                        return;
+                    }
+                    if ($state !== 'working') {
+                        $earlyError = 'Check-out needs a check-in first.';
+
+                        return;
                     }
                 }
-                
-                // Add break entry and track start time
-                $entries[] = $this->hours->entry('break', $nowInDenver);
-                $attendance->entries = $entries;
-                $attendance->break_start_time = $currentTime;
-            } elseif ($data['action'] === 'resume') {
-                // Add resume entry and calculate break duration
-                $entries[] = $this->hours->entry('resume', $nowInDenver);
-                $attendance->entries = $entries;
-                $attendance->break_end_time = $currentTime;
-                
-                $this->hours->applyHours($attendance);
-            } else {
-                // Mark as Absent
-                $attendance->markAbsent();
-                $attendance->absence_reason = $data['absence_reason'] ?? null;
-                $attendance->policy_id = $data['policy_id'] ?? null;
-            }
 
-            $pushError = null;
-            $employee = Employee::find($data['employee_id']);
-            $shouldPush = (bool) config('hr.square.push_timecards') && $employee?->square_team_member_id;
+                $shouldPush = (bool) config('hr.square.push_timecards') && (bool) $employee->square_team_member_id;
 
-            if ($data['action'] === 'checkin' && $shouldPush) {
-                try {
-                    $pusher->assertNoOpenTimecard($employee);
-                } catch (OpenSquareTimecardException $e) {
-                    return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
-                } catch (SquareHrException $e) {
-                    $pushError = $e->getMessage();
+                if ($data['action'] === 'checkin' && $shouldPush) {
+                    try {
+                        $pusher->assertNoOpenTimecard($employee);
+                    } catch (OpenSquareTimecardException $e) {
+                        $earlyError = $e->getMessage();
+
+                        return;
+                    } catch (SquareHrException $e) {
+                        $pushError = $e->getMessage();
+                    }
                 }
-            }
 
-            // Save the record - will automatically detect changes
-            $attendance->save();
+                if ($data['action'] === 'checkin') {
+                    $entries[] = $this->hours->entry('checkin', $nowInDenver);
+                    $attendance->entries = $entries;
+                    $attendance->attendance = 'Present';
+                    if (! $attendance->check_in) {
+                        $attendance->check_in = $currentTime;
+                    }
+                } elseif ($data['action'] === 'checkout') {
+                    $this->hours->assertCanCheckOut($attendance, $nowInDenver);
+                    $entries[] = $this->hours->entry('checkout', $nowInDenver);
+                    $attendance->entries = $entries;
+                    $attendance->check_out = $currentTime;
+                    $this->hours->applyHours($attendance);
+                } elseif ($data['action'] === 'break') {
+                    $entries[] = $this->hours->entry('break', $nowInDenver);
+                    $attendance->entries = $entries;
+                    $attendance->break_start_time = $currentTime;
+                } elseif ($data['action'] === 'resume') {
+                    $entries[] = $this->hours->entry('resume', $nowInDenver);
+                    $attendance->entries = $entries;
+                    $attendance->break_end_time = $currentTime;
+                    $this->hours->applyHours($attendance);
+                } else {
+                    $attendance->markAbsent();
+                    $attendance->absence_reason = $data['absence_reason'] ?? null;
+                    $attendance->policy_id = $data['policy_id'] ?? null;
+                }
+
+                $attendance->save();
+            });
+
+            if ($earlyError !== null) {
+                return response()->json(['status' => 'error', 'message' => $earlyError], 422);
+            }
 
             if ($shouldPush && in_array($data['action'], ['checkin', 'checkout', 'break', 'resume'], true)) {
                 if ($pushError !== null) {
@@ -345,9 +372,9 @@ class AttendanceController extends Controller
     }
 
     // Update karne ke liye
-    public function update(Request $request, $id)
+    public function update(Request $request, $id, SquareTimecardPusher $pusher)
     {
-        $attendance = Attendance::findOrFail($id);
+        $attendance = Attendance::with('employee')->findOrFail($id);
 
         $data = $request->validate([
             'attendance' => 'required|in:Present,Absent',
@@ -389,15 +416,18 @@ class AttendanceController extends Controller
         $this->hours->applyHours($attendance);
         $attendance->save();
 
+        $this->pushManualUpdateToSquare($attendance, $pusher);
+
         return redirect()->back()->with('success', 'Record updated successfully');
     }
 
-    public function resolveSquareConflict(ResolveSquareConflictRequest $request, $id, SquareTimecardSync $sync)
+    public function resolveSquareConflict(ResolveSquareConflictRequest $request, $id, SquareTimecardSync $sync, SquareTimecardPusher $pusher)
     {
-        $attendance = Attendance::findOrFail($id);
+        $attendance = Attendance::with('employee')->findOrFail($id);
 
         if ($request->validated('action') === 'keep_manual') {
             $attendance->update(['square_conflict_at' => null]);
+            $this->pushManualUpdateToSquare($attendance, $pusher);
 
             return redirect()->back()->with('success', 'Kept manual attendance times.');
         }
@@ -458,6 +488,23 @@ class AttendanceController extends Controller
         return redirect()->back()->with('success', 'Synced from Square: '.implode(', ', $parts).'.');
     }
 
+    private function pushManualUpdateToSquare(Attendance $attendance, SquareTimecardPusher $pusher): void
+    {
+        $employee = $attendance->employee;
+        if (! (bool) config('hr.square.push_timecards') || ! $employee?->square_team_member_id) {
+            return;
+        }
+
+        try {
+            $pusher->pushUpdate($employee, $attendance);
+        } catch (SquareHrException $e) {
+            $attendance->forceFill([
+                'square_push_status' => 'failed',
+                'square_push_error' => $e->getMessage(),
+            ])->save();
+        }
+    }
+
     /** The time picker has no seconds, so don't lose them when the minute wasn't changed. */
     private function keepSeconds(?string $submitted, ?string $stored): ?string
     {
@@ -471,26 +518,6 @@ class AttendanceController extends Controller
         return redirect()->back()->with('success', 'Record deleted successfully');
     }
 
-    public function workingHoursReport(Request $request)
-    {
-        $month = $request->input('month', now(config('hr.timezone'))->format('Y-m'));
-        $search = $request->input('employee_name');
-
-        // Query ko yahan complete karein aur semi-colon lagayein
-        $employees = Employee::where('is_resigned', 0)
-            ->when($search, function ($q) use ($search) {
-                $q->where('name', 'like', "%$search%");
-            })
-            ->with([
-                'attendances' => function ($q) use ($month) {
-                    $q->where('attendance_date', 'like', "$month%");
-                }
-            ])
-            ->get();
-
-        return view('admin.attendance.working_report', compact('employees', 'month'));
-    }
-
     public function reportPdf(Request $request)
     {
         $request->validate([
@@ -498,11 +525,12 @@ class AttendanceController extends Controller
             'month' => 'required',
         ]);
 
+        $tz = config('hr.timezone');
         $employee = Employee::findOrFail($request->employee_id);
         $monthYear = $request->month;
 
-        $startDate = Carbon::parse($monthYear)->startOfMonth();
-        $endDate = Carbon::parse($monthYear)->endOfMonth();
+        $startDate = Carbon::parse($monthYear, $tz)->startOfMonth();
+        $endDate = Carbon::parse($monthYear, $tz)->endOfMonth();
 
         $dates = CarbonPeriod::create($startDate, $endDate);
 

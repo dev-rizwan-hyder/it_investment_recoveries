@@ -7,12 +7,15 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Square\Labor\TeamMemberWages\Requests\ListTeamMemberWagesRequest;
 use Square\TeamMembers\Requests\SearchTeamMembersRequest;
+use Square\TeamMembers\Requests\UpdateTeamMembersRequest;
 use Square\Types\CreateTeamMemberRequest;
 use Square\Types\TeamMember;
 use Square\Types\TeamMemberAssignedLocations;
 use Square\Types\TeamMemberAssignedLocationsAssignmentType;
 use Square\Types\TeamMemberStatus;
+use Square\Types\UpdateTeamMemberRequest;
 
 /**
  * Links HR employees to Square team members and creates new team members in Square.
@@ -21,6 +24,9 @@ use Square\Types\TeamMemberStatus;
  */
 class SquareTeamSync
 {
+    /** @var array<string, ?float> */
+    private array $wageCache = [];
+
     public function __construct(private SquareHrClient $square) {}
 
     /**
@@ -221,6 +227,82 @@ class SquareTeamSync
         }
 
         return $member;
+    }
+
+    /**
+     * Update an existing Square TeamMember from the local Employee record.
+     *
+     * @throws SquareHrException
+     */
+    public function updateTeamMember(Employee $employee): ?TeamMember
+    {
+        if (! $employee->square_team_member_id) {
+            return null;
+        }
+
+        [$givenName, $familyName] = $this->splitName($employee->name);
+
+        $payload = [
+            'referenceId' => $employee->employee_id,
+            'status' => ($employee->is_resigned || $employee->trashed())
+                ? TeamMemberStatus::Inactive->value
+                : TeamMemberStatus::Active->value,
+            'givenName' => $givenName,
+            'familyName' => $familyName,
+        ];
+
+        $email = trim((string) $employee->email);
+        if ($email !== '') {
+            $payload['emailAddress'] = $email;
+        }
+
+        $e164Phone = $this->e164Phone($employee->mobile_number);
+        if ($e164Phone !== null) {
+            $payload['phoneNumber'] = $e164Phone;
+        }
+
+        $member = $this->square->call(function ($client) use ($employee, $payload) {
+            return $client->teamMembers->update(new UpdateTeamMembersRequest([
+                'teamMemberId' => $employee->square_team_member_id,
+                'body' => new UpdateTeamMemberRequest([
+                    'teamMember' => new TeamMember($payload),
+                ]),
+            ]))->getTeamMember();
+        });
+
+        $employee->forceFill(['square_synced_at' => now()])->save();
+
+        Log::info('HR employee updated in Square', [
+            'employee_id' => $employee->id,
+            'square_team_member_id' => $employee->square_team_member_id,
+            'status' => $payload['status'],
+        ]);
+
+        return $member;
+    }
+
+    /**
+     * Fetch the active hourly rate (in dollars) for a Square team member, cached per request.
+     *
+     * @throws SquareHrException
+     */
+    public function activeHourlyRate(string $teamMemberId): ?float
+    {
+        if (array_key_exists($teamMemberId, $this->wageCache)) {
+            return $this->wageCache[$teamMemberId];
+        }
+
+        $rate = $this->square->call(function ($client) use ($teamMemberId) {
+            $wages = iterator_to_array($client->labor->teamMemberWages->list(
+                new ListTeamMemberWagesRequest(['teamMemberId' => $teamMemberId, 'limit' => 1])
+            ));
+
+            $cents = $wages[0]?->getHourlyRate()?->getAmount();
+
+            return $cents !== null ? round($cents / 100, 2) : null;
+        });
+
+        return $this->wageCache[$teamMemberId] = $rate;
     }
 
     /** @return array{0: string, 1: string} */

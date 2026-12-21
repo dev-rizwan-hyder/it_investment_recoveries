@@ -374,7 +374,7 @@ class EmployeesController extends Controller
 
         $employee->update($data);
 
-        return redirect()->route('admin.employees.index')->with('success', 'Employee updated successfully.');
+        return $this->syncUpdatedEmployeeToSquare($employee, 'Employee updated');
     }
 
     /**
@@ -384,6 +384,29 @@ class EmployeesController extends Controller
     {
         $employee->delete();
 
-        return redirect()->route('admin.employees.index')->with('success', 'Employee deleted successfully.');
+        return $this->syncUpdatedEmployeeToSquare($employee, 'Employee deleted');
+    }
+
+    private function syncUpdatedEmployeeToSquare(Employee $employee, string $baseMessage)
+    {
+        if (! $employee->square_team_member_id) {
+            return redirect()->route('admin.employees.index')->with('success', "{$baseMessage} successfully.");
+        }
+
+        try {
+            $this->squareTeamSync->updateTeamMember($employee);
+        } catch (SquareHrException $e) {
+            Log::warning('Failed to sync employee update to Square', [
+                'employee_id' => $employee->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()
+                ->route('admin.employees.index')
+                ->with('success', "{$baseMessage} successfully.")
+                ->with('warning', "Employee saved in database, but Square sync failed: {$e->getMessage()}");
+        }
+
+        return redirect()->route('admin.employees.index')->with('success', "{$baseMessage} and synced to Square successfully.");
     }
 }

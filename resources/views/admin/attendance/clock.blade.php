@@ -270,6 +270,26 @@
 
             searchInput?.addEventListener('input', applyFilters);
             deptSelect?.addEventListener('change', applyFilters);
+
+            document.querySelectorAll('form[action*="attendance/clock/action"]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (form.dataset.submitting === 'true') {
+                        event.preventDefault();
+                        return;
+                    }
+                    form.dataset.submitting = 'true';
+
+                    const submitter = event.submitter;
+                    const row = form.closest('.clock-row') || form;
+                    row.querySelectorAll('button[type="submit"]').forEach(function (btn) {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-60', 'cursor-not-allowed');
+                        if (btn === submitter) {
+                            btn.textContent = 'Saving...';
+                        }
+                    });
+                });
+            });
         })();
     </script>
 @endsection

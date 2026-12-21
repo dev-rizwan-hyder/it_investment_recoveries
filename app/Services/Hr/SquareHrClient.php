@@ -44,7 +44,7 @@ class SquareHrClient
                 403 => 'The Square access token does not have permission for this.',
                 429 => 'Square is receiving too many requests. Try again in a minute.',
                 default => "Square returned an error (status {$e->getStatusCode()}). Try again later.",
-            });
+            }, $e->getStatusCode());
         } catch (SquareException $e) {
             Log::error('HR could not reach Square', ['exception' => $e::class]);
 

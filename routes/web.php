@@ -145,6 +145,7 @@ use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\EmployeeSquareController;
 use App\Http\Controllers\Admin\EmployeesController;
+use App\Http\Controllers\Admin\LeaveController;
 use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\TimeClockController;
 use App\Http\Controllers\Admin\PayrollController;
@@ -614,6 +615,16 @@ Route::middleware('auth')->group(function () {
             Route::get('/{payroll}/slip', 'slip')->name('slip');
             Route::patch('/{payroll}/mark-paid', 'markPaid')->name('mark-paid');
             Route::delete('/{payroll}', 'destroy')->name('destroy');
+        });
+
+        // HR Leaves & PTO
+        Route::controller(LeaveController::class)->prefix('hr/leaves')->name('leaves.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::patch('/{leave}/approve', 'approve')->name('approve');
+            Route::patch('/{leave}/reject', 'reject')->name('reject');
+            Route::delete('/{leave}', 'destroy')->name('destroy');
         });
 
         // Attendance Management

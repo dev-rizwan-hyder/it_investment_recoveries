@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Square\Labor\BreakTypes\Requests\CreateBreakTypeRequest;
 use Square\Labor\BreakTypes\Requests\ListBreakTypesRequest;
 use Square\Labor\Requests\CreateTimecardRequest;
+use Square\Labor\Requests\RetrieveTimecardRequest;
 use Square\Labor\Requests\SearchTimecardsRequest;
 use Square\Labor\Requests\UpdateTimecardRequest;
 use Square\Labor\TeamMemberWages\Requests\ListTeamMemberWagesRequest;
@@ -115,7 +116,40 @@ class SquareTimecardPusher
             return;
         }
 
-        $updated = $this->square->call(function ($client) use ($employee, $attendance, $local) {
+        try {
+            $updated = $this->sendUpdateTimecard($employee, $attendance, $local);
+        } catch (SquareHrException $e) {
+            if ($e->getCode() !== 409) {
+                throw $e;
+            }
+
+            $latest = $this->square->call(fn ($client) => $client->labor->retrieveTimecard(
+                new RetrieveTimecardRequest(['id' => $local->square_timecard_id])
+            )->getTimecard());
+
+            if (! $latest) {
+                throw $e;
+            }
+
+            $local = $this->storeLocalTimecard($employee, $attendance, $latest);
+            $updated = $this->sendUpdateTimecard($employee, $attendance, $local);
+        }
+
+        if ($updated) {
+            $this->storeLocalTimecard($employee, $attendance, $updated);
+        }
+
+        $attendance->forceFill([
+            'square_push_status' => 'synced',
+            'square_push_error' => null,
+            'square_synced_at' => now(),
+        ])->save();
+    }
+
+    /** @throws SquareHrException */
+    private function sendUpdateTimecard(Employee $employee, Attendance $attendance, SquareTimecard $local): ?Timecard
+    {
+        return $this->square->call(function ($client) use ($employee, $attendance, $local) {
             $locationId = $local->square_location_id ?: $this->locationId($client);
             $wage = $this->wageFor($client, $employee->square_team_member_id) ?? $this->fallbackWage($local);
             $startAt = $this->firstEntryTime($attendance, 'checkin')
@@ -146,16 +180,6 @@ class SquareTimecardPusher
                 'timecard' => new Timecard($payload),
             ]))->getTimecard();
         });
-
-        if ($updated) {
-            $this->storeLocalTimecard($employee, $attendance, $updated);
-        }
-
-        $attendance->forceFill([
-            'square_push_status' => 'synced',
-            'square_push_error' => null,
-            'square_synced_at' => now(),
-        ])->save();
     }
 
     /** @throws SquareHrException */

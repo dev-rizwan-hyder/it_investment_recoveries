@@ -152,6 +152,17 @@
                                 </td>
                                 <td class="px-4 py-2.5 text-right font-bold text-slate-900">${{ number_format((float) $payroll->overtime_pay, 2) }}</td>
                             </tr>
+                            @if((float) ($payroll->paid_leave_pay ?? 0) > 0 || (float) ($payroll->paid_leave_hours ?? 0) > 0)
+                            <tr>
+                                <td class="px-4 py-2.5 font-semibold text-slate-700">
+                                    Paid Leave / PTO
+                                    @if((float) ($payroll->paid_leave_hours ?? 0) > 0)
+                                        <span class="text-[10px] text-slate-400">({{ number_format((float) $payroll->paid_leave_hours, 2) }}h)</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-2.5 text-right font-bold text-slate-900">${{ number_format((float) $payroll->paid_leave_pay, 2) }}</td>
+                            </tr>
+                            @endif
                             <tr>
                                 <td class="px-4 py-2.5 font-semibold text-slate-700">Bonus</td>
                                 <td class="px-4 py-2.5 text-right font-bold text-slate-900">${{ number_format((float) $payroll->bonus, 2) }}</td>
