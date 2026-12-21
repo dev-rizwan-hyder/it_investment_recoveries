@@ -22,6 +22,24 @@
         </a>
     </div>
 
+    @if(session('success'))
+        <div class="max-w-8xl mx-auto mb-6 no-print">
+            <div class="px-5 py-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2.5 shadow-sm">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+                <span>{{ session('success') }}</span>
+            </div>
+        </div>
+    @endif
+
+    @if(session('warning'))
+        <div class="max-w-8xl mx-auto mb-6 no-print">
+            <div class="px-5 py-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-2.5 shadow-sm">
+                <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm"></i>
+                <span>{{ session('warning') }}</span>
+            </div>
+        </div>
+    @endif
+
     <!-- Quick Stats Cards Grid -->
     <div class="max-w-8xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8 no-print">
         <!-- Card 1: Total Employees -->

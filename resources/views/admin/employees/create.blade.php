@@ -374,8 +374,8 @@
                                 <label class="paper-label">Effective Date:</label>
                                 <input type="date"
                                        name="application[policy_effective_date]"
-                                       id="policy_effective_date"
-                                       class="paper-input max-w-[280px]"
+                                       class="paper-input max-w-[280px] policy-effective-date-input"
+                                       disabled
                                        required>
                             </div>
 
@@ -1178,7 +1178,8 @@
             // 2. Policy selection & signature
             const policySelectText = policySelect.options[policySelect.selectedIndex]?.text || '---';
             document.getElementById('rev_policy_name').textContent = policySelectText;
-            document.getElementById('rev_policy_effective_date').textContent = document.getElementById('policy_effective_date')?.value || '---';
+            const activeEffectiveDate = document.querySelector('.policy-effective-date-input:not(:disabled)')?.value || '---';
+            document.getElementById('rev_policy_effective_date').textContent = activeEffectiveDate;
             document.getElementById('rev_policy_signature_img').src = document.getElementById('policy_signature')?.value || '';
 
             // 3. Application details
@@ -1336,11 +1337,16 @@
             }
         });
 
-        policySelect?.addEventListener('change', function () {
-            const selectedPolicyId = this.value;
+        function syncSelectedPolicy() {
+            const selectedPolicyId = policySelect?.value || '';
 
             policyDocs.forEach(doc => {
-                doc.classList.toggle('hidden', doc.dataset.policyId !== selectedPolicyId);
+                const isSelected = selectedPolicyId !== '' && doc.dataset.policyId === selectedPolicyId;
+                doc.classList.toggle('hidden', !isSelected);
+                const dateInput = doc.querySelector('.policy-effective-date-input');
+                if (dateInput) {
+                    dateInput.disabled = !isSelected;
+                }
             });
 
             policySignatureArea.classList.toggle('hidden', !selectedPolicyId);
@@ -1352,7 +1358,12 @@
             }
 
             updateEmployeePolicyName();
-        });
+        }
+
+        policySelect?.addEventListener('change', syncSelectedPolicy);
+        if (policySelect?.value) {
+            syncSelectedPolicy();
+        }
 
         function updateEmployeePolicyName() {
             if (policyEmployeeName && employeeName) {

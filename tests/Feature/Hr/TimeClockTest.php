@@ -31,14 +31,14 @@ class TimeClockTest extends HrTestCase
 
         $this->get(route('admin.attendance.clock'))
             ->assertOk()
-            ->assertSee('Time Clock')
+            ->assertSee('Daily check in')
             ->assertSee('View Attendance History')
             ->assertSee('Maya Lin')
             ->assertSee('Check In');
 
         $this->get(route('admin.attendance.list'))
             ->assertOk()
-            ->assertSee('Go to Time Clock');
+            ->assertSee('Go to Daily check in');
     }
 
     public function test_paid_break_counts_as_worked_time_and_checkout_is_blocked_during_open_break(): void
