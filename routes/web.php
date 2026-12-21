@@ -783,16 +783,45 @@ Route::middleware('auth')->group(function () {
         // Run Pending DB Migrations & Clear Caches (Authenticated Admin Only)
         Route::get('/system/run-migrations', function () {
             try {
-                \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-                $migrateOutput = trim(\Illuminate\Support\Facades\Artisan::output());
+                $ran = \Illuminate\Support\Facades\DB::table('migrations')->pluck('migration')->all();
+                $batch = ((int) \Illuminate\Support\Facades\DB::table('migrations')->max('batch')) + 1;
+                $files = collect(glob(database_path('migrations/*.php')))
+                    ->map(fn ($p) => pathinfo($p, PATHINFO_FILENAME))
+                    ->sort()
+                    ->values();
+
+                $results = [];
+                foreach ($files as $migrationName) {
+                    if (in_array($migrationName, $ran, true)) {
+                        continue;
+                    }
+                    try {
+                        \Illuminate\Support\Facades\Artisan::call('migrate', [
+                            '--path' => 'database/migrations/' . $migrationName . '.php',
+                            '--force' => true,
+                        ]);
+                        $results[$migrationName] = 'migrated';
+                    } catch (\Throwable $me) {
+                        $msg = $me->getMessage();
+                        if (str_contains($msg, '42S01') || str_contains($msg, 'already exists') || str_contains($msg, '42S21') || str_contains($msg, 'Duplicate column')) {
+                            \Illuminate\Support\Facades\DB::table('migrations')->insert([
+                                'migration' => $migrationName,
+                                'batch' => $batch,
+                            ]);
+                            $results[$migrationName] = 'marked_existing';
+                        } else {
+                            $results[$migrationName] = 'error: ' . $msg;
+                        }
+                    }
+                }
 
                 \Illuminate\Support\Facades\Artisan::call('optimize:clear');
                 $clearOutput = trim(\Illuminate\Support\Facades\Artisan::output());
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Database migrations executed and caches cleared.',
-                    'migrate_output' => $migrateOutput,
+                    'message' => 'Database migrations processed and caches cleared.',
+                    'migrations' => $results,
                     'clear_output' => $clearOutput,
                 ]);
             } catch (\Throwable $e) {
