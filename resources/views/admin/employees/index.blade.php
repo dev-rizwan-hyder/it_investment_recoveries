@@ -15,11 +15,21 @@
             <p class="text-slate-500 mt-1 text-sm font-medium">Manage registered employees, policies, assignments, and records.</p>
         </div>
         
-        <a href="{{ route('admin.employees.create') }}" 
-           class="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-indigo-700 transition-all shadow-lg hover:shadow-indigo-200 active:scale-95">
-            <i class="fas fa-plus mr-2 text-[10px]"></i>
-            Add Employee
-        </a>
+        <div class="flex flex-wrap items-center gap-3">
+            <form action="{{ route('admin.employees.sync-square') }}" method="POST" class="inline">
+                @csrf
+                <button type="submit"
+                        class="inline-flex items-center justify-center px-5 py-3 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-slate-800 transition-all shadow-md active:scale-95">
+                    <i class="fas fa-sync-alt mr-2 text-[10px]"></i>
+                    Sync from Square
+                </button>
+            </form>
+            <a href="{{ route('admin.employees.create') }}" 
+               class="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-indigo-700 transition-all shadow-lg hover:shadow-indigo-200 active:scale-95">
+                <i class="fas fa-plus mr-2 text-[10px]"></i>
+                Add Employee
+            </a>
+        </div>
     </div>
 
     @if(session('success'))

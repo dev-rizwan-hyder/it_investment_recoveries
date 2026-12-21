@@ -599,12 +599,20 @@ Route::middleware('auth')->group(function () {
         });
 
         // Employee Management
+        Route::post('employees/sync-square', [EmployeesController::class, 'syncSquare'])->name('employees.sync-square');
         Route::get('employees/{employee}/profile-report', [EmployeesController::class, 'profileReport'])->name('employees.profile-report');
         Route::get('employees/{employee}/square', [EmployeeSquareController::class, 'show'])->name('employees.square.show');
         Route::put('employees/{employee}/square', [EmployeeSquareController::class, 'update'])->name('employees.square.update');
+        Route::put('employees/{employee}/square/wage', [EmployeeSquareController::class, 'updateWage'])->name('employees.square.wage');
         Route::delete('employees/{employee}/square', [EmployeeSquareController::class, 'destroy'])->name('employees.square.destroy');
         Route::post('employees/{employee}/square/auto-link', [EmployeeSquareController::class, 'unlock'])->name('employees.square.auto-link');
         Route::resource('employees', EmployeesController::class);
+
+        // HR Holidays Management
+        Route::get('hr/holidays', [\App\Http\Controllers\Admin\HolidayController::class, 'index'])->name('hr.holidays.index');
+        Route::post('hr/holidays', [\App\Http\Controllers\Admin\HolidayController::class, 'store'])->name('hr.holidays.store');
+        Route::post('hr/holidays/seed-us', [\App\Http\Controllers\Admin\HolidayController::class, 'seedUs'])->name('hr.holidays.seed-us');
+        Route::delete('hr/holidays/{holiday}', [\App\Http\Controllers\Admin\HolidayController::class, 'destroy'])->name('hr.holidays.destroy');
 
         // HR Payroll Management
         Route::controller(PayrollController::class)->prefix('hr/payrolls')->name('payrolls.')->group(function () {

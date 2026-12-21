@@ -20,6 +20,64 @@
         @method('DELETE')
         <button type="submit" class="text-xs font-bold text-rose-600 hover:underline">Unlink</button>
     </form>
+
+    @php
+        $wsPayType = old('pay_type', $wageSetting['pay_type'] ?? 'HOURLY');
+        $wsJobTitle = old('job_title', $wageSetting['job_title'] ?? 'Staff');
+        $wsHourly = old('hourly_rate', $wageSetting['hourly_rate'] ?? '');
+        $wsAnnual = old('annual_rate', $wageSetting['annual_rate'] ?? '');
+        $wsWeekly = old('weekly_hours', $wageSetting['weekly_hours'] ?? 40);
+        $wsExempt = old('is_overtime_exempt', $wageSetting['is_overtime_exempt'] ?? false);
+    @endphp
+    <form method="POST" action="{{ route('admin.employees.square.wage', $employee) }}" class="mb-5 pt-4 border-t border-slate-100 space-y-3"
+          x-data="{ payType: '{{ $wsPayType }}' }">
+        @csrf
+        @method('PUT')
+        <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Square Wage &amp; Pay Type</p>
+
+        <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Job Title</label>
+            <input type="text" name="job_title" value="{{ $wsJobTitle }}" required
+                   class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
+        </div>
+
+        <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Pay Type</label>
+            <select name="pay_type" x-model="payType"
+                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
+                <option value="HOURLY">Hourly</option>
+                <option value="SALARY">Fixed / Salary</option>
+            </select>
+        </div>
+
+        <div x-show="payType === 'HOURLY'">
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Hourly Rate (USD)</label>
+            <input type="number" step="0.01" min="0" name="hourly_rate" value="{{ $wsHourly }}" placeholder="e.g. 20.00"
+                   class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
+        </div>
+
+        <div x-show="payType === 'SALARY'" class="grid grid-cols-2 gap-2">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-1">Annual Salary ($)</label>
+                <input type="number" step="0.01" min="0" name="annual_rate" value="{{ $wsAnnual }}" placeholder="e.g. 52000"
+                       class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-1">Weekly Hours</label>
+                <input type="number" min="1" max="168" name="weekly_hours" value="{{ $wsWeekly }}"
+                       class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
+            </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-600 font-semibold">
+            <input type="checkbox" name="is_overtime_exempt" value="1" @checked($wsExempt) class="rounded border-slate-300">
+            Overtime Exempt
+        </label>
+
+        <button type="submit" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg">
+            Save Wage to Square
+        </button>
+    </form>
 @else
     <div class="mb-4">
         <p class="text-sm font-bold text-slate-700">Not linked</p>

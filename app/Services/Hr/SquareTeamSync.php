@@ -328,6 +328,179 @@ class SquareTeamSync
         return '+'.$digits;
     }
 
+    /**
+     * Create (or link if already present by email) a Square Team Member for the given employee.
+     *
+     * @throws SquareHrException
+     */
+    public function createAndLink(Employee $employee): string
+    {
+        if ($employee->square_team_member_id) {
+            return $employee->square_team_member_id;
+        }
+
+        // Reuse existing active Square team member if email matches and is unlinked locally
+        $emailNorm = $this->email($employee->email);
+        if ($emailNorm) {
+            $existingMembers = $this->teamMembers();
+            $match = $existingMembers->first(fn ($m) => ($m['active'] ?? false) && $this->email($m['email']) === $emailNorm);
+            if ($match) {
+                $taken = Employee::withTrashed()->where('square_team_member_id', $match['id'])->whereKeyNot($employee->id)->exists();
+                if (! $taken) {
+                    $this->link($employee, $match['id'], $existingMembers);
+
+                    return $match['id'];
+                }
+            }
+        }
+
+        $parts = preg_split('/\s+/u', trim((string) $employee->name), 2);
+        $givenName = $parts[0] ?? 'Employee';
+        $familyName = $parts[1] ?? '';
+
+        $phoneDigits = $this->phone($employee->mobile_number);
+        $phoneE164 = $phoneDigits ? '+' . $phoneDigits : null;
+
+        $locationId = trim((string) config('services.square.location_id'));
+        $assignedLocations = $locationId !== ''
+            ? new TeamMemberAssignedLocations([
+                'assignmentType' => 'EXPLICIT_LOCATIONS',
+                'locationIds' => [$locationId],
+            ])
+            : null;
+
+        $memberPayload = new TeamMember([
+            'referenceId' => (string) ($employee->employee_id ?: $employee->id),
+            'status' => $employee->is_resigned ? 'INACTIVE' : 'ACTIVE',
+            'givenName' => $givenName,
+            'familyName' => $familyName !== '' ? $familyName : null,
+            'emailAddress' => $employee->email ?: null,
+            'phoneNumber' => $phoneE164,
+            'assignedLocations' => $assignedLocations,
+        ]);
+
+        $created = $this->square->call(function ($client) use ($employee, $memberPayload) {
+            return $client->teamMembers->create(new CreateTeamMemberRequest([
+                'idempotencyKey' => 'emp-create-' . $employee->id . '-' . time(),
+                'teamMember' => $memberPayload,
+            ]));
+        });
+
+        $member = $created->getTeamMember();
+        $memberId = $member?->getId();
+
+        if (! $memberId) {
+            throw new SquareHrException('Square did not return a team member ID.');
+        }
+
+        $employee->update([
+            'square_team_member_id' => $memberId,
+            'square_synced_at' => now(),
+            'square_link_locked_at' => null,
+        ]);
+
+        Log::info('HR employee auto-created in Square', ['employee_id' => $employee->id, 'square_team_member_id' => $memberId]);
+
+        return $memberId;
+    }
+
+    /**
+     * Pull all active Square team members into the local employees table (import new, link matching, update synced).
+     *
+     * @return array{imported: int, linked: int, updated: int, total: int}
+     *
+     * @throws SquareHrException
+     */
+    public function importFromSquare(): array
+    {
+        $members = $this->teamMembers();
+
+        $nextNum = Employee::withTrashed()->pluck('employee_id')->map(function ($id) {
+            if (preg_match('/(?:emp-)?0*(\d+)/i', (string) $id, $m)) {
+                return (int) $m[1];
+            }
+
+            return is_numeric($id) ? (int) $id : 0;
+        })->max() + 1;
+        if ($nextNum < 1) {
+            $nextNum = 1;
+        }
+
+        $imported = 0;
+        $linked = 0;
+        $updated = 0;
+
+        foreach ($members as $member) {
+            $existing = Employee::withTrashed()->where('square_team_member_id', $member['id'])->first();
+            if ($existing) {
+                if (! $existing->trashed()) {
+                    $existing->update([
+                        'name' => $member['name'] ?: $existing->name,
+                        'email' => $existing->email ?: $member['email'],
+                        'mobile_number' => $existing->mobile_number ?: $member['phone'],
+                        'is_resigned' => $member['active'] ? 0 : 1,
+                        'square_synced_at' => now(),
+                    ]);
+                    $updated++;
+                }
+
+                continue;
+            }
+
+            if (! ($member['active'] ?? false)) {
+                continue;
+            }
+
+            // Try matching an unlinked local employee by email or phone
+            $emailNorm = $this->email($member['email']);
+            $phoneNorm = $this->phone($member['phone']);
+            $candidate = null;
+
+            if ($emailNorm) {
+                $candidate = Employee::whereNull('square_team_member_id')
+                    ->whereNull('square_link_locked_at')
+                    ->whereRaw('LOWER(TRIM(email)) = ?', [$emailNorm])
+                    ->first();
+            }
+            if (! $candidate && $phoneNorm) {
+                $candidate = Employee::whereNull('square_team_member_id')
+                    ->whereNull('square_link_locked_at')
+                    ->get()
+                    ->first(fn ($e) => $this->phone($e->mobile_number) === $phoneNorm);
+            }
+
+            if ($candidate) {
+                $this->link($candidate, $member['id'], $members);
+                $linked++;
+                continue;
+            }
+
+            $emailToSave = $member['email'];
+            if ($emailToSave && Employee::withTrashed()->whereRaw('LOWER(TRIM(email)) = ?', [$this->email($emailToSave)])->exists()) {
+                $emailToSave = null;
+            }
+
+            Employee::create([
+                'employee_id' => 'EMP-' . str_pad((string) $nextNum++, 3, '0', STR_PAD_LEFT),
+                'name' => $member['name'] ?: 'Square Employee',
+                'email' => $emailToSave,
+                'mobile_number' => $member['phone'],
+                'employee_status' => 'Active',
+                'is_resigned' => 0,
+                'square_team_member_id' => $member['id'],
+                'square_synced_at' => now(),
+            ]);
+            $imported++;
+        }
+
+        return [
+            'imported' => $imported,
+            'linked' => $linked,
+            'updated' => $updated,
+            'total' => $members->count(),
+        ];
+    }
+
     /** @return Member */
     private function toArray(TeamMember $member): array
     {

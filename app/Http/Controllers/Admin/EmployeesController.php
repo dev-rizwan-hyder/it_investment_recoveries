@@ -60,6 +60,24 @@ class EmployeesController extends Controller
     }
 
     /**
+     * Import / sync Square team members into local employees table.
+     */
+    public function syncSquare(\App\Services\Hr\SquareTeamSync $sync)
+    {
+        try {
+            $stats = $sync->importFromSquare();
+
+            return redirect()
+                ->route('admin.employees.index')
+                ->with('success', "Square Sync complete: {$stats['imported']} imported, {$stats['linked']} linked, {$stats['updated']} updated.");
+        } catch (\App\Services\Hr\SquareHrException $e) {
+            return redirect()
+                ->route('admin.employees.index')
+                ->with('error', 'Square Sync failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Show the form for creating a new employee.
      */
     public function create()

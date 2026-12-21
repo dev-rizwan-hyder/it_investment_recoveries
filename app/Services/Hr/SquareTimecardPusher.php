@@ -237,7 +237,14 @@ class SquareTimecardPusher
 
         $wage = $wages[0] ?? null;
         if (! $wage) {
-            return null;
+            // Square requires a wage object on timecard updates even if no job/wage is configured yet in Square.
+            return new TimecardWage([
+                'title' => 'Staff',
+                'hourlyRate' => new Money([
+                    'amount' => 0,
+                    'currency' => 'USD',
+                ]),
+            ]);
         }
 
         $rate = $wage->getHourlyRate();
