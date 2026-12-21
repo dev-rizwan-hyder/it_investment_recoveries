@@ -66,7 +66,7 @@
     </div>
 
     <!-- Center: Global Search Everything -->
-    <div id="adminGlobalSearchRoot" class="relative hidden md:block flex-1 max-w-md mx-3 lg:mx-5"
+    <div id="adminGlobalSearchRoot" class="relative hidden md:block w-52 lg:w-64 xl:w-80 shrink min-w-0 mx-2 lg:mx-4"
          data-search-url="{{ route('admin.global-search') }}">
         <div class="relative flex items-center">
             <i class="fas fa-search absolute left-3.5 text-slate-400 text-xs pointer-events-none"></i>
@@ -347,11 +347,16 @@
         document.addEventListener('keydown', function (e) {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
-                if (root.classList.contains('hidden')) {
+                if (window.innerWidth < 768 && window.getComputedStyle(root).display === 'none') {
                     mobileTrigger?.click();
                 } else {
                     input.focus();
                     input.select();
+                    if (!body.innerHTML.trim()) {
+                        runSearch(input.value.trim());
+                    } else {
+                        openPanel();
+                    }
                 }
             }
         });
