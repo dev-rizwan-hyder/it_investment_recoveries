@@ -433,6 +433,31 @@ class AttendanceController extends Controller
         return redirect()->back()->with('success', 'Attendance pushed to Square.');
     }
 
+    public function syncSquare(Request $request, SquareTimecardSync $sync)
+    {
+        $tz = config('hr.timezone');
+        $days = max(1, (int) config('hr.square.sync_days', 14));
+        $to = \Carbon\CarbonImmutable::now($tz)->endOfDay();
+        $from = $to->subDays($days - 1)->startOfDay();
+
+        try {
+            $summary = $sync->syncRange($from, $to);
+        } catch (SquareHrException $e) {
+            return redirect()->back()->with('error', 'Square sync failed: '.$e->getMessage());
+        }
+
+        $parts = [
+            "{$summary['created']} created",
+            "{$summary['updated']} updated",
+            "{$summary['unchanged']} unchanged",
+        ];
+        if (count($summary['conflicts']) > 0) {
+            $parts[] = count($summary['conflicts']).' conflict(s)';
+        }
+
+        return redirect()->back()->with('success', 'Synced from Square: '.implode(', ', $parts).'.');
+    }
+
     /** The time picker has no seconds, so don't lose them when the minute wasn't changed. */
     private function keepSeconds(?string $submitted, ?string $stored): ?string
     {

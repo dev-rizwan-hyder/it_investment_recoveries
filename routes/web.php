@@ -667,6 +667,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/attendance/clock', [TimeClockController::class, 'index'])->name('attendance.clock');
         Route::post('/attendance/clock/action', [TimeClockController::class, 'store'])->name('attendance.clock.action');
         Route::get('/attendance/list', [AttendanceController::class, 'list'])->name('attendance.list');
+        Route::post('/attendance/sync-square', [AttendanceController::class, 'syncSquare'])->name('attendance.sync-square');
         Route::get('attendance/{id}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');
         Route::put('attendance/{id}', [AttendanceController::class, 'update'])->name('attendance.update');
         Route::post('attendance/{id}/resolve-square-conflict', [AttendanceController::class, 'resolveSquareConflict'])->name('attendance.resolve-square-conflict');

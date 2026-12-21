@@ -9,16 +9,32 @@
         </div>
     @endif
 
+    @if(session('error'))
+        <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-xs font-bold flex items-center gap-2">
+            <i class="fas fa-exclamation-circle text-rose-500"></i>
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
     <!-- Header -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="text-lg font-black text-slate-900 tracking-tight">HR Payroll Management</h1>
             <p class="text-xs text-slate-500 font-medium mt-0.5">Generate employee payrolls, track payouts, and print official salary slips.</p>
         </div>
-        <a href="{{ route('admin.payrolls.create') }}"
-           class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-wider shadow-sm inline-flex items-center gap-2 transition-colors">
-            <i class="fas fa-plus"></i> Generate Payroll
-        </a>
+        <div class="flex items-center gap-2.5">
+            <form method="POST" action="{{ route('admin.attendance.sync-square') }}" class="inline">
+                @csrf
+                <button type="submit"
+                    class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-sm inline-flex items-center gap-2 transition-colors">
+                    <i class="fas fa-sync-alt"></i> Sync Square Timecards
+                </button>
+            </form>
+            <a href="{{ route('admin.payrolls.create') }}"
+               class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-wider shadow-sm inline-flex items-center gap-2 transition-colors">
+                <i class="fas fa-plus"></i> Generate Payroll
+            </a>
+        </div>
     </div>
 
     <!-- 4 KPI Cards -->

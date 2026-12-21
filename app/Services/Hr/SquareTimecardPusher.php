@@ -7,12 +7,14 @@ use App\Models\Employee;
 use App\Models\SquareTimecard;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
+use Square\Labor\BreakTypes\Requests\CreateBreakTypeRequest;
 use Square\Labor\BreakTypes\Requests\ListBreakTypesRequest;
 use Square\Labor\Requests\CreateTimecardRequest;
 use Square\Labor\Requests\SearchTimecardsRequest;
 use Square\Labor\Requests\UpdateTimecardRequest;
 use Square\Labor\TeamMemberWages\Requests\ListTeamMemberWagesRequest;
 use Square\Types\Break_;
+use Square\Types\BreakType;
 use Square\Types\Money;
 use Square\Types\Timecard;
 use Square\Types\TimecardFilter;
@@ -115,7 +117,7 @@ class SquareTimecardPusher
 
         $updated = $this->square->call(function ($client) use ($employee, $attendance, $local) {
             $locationId = $local->square_location_id ?: $this->locationId($client);
-            $wage = $this->wageFor($client, $employee->square_team_member_id);
+            $wage = $this->wageFor($client, $employee->square_team_member_id) ?? $this->fallbackWage($local);
             $startAt = $this->firstEntryTime($attendance, 'checkin')
                 ?? CarbonImmutable::parse($local->start_at)->timezone(config('hr.timezone'));
             $endAt = $this->lastEntryTime($attendance, 'checkout');
@@ -225,6 +227,17 @@ class SquareTimecardPusher
         ]);
     }
 
+    private function fallbackWage(SquareTimecard $local): TimecardWage
+    {
+        return new TimecardWage([
+            'title' => $local->job_title ?: 'Staff',
+            'hourlyRate' => new Money([
+                'amount' => $local->hourly_rate_cents ?? 0,
+                'currency' => $local->hourly_rate_currency ?: 'USD',
+            ]),
+        ]);
+    }
+
     /** @return array<int, Break_> */
     private function buildBreaks($client, string $locationId, Attendance $attendance): array
     {
@@ -267,6 +280,16 @@ class SquareTimecardPusher
         $paidBreakType = collect($breakTypes)->first(fn ($bt) => $bt->getIsPaid());
         $unpaidBreakType = collect($breakTypes)->first(fn ($bt) => ! $bt->getIsPaid());
 
+        $needsPaid = collect($pairs)->contains(fn ($pair) => $pair[2] === true);
+        $needsUnpaid = collect($pairs)->contains(fn ($pair) => $pair[2] === false);
+
+        if ($needsPaid && ! $paidBreakType) {
+            $paidBreakType = $this->createBreakType($client, $locationId, true);
+        }
+        if ($needsUnpaid && ! $unpaidBreakType) {
+            $unpaidBreakType = $this->createBreakType($client, $locationId, false);
+        }
+
         return array_map(function ($pair) use ($paidBreakType, $unpaidBreakType) {
             [$start, $end, $isPaid] = $pair;
             $bt = $isPaid ? ($paidBreakType ?? $unpaidBreakType) : ($unpaidBreakType ?? $paidBreakType);
@@ -283,6 +306,19 @@ class SquareTimecardPusher
 
             return new Break_($data);
         }, $pairs);
+    }
+
+    private function createBreakType($client, string $locationId, bool $isPaid): ?BreakType
+    {
+        return $client->labor->breakTypes->create(new CreateBreakTypeRequest([
+            'idempotencyKey' => (string) Str::uuid(),
+            'breakType' => new BreakType([
+                'locationId' => $locationId,
+                'breakName' => $isPaid ? 'Paid Break' : 'Unpaid Break',
+                'expectedDuration' => $isPaid ? 'PT10M' : 'PT30M',
+                'isPaid' => $isPaid,
+            ]),
+        ]))->getBreakType();
     }
 
     private function firstEntryTime(Attendance $attendance, string $type): ?CarbonImmutable
