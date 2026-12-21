@@ -10,7 +10,7 @@
                 <i class="fa-solid fa-chevron-left text-xs"></i>
             </a>
             <div>
-                <h1 class="text-2xl font-black tracking-tight text-slate-950">Edit Personnel File</h1>
+                <h1 class="text-2xl font-black tracking-tight text-slate-950">Edit Employee File</h1>
                 <p class="text-xs font-bold text-slate-450 uppercase tracking-widest mt-0.5">Reference ID: {{ $employee->employee_id }}</p>
             </div>
         </div>
@@ -88,7 +88,7 @@
                 @endphp
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="px-8 py-5 bg-slate-50/50 border-b border-slate-200 flex items-center justify-between">
-                        <h3 class="text-[11px] font-black text-slate-900 uppercase tracking-[0.2em]">Application Dossier & Policy</h3>
+                        <h3 class="text-[11px] font-black text-slate-900 uppercase tracking-[0.2em]">Application & Policy</h3>
                         <i class="fa-solid fa-file-signature text-slate-350"></i>
                     </div>
 

@@ -11,8 +11,8 @@
                 <span class="text-slate-300">/</span>
                 <span class="text-indigo-600">Organization</span>
             </nav>
-            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Personnel Directory</h1>
-            <p class="text-slate-500 mt-1 text-sm font-medium">Manage registered employees, policies, assignments, and dossier records.</p>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Employee Directory</h1>
+            <p class="text-slate-500 mt-1 text-sm font-medium">Manage registered employees, policies, assignments, and records.</p>
         </div>
         
         <a href="{{ route('admin.employees.create') }}" 
