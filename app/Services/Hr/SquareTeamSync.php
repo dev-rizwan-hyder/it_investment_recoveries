@@ -6,11 +6,16 @@ use App\Models\Employee;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Square\TeamMembers\Requests\SearchTeamMembersRequest;
+use Square\Types\CreateTeamMemberRequest;
 use Square\Types\TeamMember;
+use Square\Types\TeamMemberAssignedLocations;
+use Square\Types\TeamMemberAssignedLocationsAssignmentType;
+use Square\Types\TeamMemberStatus;
 
 /**
- * Links HR employees to Square team members. Only reads from Square.
+ * Links HR employees to Square team members and creates new team members in Square.
  *
  * @phpstan-type Member array{id: string, name: string, email: ?string, phone: ?string, active: bool}
  */
@@ -161,6 +166,84 @@ class SquareTeamSync
     public function unlockAutoLink(Employee $employee): void
     {
         $employee->update(['square_link_locked_at' => null]);
+    }
+
+    /**
+     * Create a corresponding TeamMember in Square and link it to the employee.
+     *
+     * @throws SquareHrException
+     */
+    public function createTeamMember(Employee $employee): ?TeamMember
+    {
+        [$givenName, $familyName] = $this->splitName($employee->name);
+
+        $payload = [
+            'referenceId' => $employee->employee_id,
+            'status' => $employee->is_resigned
+                ? TeamMemberStatus::Inactive->value
+                : TeamMemberStatus::Active->value,
+            'givenName' => $givenName,
+            'familyName' => $familyName,
+        ];
+
+        $email = trim((string) $employee->email);
+        if ($email !== '') {
+            $payload['emailAddress'] = $email;
+        }
+
+        $e164Phone = $this->e164Phone($employee->mobile_number);
+        if ($e164Phone !== null) {
+            $payload['phoneNumber'] = $e164Phone;
+        }
+
+        $payload['assignedLocations'] = new TeamMemberAssignedLocations([
+            'assignmentType' => TeamMemberAssignedLocationsAssignmentType::AllCurrentAndFutureLocations->value,
+        ]);
+
+        $member = $this->square->call(function ($client) use ($payload) {
+            return $client->teamMembers->create(new CreateTeamMemberRequest([
+                'idempotencyKey' => (string) Str::uuid(),
+                'teamMember' => new TeamMember($payload),
+            ]))->getTeamMember();
+        });
+
+        if ($member && $member->getId()) {
+            $employee->update([
+                'square_team_member_id' => $member->getId(),
+                'square_synced_at' => now(),
+                'square_link_locked_at' => null,
+            ]);
+
+            Log::info('HR employee created in Square and linked', [
+                'employee_id' => $employee->id,
+                'square_team_member_id' => $member->getId(),
+            ]);
+        }
+
+        return $member;
+    }
+
+    /** @return array{0: string, 1: string} */
+    private function splitName(?string $name): array
+    {
+        $normalized = preg_replace('/\s+/u', ' ', trim((string) $name));
+        if ($normalized === '' || $normalized === null) {
+            return ['Employee', 'Unknown'];
+        }
+
+        $parts = explode(' ', $normalized, 2);
+
+        return [$parts[0], $parts[1] ?? $parts[0]];
+    }
+
+    private function e164Phone(?string $phone): ?string
+    {
+        $digits = $this->phone($phone);
+        if ($digits === null || strlen($digits) > 15) {
+            return null;
+        }
+
+        return '+'.$digits;
     }
 
     /** @return Member */

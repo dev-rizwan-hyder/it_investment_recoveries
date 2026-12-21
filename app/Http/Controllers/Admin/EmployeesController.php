@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\Attendance;
+use App\Services\Hr\SquareHrException;
+use App\Services\Hr\SquareTeamSync;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Policy;
 use Illuminate\Support\Str;
@@ -14,6 +17,7 @@ use Carbon\Carbon;
 
 class EmployeesController extends Controller
 {
+    public function __construct(private SquareTeamSync $squareTeamSync) {}
     /**
      * Display a listing of employees.
      */
@@ -156,11 +160,30 @@ class EmployeesController extends Controller
         $data['application_data'] = $applicationData;
         $data['is_resigned'] = $request->has('is_resigned') ? 1 : 0;
 
-        Employee::create($data);
+        $employee = Employee::create($data);
 
-        return redirect()
+        $squareWarning = null;
+        try {
+            $this->squareTeamSync->createTeamMember($employee);
+        } catch (SquareHrException $e) {
+            Log::warning('Failed to create employee in Square during onboarding', [
+                'employee_id' => $employee->id,
+                'error' => $e->getMessage(),
+            ]);
+            $squareWarning = 'Employee saved in database, but Square sync failed: ' . $e->getMessage();
+        }
+
+        $redirect = redirect()
             ->route('admin.employees.index')
-            ->with('success', 'Employee created successfully.');
+            ->with('success', $squareWarning
+                ? 'Employee created successfully.'
+                : 'Employee created and synced to Square successfully.');
+
+        if ($squareWarning) {
+            $redirect->with('warning', $squareWarning);
+        }
+
+        return $redirect;
     }
 
     private function saveBase64Signature(?string $base64, string $folder, string $prefix): ?string
