@@ -416,7 +416,11 @@ class AttendanceController extends Controller
         $this->hours->applyHours($attendance);
         $attendance->save();
 
-        $this->pushManualUpdateToSquare($attendance, $pusher);
+        $pushError = $this->pushManualUpdateToSquare($attendance, $pusher);
+
+        if ($pushError !== null) {
+            return redirect()->back()->with('error', "Record updated locally, but Square sync failed: {$pushError}");
+        }
 
         return redirect()->back()->with('success', 'Record updated successfully');
     }
@@ -427,9 +431,13 @@ class AttendanceController extends Controller
 
         if ($request->validated('action') === 'keep_manual') {
             $attendance->update(['square_conflict_at' => null]);
-            $this->pushManualUpdateToSquare($attendance, $pusher);
+            $pushError = $this->pushManualUpdateToSquare($attendance, $pusher);
 
-            return redirect()->back()->with('success', 'Kept manual attendance times.');
+            if ($pushError !== null) {
+                return redirect()->back()->with('error', "Kept manual attendance times locally, but Square sync failed: {$pushError}");
+            }
+
+            return redirect()->back()->with('success', 'Kept manual attendance times and synced to Square.');
         }
 
         $attendance->update([
@@ -488,20 +496,24 @@ class AttendanceController extends Controller
         return redirect()->back()->with('success', 'Synced from Square: '.implode(', ', $parts).'.');
     }
 
-    private function pushManualUpdateToSquare(Attendance $attendance, SquareTimecardPusher $pusher): void
+    private function pushManualUpdateToSquare(Attendance $attendance, SquareTimecardPusher $pusher): ?string
     {
         $employee = $attendance->employee;
         if (! (bool) config('hr.square.push_timecards') || ! $employee?->square_team_member_id) {
-            return;
+            return null;
         }
 
         try {
             $pusher->pushUpdate($employee, $attendance);
+
+            return null;
         } catch (SquareHrException $e) {
             $attendance->forceFill([
                 'square_push_status' => 'failed',
                 'square_push_error' => $e->getMessage(),
             ])->save();
+
+            return $e->getMessage();
         }
     }
 
