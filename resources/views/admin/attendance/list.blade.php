@@ -226,9 +226,13 @@
                                 <td class="p-5">
                                     @php
                                         $hours = app(\App\Services\Hr\AttendanceHoursCalculator::class);
-                                        ['working_seconds' => $workingSeconds, 'break_seconds' => $breakSeconds] = $hours->summarize($record);
+                                        ['working_seconds' => $workingSeconds] = $hours->summarize($record);
+                                        $breakInfo = $hours->breakSummary($record);
+                                        $totalBreakSeconds = $breakInfo['total_seconds'];
                                         $workingDuration = $hours->format($workingSeconds);
-                                        $breakDuration = $breakSeconds > 0 ? $hours->format($breakSeconds) : '--:--';
+                                        $breakDuration = $totalBreakSeconds > 0
+                                            ? $hours->format($totalBreakSeconds)
+                                            : ($breakInfo['on_break'] ? 'On break' : '--:--');
                                     @endphp
 
                                     <span
@@ -240,13 +244,24 @@
                                     </span>
                                 </td>
                                 <td class="p-5">
-                                    <span
-                                        class="inline-flex items-center text-xs font-bold 
-                                        {{ $breakSeconds >= 60 ? 'text-amber-600 bg-amber-50' : 'text-slate-400 bg-slate-50' }} 
-                                        px-3 py-1.5 rounded-xl border border-current opacity-80">
-                                        <i class="fas fa-pause-circle mr-1.5 text-[10px]"></i>
-                                        {{ $breakDuration }}
-                                    </span>
+                                    <div class="flex flex-col items-start gap-1">
+                                        <span
+                                            class="inline-flex items-center text-xs font-bold 
+                                            {{ ($totalBreakSeconds > 0 || $breakInfo['on_break']) ? 'text-amber-600 bg-amber-50' : 'text-slate-400 bg-slate-50' }} 
+                                            px-3 py-1.5 rounded-xl border border-current opacity-80">
+                                            <i class="fas fa-pause-circle mr-1.5 text-[10px]"></i>
+                                            {{ $breakDuration }}
+                                        </span>
+                                        @if ($breakInfo['paid_seconds'] > 0 && $breakInfo['unpaid_seconds'] > 0)
+                                            <span class="text-[10px] font-semibold text-slate-500">
+                                                Paid: {{ $hours->format($breakInfo['paid_seconds']) }} · Unpaid: {{ $hours->format($breakInfo['unpaid_seconds']) }}
+                                            </span>
+                                        @elseif ($breakInfo['paid_seconds'] > 0)
+                                            <span class="text-[10px] font-semibold text-emerald-600">Paid break</span>
+                                        @elseif ($breakInfo['on_break'])
+                                            <span class="text-[10px] font-semibold text-amber-600">Active break</span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="p-5 text-right">
                                     <div class="flex justify-end items-center gap-2">
