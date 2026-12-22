@@ -208,22 +208,23 @@
         </div>
     @endif
 
-    <!-- Photos -->
-    @if ($item->photos_paths && count($item->photos_paths) > 0)
-        <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8 mb-6">
-            <div class="flex items-center gap-2 mb-6 pb-4 border-b border-[#e2e8f0]">
-                <i class="fa-solid fa-images text-[#3b82f6] text-[14px]"></i>
-                <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Photos & Attachments</h3>
-            </div>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <!-- Photos & Attachments -->
+    <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8 mb-6">
+        <div class="flex items-center gap-2 mb-6 pb-4 border-b border-[#e2e8f0]">
+            <i class="fa-solid fa-images text-[#3b82f6] text-[14px]"></i>
+            <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Photos & Attachments</h3>
+            <span class="ml-auto bg-[#eff6ff] text-[#2563eb] px-3 py-1 rounded-full text-[12px] font-black">{{ is_array($item->photos_paths) ? count($item->photos_paths) : 0 }} Files</span>
+        </div>
+        @if ($item->photos_paths && count($item->photos_paths) > 0)
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 @foreach ($item->photos_paths as $photo)
-                    <div class="rounded-lg overflow-hidden border border-[#e2e8f0] hover:shadow-md transition-all">
-                        <img src="{{ $photo }}" alt="Photo" class="w-full h-32 object-cover" onerror="this.src='/images/placeholder.png'">
-                    </div>
+                    @include('admin.intake.it-assets._attachment-card', ['photo' => $photo, 'editable' => false])
                 @endforeach
             </div>
-        </div>
-    @endif
+        @else
+            <p class="text-[13px] font-bold text-[#94a3b8] text-center py-4">No photos or attachments uploaded.</p>
+        @endif
+    </div>
 
     <!-- Timestamps -->
     <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8">

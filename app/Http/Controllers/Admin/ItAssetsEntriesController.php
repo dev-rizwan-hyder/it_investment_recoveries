@@ -366,15 +366,12 @@ class ItAssetsEntriesController extends Controller
                 $sanitizedPalletNumber = $item->pallet_number;
             }
 
-            // Handle file uploads during update (saving directly to DB as base64 data URIs)
+            // Handle file uploads & removals during update
             $newPhotos = [];
             if ($request->hasFile('photos')) {
                 foreach ($request->file('photos') as $photo) {
                     if ($photo->isValid()) {
-                        $mimeType = $photo->getMimeType() ?: $photo->getClientMimeType();
-                        $base64Data = base64_encode(file_get_contents($photo->getRealPath()));
-                        $dataUri = 'data:' . $mimeType . ';base64,' . $base64Data;
-                        $newPhotos[] = $dataUri;
+                        $newPhotos[] = \App\Support\ThumbnailHelper::storeUploadedPhoto($photo, 'it-assets');
                     }
                 }
             }
@@ -382,6 +379,25 @@ class ItAssetsEntriesController extends Controller
             if (!is_array($existingPhotos)) {
                 $existingPhotos = [];
             }
+
+            $removedPhotos = $request->input('removed_photos', []);
+            if (is_array($removedPhotos) && !empty($removedPhotos)) {
+                foreach ($removedPhotos as $removedPath) {
+                    if (is_string($removedPath) && $removedPath !== '' && !str_starts_with($removedPath, 'data:')) {
+                        $fullPath = public_path($removedPath);
+                        if (file_exists($fullPath)) {
+                            @unlink($fullPath);
+                        }
+                        if (Storage::disk('public')->exists($removedPath)) {
+                            Storage::disk('public')->delete($removedPath);
+                        }
+                    }
+                }
+                $existingPhotos = array_values(array_filter($existingPhotos, function ($p) use ($removedPhotos) {
+                    return !in_array($p, $removedPhotos, true);
+                }));
+            }
+
             $updatedPhotos = array_merge($existingPhotos, $newPhotos);
 
             // Determine status based on net quantity

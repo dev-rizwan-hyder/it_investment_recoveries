@@ -420,9 +420,9 @@ class ItAssetsEntries {
                 <option value="Draft" ${item.status === 'Draft' ? 'selected' : ''}>Draft</option>
                 <option value="Recieved" ${['Recieved', 'Received'].includes(item.status) ? 'selected' : ''}>Recieved</option>
                 <option value="In Progress" ${item.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                <option value="Ready for Inventory" ${item.status === 'Ready for Inventory' ? 'selected' : ''}>Ready for Inventory</option>
                 <option value="Completed" ${item.status === 'Completed' ? 'selected' : ''}>Completed</option>
-                ${!['Draft', 'Recieved', 'Received', 'In Progress', 'Ready for Inventory', 'Completed'].includes(item.status) ? `<option value="${item.status}" selected>${item.status}</option>` : ''}
+                <option value="Transferred Refurb/Ecommerce" ${item.status === 'Transferred Refurb/Ecommerce' ? 'selected' : ''}>Transferred Refurb/Ecommerce</option>
+                ${!['Draft', 'Recieved', 'Received', 'In Progress', 'Completed', 'Transferred Refurb/Ecommerce'].includes(item.status) ? `<option value="${item.status}" selected>${item.status}</option>` : ''}
             </select>
         `;
 
@@ -494,11 +494,13 @@ class ItAssetsEntries {
                             ['IT Asset Qty', this.toInt(item.reuse_quantity), 'text-orange-600'],
                             ['E-Waste Qty', this.toInt(item.scrap_quantity), 'text-amber-700'],
                             ['Transferred Qty', this.toInt(item.transferred_quantity), 'text-purple-600'],
+                            ['Net Available Qty', netQuantity, 'text-emerald-700'],
                         ])}
                         ${this.renderCardStatsBlock('Weight (Lbs)', 'fa-solid fa-weight-hanging', [
                             ['Total Weight', this.toFloat(item.weight).toFixed(2), 'text-slate-900'],
                             ['IT Asset Weight', this.toFloat(item.reuse_weight).toFixed(2), 'text-orange-600'],
                             ['E-Waste Weight', this.toFloat(item.scrap_weight).toFixed(2), 'text-amber-700'],
+                            ['Transferred Weight', this.toFloat(item.transferred_weight).toFixed(2), 'text-purple-600'],
                             ['Net Available', this.availableWeight(item).toFixed(2), 'text-emerald-700'],
                         ])}
                     </div>

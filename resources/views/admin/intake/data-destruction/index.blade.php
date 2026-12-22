@@ -66,8 +66,8 @@
                 <option value="Draft">Draft</option>
                 <option value="Recieved">Recieved</option>
                 <option value="In Progress">In Progress</option>
-                <option value="Ready for Inventory">Ready for Inventory</option>
                 <option value="Completed">Completed</option>
+                <option value="Transferred Refurb/Ecommerce">Transferred Refurb/Ecommerce</option>
             </select>
             <button id="bulk-status-btn"
                 class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl font-bold text-[12px] flex items-center transition-all">
@@ -93,7 +93,6 @@
                 <option value="Draft">Draft</option>
                 <option value="Recieved">Recieved</option>
                 <option value="In Progress">In Progress</option>
-                <option value="Ready for Inventory">Ready for Inventory</option>
                 <option value="Completed">Completed</option>
                 <option value="Transferred Refurb/Ecommerce">Transferred Refurb/Ecommerce</option>
             </select>
