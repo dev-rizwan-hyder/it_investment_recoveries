@@ -33,17 +33,31 @@ class SquareHrClient
         try {
             return $request($client);
         } catch (SquareApiException $e) {
-            // Only codes are logged: the full message can repeat request data.
+            $errors = $e->getErrors();
+            $details = array_values(array_filter(array_map(function ($error) {
+                $code = $error->getCode();
+                $detail = $error->getDetail();
+                $field = $error->getField();
+                $part = trim(($code ? "{$code}: " : '') . ($detail ?: ''));
+                if ($field) {
+                    $part .= " ({$field})";
+                }
+                return $part !== '' ? $part : null;
+            }, $errors)));
+
             Log::error('HR Square request failed', [
                 'status' => $e->getStatusCode(),
-                'codes' => array_map(fn ($error) => $error->getCode(), $e->getErrors()),
+                'codes' => array_map(fn ($error) => $error->getCode(), $errors),
+                'details' => $details,
             ]);
+
+            $detailSuffix = $details !== [] ? ' (' . implode('; ', $details) . ')' : '';
 
             throw new SquareHrException(match ($e->getStatusCode()) {
                 401 => 'Square rejected the access token. Check SQUARE_ACCESS_TOKEN and SQUARE_ENVIRONMENT.',
                 403 => 'The Square access token does not have permission for this.',
                 429 => 'Square is receiving too many requests. Try again in a minute.',
-                default => "Square returned an error (status {$e->getStatusCode()}). Try again later.",
+                default => "Square returned an error (status {$e->getStatusCode()}){$detailSuffix}.",
             }, $e->getStatusCode());
         } catch (SquareException $e) {
             Log::error('HR could not reach Square', ['exception' => $e::class]);
