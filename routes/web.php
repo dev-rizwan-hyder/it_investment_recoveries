@@ -692,6 +692,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/orders/{id}', [OrdersController::class, 'destroy'])->name('orders.destroy');
         Route::get('/attendance/clock', [TimeClockController::class, 'index'])->name('attendance.clock');
         Route::post('/attendance/clock/action', [TimeClockController::class, 'store'])->name('attendance.clock.action');
+        Route::post('/attendance/clock/sync', [TimeClockController::class, 'syncSquare'])->name('attendance.clock.sync');
         Route::get('/attendance/list', [AttendanceController::class, 'list'])->name('attendance.list');
         Route::post('/attendance/sync-square', [AttendanceController::class, 'syncSquare'])->name('attendance.sync-square');
         Route::get('attendance/{id}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');

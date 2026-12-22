@@ -12,8 +12,34 @@
                     <span id="denver-live-clock" class="font-bold text-slate-700">{{ \Carbon\CarbonImmutable::parse($nowIso)->timezone($timezone)->format('h:i:s A') }}</span>
                     <span class="text-xs text-slate-400">({{ $timezone }})</span>
                 </p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    @if (!($squarePushEnabled ?? false))
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Square Push Disabled (set <code>HR_SQUARE_PUSH_TIMECARDS=true</code> in .env)
+                        </span>
+                    @elseif (($squareEnvironment ?? '') === 'production' && !($squareAllowProduction ?? false))
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            <i class="fas fa-lock"></i>
+                            Square Production Blocked (set <code>HR_SQUARE_ALLOW_PRODUCTION=true</code> in .env)
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <i class="fas fa-check-circle"></i>
+                            Square Push Active ({{ ucfirst($squareEnvironment ?: 'sandbox') }})
+                        </span>
+                    @endif
+                </div>
             </div>
             <div class="flex items-center gap-3">
+                <form method="POST" action="{{ route('admin.attendance.clock.sync') }}">
+                    @csrf
+                    <button type="submit"
+                        class="inline-flex items-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all cursor-pointer">
+                        <i class="fas fa-sync-alt mr-2"></i>
+                        Sync Record
+                    </button>
+                </form>
                 <a href="{{ route('admin.attendance.list') }}"
                     class="inline-flex items-center px-4 py-2.5 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl shadow-sm hover:bg-slate-50 transition-all">
                     <i class="fas fa-history mr-2 text-blue-600"></i>
@@ -118,7 +144,9 @@
                                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $badgeClasses }}">
                                     {{ $statusLabel }}
                                 </span>
-                                @if ($att && $att->square_push_status === 'synced')
+                                @if (!$emp->square_team_member_id)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">Not linked to Square</span>
+                                @elseif ($att && $att->square_push_status === 'synced')
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">Synced</span>
                                 @elseif ($att && $att->square_push_status === 'failed')
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title="{{ $att->square_push_error }}">Not synced</span>
