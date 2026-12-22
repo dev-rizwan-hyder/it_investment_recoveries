@@ -143,6 +143,23 @@
                 <span class="text-amber-600 group-hover:translate-x-1 transition-transform">Repairs <i class="fa-solid fa-arrow-right text-[10px] ml-0.5"></i></span>
             </div>
         </a>
+
+        <!-- Card 7: Consignment -->
+        <a href="{{ route('user.consignment.index') }}" class="portal-card portal-card-hover rounded-2xl p-6 block group">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Consignment</p>
+                    <p class="mt-2 text-3xl font-black tracking-tight text-violet-600 group-hover:text-violet-700 transition-colors">{{ $totalConsignment ?? 0 }}</p>
+                </div>
+                <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 border border-violet-100 text-violet-600 text-xl shadow-sm group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-handshake"></i>
+                </span>
+            </div>
+            <div class="mt-4 flex items-center justify-between text-xs text-slate-500 font-semibold pt-3 border-t border-slate-100">
+                <span>Consigned Equipment</span>
+                <span class="text-violet-600 group-hover:translate-x-1 transition-transform">View Entries <i class="fa-solid fa-arrow-right text-[10px] ml-0.5"></i></span>
+            </div>
+        </a>
     </section>
 </div>
 @endsection

@@ -76,7 +76,7 @@ class GlobalSearchController extends Controller
                 ->map(fn ($item) => [
                     'title' => $item->device_type ?: ($item->name ?: ('Inventory #' . $item->id)),
                     'subtitle' => trim(($item->barcode ? 'Barcode: ' . $item->barcode : '') . ($item->brand ? ' · ' . $item->brand : '') . ($item->model ? ' ' . $item->model : ''), ' ·'),
-                    'url' => Route::has('admin.inventory.index') ? route('admin.inventory.index', ['search' => $item->barcode ?: $item->name]) : '#',
+                    'url' => Route::has('admin.inventory.show') ? route('admin.inventory.show', $item->id) : (Route::has('admin.inventory.index') ? route('admin.inventory.index') : '#'),
                     'icon' => 'fa-warehouse',
                     'badge' => 'Inventory',
                 ])->all();
@@ -310,7 +310,7 @@ class GlobalSearchController extends Controller
                 ->map(fn ($d) => [
                     'title' => $d->device_type ?: ('NIST Item #' . $d->id),
                     'subtitle' => trim(($d->job_number ? 'Job: ' . $d->job_number . ' · ' : '') . ($d->barcode ?: $d->serial_number ?: '')),
-                    'url' => Route::has('admin.data-destruction-entries.index') ? route('admin.data-destruction-entries.index') : '#',
+                    'url' => Route::has('admin.data-destruction-entries.show') ? route('admin.data-destruction-entries.show', $d->id) : (Route::has('admin.data-destruction-entries.index') ? route('admin.data-destruction-entries.index') : '#'),
                     'icon' => 'fa-eraser',
                     'badge' => 'NIST',
                 ])->all();

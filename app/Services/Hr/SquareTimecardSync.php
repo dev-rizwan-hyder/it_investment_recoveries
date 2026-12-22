@@ -225,18 +225,20 @@ class SquareTimecardSync
                     ->values();
 
                 foreach ($breaks as $break) {
-                    if ($break['is_paid'] ?? false) {
-                        continue;
-                    }
+                    $isPaid = (bool) ($break['is_paid'] ?? false);
 
                     $bStart = CarbonImmutable::parse($break['start_at'])->timezone($tz);
-                    $entries[] = $this->hours->entry('break', $bStart);
-                    $lastUnpaidBreak = $bStart->format('H:i:s');
+                    $entries[] = $this->hours->entry('break', $bStart, $isPaid);
+                    if (! $isPaid) {
+                        $lastUnpaidBreak = $bStart->format('H:i:s');
+                    }
 
                     if (! empty($break['end_at'])) {
                         $bEnd = CarbonImmutable::parse($break['end_at'])->timezone($tz);
                         $entries[] = $this->hours->entry('resume', $bEnd);
-                        $lastUnpaidResume = $bEnd->format('H:i:s');
+                        if (! $isPaid) {
+                            $lastUnpaidResume = $bEnd->format('H:i:s');
+                        }
                     }
                 }
 

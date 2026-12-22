@@ -28,8 +28,10 @@ class SquareWebhookController extends Controller
                 ]);
                 return response()->json(['status' => 'unauthorized'], 401);
             }
-        } elseif (app()->environment('production')) {
-            Log::warning('Square Webhook received without SQUARE_WEBHOOK_SIGNATURE_KEY configured.');
+        } elseif (app()->isProduction() || config('hr.square.allow_production') === true) {
+            Log::error('Square Webhook rejected: SQUARE_WEBHOOK_SIGNATURE_KEY is not configured in production.');
+
+            return response()->json(['status' => 'unavailable'], 503);
         }
 
         $payload = $request->all();

@@ -29,6 +29,45 @@ class AttendanceHoursCalculator
         return ['working_seconds' => $day['working'], 'break_seconds' => $day['break']];
     }
 
+    /**
+     * Detailed break breakdown for display (includes paid breaks and active break state).
+     *
+     * @return array{unpaid_seconds: int, paid_seconds: int, total_seconds: int, on_break: bool}
+     */
+    public function breakSummary(Attendance $attendance): array
+    {
+        if ($this->storedEntries($attendance) === [] && $attendance->working_hours !== null) {
+            $unpaid = max(0, (int) round($attendance->total_break_hours * 3600));
+
+            return [
+                'unpaid_seconds' => $unpaid,
+                'paid_seconds' => 0,
+                'total_seconds' => $unpaid,
+                'on_break' => false,
+            ];
+        }
+
+        $day = $this->walk($attendance);
+        $paid = $day['paid_break'];
+        $unpaid = $day['break'];
+
+        if ($day['state'] === 'break' && $day['since']) {
+            $openElapsed = max(0, $this->now()->getTimestamp() - $day['since']->getTimestamp());
+            if ($day['break_is_paid']) {
+                $paid += $openElapsed;
+            } else {
+                $unpaid += $openElapsed;
+            }
+        }
+
+        return [
+            'unpaid_seconds' => $unpaid,
+            'paid_seconds' => $paid,
+            'total_seconds' => $unpaid + $paid,
+            'on_break' => $day['state'] === 'break',
+        ];
+    }
+
     /** Set the hour columns from the log. An unfinished shift has no worked hours yet. */
     public function applyHours(Attendance $attendance): void
     {
@@ -87,7 +126,7 @@ class AttendanceHoursCalculator
 
         $entries = [$this->entry('checkin', $in)];
 
-        foreach ($this->walk($attendance)['pauses'] as [$start, $end]) {
+        foreach ($this->walk($attendance)['breaks'] as [$start, $end, $isPaid]) {
             $start = $start->max($in);
             $end = $out ? ($end ?? $out)->min($out) : $end;
 
@@ -95,7 +134,7 @@ class AttendanceHoursCalculator
                 continue;
             }
 
-            $entries[] = $this->entry('break', $start);
+            $entries[] = $this->entry('break', $start, $isPaid);
             if ($end) {
                 $entries[] = $this->entry('resume', $end);
             }
@@ -161,9 +200,10 @@ class AttendanceHoursCalculator
     {
         $state = 'none';
         $started = $shiftStarted = $since = null;
-        $working = $break = 0;
+        $working = $break = $paidBreak = 0;
         $breakIsPaid = false;
         $pauses = []; // unpaid breaks, and any time between checking out and back in
+        $breaks = []; // all breaks (paid and unpaid) with is_paid flag
 
         foreach ($this->timeline($attendance) as [$type, $at, $entry]) {
             $elapsed = $since ? max(0, $at->getTimestamp() - $since->getTimestamp()) : 0;
@@ -173,8 +213,10 @@ class AttendanceHoursCalculator
                 $state = $type === 'break' ? 'break' : 'out';
                 $breakIsPaid = $type === 'break' && (bool) ($entry['is_paid'] ?? false);
             } elseif ($state === 'break' && in_array($type, ['resume', 'checkin', 'checkout'], true)) {
+                $breaks[] = [$since, $at, $breakIsPaid];
                 if ($breakIsPaid) {
                     $working += $elapsed;
+                    $paidBreak += $elapsed;
                 } else {
                     $break += $elapsed;
                     $pauses[] = [$since, $at];
@@ -195,8 +237,11 @@ class AttendanceHoursCalculator
             $since = $at;
         }
 
-        if ($state === 'break' && ! $breakIsPaid) {
-            $pauses[] = [$since, null];
+        if ($state === 'break') {
+            $breaks[] = [$since, null, $breakIsPaid];
+            if (! $breakIsPaid) {
+                $pauses[] = [$since, null];
+            }
         }
 
         return [
@@ -206,7 +251,10 @@ class AttendanceHoursCalculator
             'since' => $since,
             'working' => $working,
             'break' => $break,
+            'paid_break' => $paidBreak,
+            'break_is_paid' => $breakIsPaid,
             'pauses' => $pauses,
+            'breaks' => $breaks,
         ];
     }
 

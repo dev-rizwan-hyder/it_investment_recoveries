@@ -9,8 +9,6 @@
         $brands = array_map('trim', array_filter(explode(',', $item->brand ?? '')));
         $models = array_map('trim', array_filter(explode(',', $item->model ?? '')));
         $serials = array_map('trim', array_filter(explode(',', $item->serial_number ?? '')));
-        $prevAssetTags = array_map('trim', array_filter(explode(',', $item->previous_asset_tag_sn ?? '')));
-        $mfgSerials = array_map('trim', array_filter(explode(',', $item->manufacture_serial_number ?? '')));
         $firstItemName = $items[0] ?? 'IT Assets Item';
         $moreCount = max(0, count($items) - 1);
     @endphp
@@ -78,14 +76,6 @@
                             <div class="space-y-2">
                                 <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Model</label>
                                 <input type="text" name="items[{{ $index }}][model]" value="{{ $models[$index] ?? '' }}" class="w-full p-3 border border-[#e2e8f0] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Previous Asset Tag SN</label>
-                                <input type="text" name="items[{{ $index }}][previous_asset_tag_sn]" value="{{ $prevAssetTags[$index] ?? '' }}" class="w-full p-3 border border-[#e2e8f0] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10" placeholder="e.g., AT123456">
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Manufacture Serial Number</label>
-                                <input type="text" name="items[{{ $index }}][manufacture_serial_number]" value="{{ $mfgSerials[$index] ?? '' }}" class="w-full p-3 border border-[#e2e8f0] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10" placeholder="e.g., MSN789012">
                             </div>
                              <div class="space-y-2">
                                 <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">ITIR Asset Serial Number</label>
@@ -329,6 +319,42 @@
             </div>
         </div>
 
+        <!-- Photos & Attachments -->
+        <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8">
+            <div class="flex items-center gap-2 mb-6 pb-4 border-b border-[#e2e8f0]">
+                <i class="fa-solid fa-images text-[#3b82f6] text-[14px]"></i>
+                <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Photos & Attachments</h3>
+                <span id="existing-photos-count" class="ml-auto bg-[#eff6ff] text-[#2563eb] px-3 py-1 rounded-full text-[12px] font-black">
+                    {{ is_array($item->photos_paths) ? count($item->photos_paths) : 0 }} Existing
+                </span>
+            </div>
+
+            <div class="space-y-6">
+                @if ($item->photos_paths && count($item->photos_paths) > 0)
+                    <div id="existing-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        @foreach ($item->photos_paths as $photo)
+                            @include('admin.intake.it-assets._attachment-card', ['photo' => $photo, 'editable' => true])
+                        @endforeach
+                    </div>
+                @else
+                    <p id="no-existing-photos-msg" class="text-[13px] font-bold text-[#94a3b8]">No existing photos or attachments.</p>
+                @endif
+
+                <div id="removed-photos-container"></div>
+
+                <div>
+                    <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider block mb-2">Add More Images or Files</label>
+                    <label class="cursor-pointer bg-[#f8fafc] hover:bg-[#eff6ff] border-2 border-dashed border-[#cbd5e1] hover:border-[#2563eb] px-6 py-5 rounded-xl font-bold text-[12px] text-[#475569] hover:text-[#2563eb] transition-all inline-flex items-center gap-2">
+                        <i class="fas fa-cloud-upload-alt text-lg"></i>
+                        <span>Select Images or Files</span>
+                        <input type="file" name="photos[]" id="it-assets-photos-input" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden">
+                    </label>
+                </div>
+
+                <div id="new-photos-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 hidden"></div>
+            </div>
+        </div>
+
         <!-- Action Buttons -->
         <div class="flex gap-3 justify-end">
             <a href="{{ route('admin.it-assets-entries.show', ['id' => $item->id]) }}"
@@ -382,8 +408,6 @@
         const brands = [];
         const models = [];
         const serials = [];
-        const prevAssetTags = [];
-        const mfgSerials = [];
 
         // Find all item input rows
         document.querySelectorAll('.border[data-index], .border.border-\\[\\#e2e8f0\\]').forEach(row => {
@@ -391,15 +415,11 @@
             const brandInput = row.querySelector('input[name*="[brand]"]');
             const modelInput = row.querySelector('input[name*="[model]"]');
             const serialInput = row.querySelector('input[name*="[serial_number]"]');
-            const prevAssetInput = row.querySelector('input[name*="[previous_asset_tag_sn]"]');
-            const mfgSerialInput = row.querySelector('input[name*="[manufacture_serial_number]"]');
 
             if (nameInput) names.push(nameInput.value.trim());
             if (brandInput) brands.push(brandInput.value.trim());
             if (modelInput) models.push(modelInput.value.trim());
             if (serialInput) serials.push(serialInput.value.trim());
-            if (prevAssetInput) prevAssetTags.push(prevAssetInput.value.trim());
-            if (mfgSerialInput) mfgSerials.push(mfgSerialInput.value.trim());
         });
 
         // If no rows were found, try a different approach
@@ -415,12 +435,6 @@
             });
             document.querySelectorAll('input[name*="[serial_number]"]').forEach(input => {
                 serials.push(input.value.trim());
-            });
-            document.querySelectorAll('input[name*="[previous_asset_tag_sn]"]').forEach(input => {
-                prevAssetTags.push(input.value.trim());
-            });
-            document.querySelectorAll('input[name*="[manufacture_serial_number]"]').forEach(input => {
-                mfgSerials.push(input.value.trim());
             });
         }
 
@@ -462,22 +476,6 @@
             serialField.value = serials.filter(s => s).join(', ');
             form.appendChild(serialField);
         }
-
-        if (prevAssetTags.length > 0) {
-            const prevAssetField = document.createElement('input');
-            prevAssetField.type = 'hidden';
-            prevAssetField.name = 'previous_asset_tag_sn';
-            prevAssetField.value = prevAssetTags.filter(p => p).join(', ');
-            form.appendChild(prevAssetField);
-        }
-
-        if (mfgSerials.length > 0) {
-            const mfgSerialField = document.createElement('input');
-            mfgSerialField.type = 'hidden';
-            mfgSerialField.name = 'manufacture_serial_number';
-            mfgSerialField.value = mfgSerials.filter(m => m).join(', ');
-            form.appendChild(mfgSerialField);
-        }
     });
 
     // Handle pallet selection to auto-populate employees
@@ -498,5 +496,107 @@
             processingSelect.value = processingEmp;
         }
     });
+
+    // Existing attachment removal (submitted as removed_photos[] on Save Changes)
+    document.querySelectorAll('.remove-existing-photo-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const card = this.closest('[data-photo]');
+            if (!card) return;
+            const photoPath = card.getAttribute('data-photo');
+            const container = document.getElementById('removed-photos-container');
+            if (container && photoPath !== null) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'removed_photos[]';
+                input.value = photoPath;
+                container.appendChild(input);
+            }
+            card.remove();
+
+            const grid = document.getElementById('existing-photos-grid');
+            const countBadge = document.getElementById('existing-photos-count');
+            const remaining = grid ? grid.querySelectorAll('[data-photo]').length : 0;
+            if (countBadge) {
+                countBadge.textContent = `${remaining} Existing`;
+            }
+        });
+    });
+
+    // New image/file selection & preview with per-file removal
+    const photosInput = document.getElementById('it-assets-photos-input');
+    const previewGrid = document.getElementById('new-photos-preview-grid');
+    let stagedFiles = [];
+
+    function syncStagedFilesToInput() {
+        if (!photosInput) return;
+        const dt = new DataTransfer();
+        stagedFiles.forEach(file => dt.items.add(file));
+        photosInput.files = dt.files;
+    }
+
+    function renderNewPhotosPreview() {
+        if (!previewGrid) return;
+        previewGrid.innerHTML = '';
+        if (stagedFiles.length === 0) {
+            previewGrid.classList.add('hidden');
+            return;
+        }
+        previewGrid.classList.remove('hidden');
+
+        stagedFiles.forEach((file, idx) => {
+            const card = document.createElement('div');
+            card.className = 'relative rounded-xl overflow-hidden border border-[#e2e8f0] bg-[#f8fafc] group';
+
+            if (file.type && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    card.innerHTML = `
+                        <img src="${e.target.result}" alt="${file.name}" class="w-full h-32 object-cover">
+                        <button type="button" data-idx="${idx}" class="remove-new-photo-btn absolute top-2 right-2 w-7 h-7 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-sm flex items-center justify-center" title="Remove">
+                            <i class="fas fa-times text-[11px]"></i>
+                        </button>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                card.innerHTML = `
+                    <div class="flex flex-col items-center justify-center w-full h-32 p-3 text-center">
+                        <i class="fas fa-file-alt text-blue-500 text-3xl mb-2"></i>
+                        <span class="text-[11px] font-bold text-[#334155] truncate w-full px-1" title="${file.name}">${file.name}</span>
+                        <span class="text-[10px] font-semibold text-[#64748b] mt-1">Ready to upload</span>
+                    </div>
+                    <button type="button" data-idx="${idx}" class="remove-new-photo-btn absolute top-2 right-2 w-7 h-7 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-sm flex items-center justify-center" title="Remove">
+                        <i class="fas fa-times text-[11px]"></i>
+                    </button>
+                `;
+            }
+
+            previewGrid.appendChild(card);
+        });
+    }
+
+    if (photosInput) {
+        photosInput.addEventListener('change', function() {
+            const newlySelected = Array.from(this.files || []);
+            if (newlySelected.length > 0) {
+                stagedFiles = stagedFiles.concat(newlySelected);
+                syncStagedFilesToInput();
+                renderNewPhotosPreview();
+            }
+        });
+    }
+
+    if (previewGrid) {
+        previewGrid.addEventListener('click', function(e) {
+            const btn = e.target.closest('.remove-new-photo-btn');
+            if (!btn) return;
+            const idx = parseInt(btn.getAttribute('data-idx'), 10);
+            if (!isNaN(idx)) {
+                stagedFiles.splice(idx, 1);
+                syncStagedFilesToInput();
+                renderNewPhotosPreview();
+            }
+        });
+    }
 </script>
 @endsection

@@ -44,7 +44,7 @@ class SquareHrClient
                 403 => 'The Square access token does not have permission for this.',
                 429 => 'Square is receiving too many requests. Try again in a minute.',
                 default => "Square returned an error (status {$e->getStatusCode()}). Try again later.",
-            });
+            }, $e->getStatusCode());
         } catch (SquareException $e) {
             Log::error('HR could not reach Square', ['exception' => $e::class]);
 
@@ -67,9 +67,17 @@ class SquareHrClient
             throw new SquareHrException('Square is not set up: SQUARE_ACCESS_TOKEN is empty.');
         }
 
+        $guzzleOptions = ['timeout' => 15, 'connect_timeout' => 5];
+        if (! ini_get('curl.cainfo') && ! ini_get('openssl.cafile')) {
+            $localCa = 'C:/wamp64/apps/phpmyadmin5.2.3/vendor/composer/ca-bundle/res/cacert.pem';
+            if (file_exists($localCa)) {
+                $guzzleOptions['verify'] = $localCa;
+            }
+        }
+
         return new SquareClient(token: $token, options: [
             'baseUrl' => ($environment === 'production' ? Environments::Production : Environments::Sandbox)->value,
-            'client' => $this->http ?? new Client(['timeout' => 15, 'connect_timeout' => 5]),
+            'client' => $this->http ?? new Client($guzzleOptions),
         ]);
     }
 }

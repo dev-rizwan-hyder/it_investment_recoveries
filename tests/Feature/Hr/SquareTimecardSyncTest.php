@@ -25,6 +25,7 @@ class SquareTimecardSyncTest extends HrTestCase
             'services.square.location_id' => 'LOC-1',
             'services.square.webhook_signature_key' => 'secret-key',
             'services.square.webhook_notification_url' => self::WEBHOOK_URL,
+            'hr.square.push_timecards' => false,
         ]);
 
         $this->square = new FakeSquareHttp;
@@ -302,5 +303,29 @@ class SquareTimecardSyncTest extends HrTestCase
         $exitCode = Artisan::call('hr:square-seed-sandbox');
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('Seeded Square sandbox location LOC-1: 2 team members, 11 timecards.', Artisan::output());
+    }
+
+    public function test_admin_can_sync_square_timecards_from_attendance_list_route(): void
+    {
+        $employee = $this->employee(['square_team_member_id' => 'TM-SYNC-1']);
+        $this->square->reply(['timecards' => [[
+            'id' => 'TC-WEB-1',
+            'location_id' => 'LOC-1',
+            'team_member_id' => 'TM-SYNC-1',
+            'status' => 'CLOSED',
+            'start_at' => now('America/Denver')->setTime(9, 0)->toRfc3339String(),
+            'end_at' => now('America/Denver')->setTime(17, 0)->toRfc3339String(),
+            'version' => 1,
+        ]]]);
+
+        $this->from(route('admin.attendance.list'))
+            ->post(route('admin.attendance.sync-square'))
+            ->assertRedirect(route('admin.attendance.list'))
+            ->assertSessionHas('success', 'Synced from Square: 1 created, 0 updated, 0 unchanged.');
+
+        $this->assertDatabaseHas('square_timecards', [
+            'square_timecard_id' => 'TC-WEB-1',
+            'employee_id' => $employee->id,
+        ]);
     }
 }

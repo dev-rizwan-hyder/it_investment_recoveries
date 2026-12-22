@@ -16,13 +16,6 @@ class Employee extends Model
      * RELATIONSHIPS
      */
 
-    // Designation relation (Needed for your Index/Show/Edit pages)
-    public function designation()
-    {
-        // Ensure you have a model named 'Designation'
-        return $this->belongsTo(Designation::class, 'designation_id');
-    }
-
     // Department relation
     public function department()
     {
@@ -69,13 +62,7 @@ class Employee extends Model
     // Leaves relation
     public function leaves()
     {
-        return $this->hasMany(Leave::class, 'id_number', 'employee_id');
-    }
-
-    // Salary relation
-    public function salary()
-    {
-        return $this->hasOne(EmployeeSalary::class, 'employee_id');
+        return $this->hasMany(Leave::class, 'employee_id');
     }
 
     // Bank relation

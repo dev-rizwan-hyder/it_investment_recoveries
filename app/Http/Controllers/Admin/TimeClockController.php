@@ -81,85 +81,140 @@ class TimeClockController extends Controller
 
     public function store(TimeClockActionRequest $request)
     {
-        $employee = Employee::findOrFail($request->validated('employee_id'));
+        $employeeId = (int) $request->validated('employee_id');
         $action = $request->validated('action');
         $now = $this->hours->now();
         $today = $now->toDateString();
+        $yesterday = $now->subDay()->toDateString();
         $time = $now->format('H:i:s');
 
-        $attendance = Attendance::firstOrNew([
-            'employee_id' => $employee->id,
-            'attendance_date' => $today,
-        ]);
-
-        if (! $attendance->exists) {
-            $attendance->entries = [];
-            $attendance->attendance = 'Present';
-        }
-
-        $entries = is_array($attendance->entries) ? $attendance->entries : [];
-        $state = $attendance->exists ? $this->hours->currentState($attendance)['state'] : 'none';
-
-        if ($action === 'checkin' && ! in_array($state, ['none', 'out'], true)) {
-            return $this->fail($request, 'Employee is already clocked in.', 422);
-        }
-        if (in_array($action, ['paid_break', 'unpaid_break'], true) && $state !== 'working') {
-            return $this->fail($request, 'Employee must be clocked in to start a break.', 422);
-        }
-        if ($action === 'end_break' && $state !== 'break') {
-            return $this->fail($request, 'Employee is not currently on a break.', 422);
-        }
-        if ($action === 'checkout') {
-            if ($state === 'break') {
-                return $this->fail($request, 'End the active break before checking out.', 422);
-            }
-            if ($state !== 'working') {
-                return $this->fail($request, 'Check-out needs a check-in first.', 422);
-            }
-        }
-
-        $shouldPush = (bool) config('hr.square.push_timecards') && (bool) $employee->square_team_member_id;
+        $earlyError = null;
         $pushError = null;
-
-        if ($action === 'checkin' && $shouldPush) {
-            try {
-                $this->pusher->assertNoOpenTimecard($employee);
-            } catch (OpenSquareTimecardException $e) {
-                return $this->fail($request, $e->getMessage(), 422);
-            } catch (SquareHrException $e) {
-                $pushError = $e->getMessage();
-            }
-        }
+        $employee = null;
+        $attendance = null;
+        $shouldPush = false;
 
         try {
-            if ($action === 'checkin') {
-                $entries[] = $this->hours->entry('checkin', $now);
-                $attendance->entries = $entries;
-                $attendance->attendance = 'Present';
-                if (! $attendance->check_in) {
-                    $attendance->check_in = $time;
+            DB::transaction(function () use (
+                $employeeId,
+                $action,
+                $now,
+                $today,
+                $yesterday,
+                $time,
+                &$earlyError,
+                &$pushError,
+                &$employee,
+                &$attendance,
+                &$shouldPush
+            ) {
+                $employee = Employee::lockForUpdate()->findOrFail($employeeId);
+
+                if (in_array($action, ['paid_break', 'unpaid_break', 'end_break', 'checkout'], true)) {
+                    $yesterdayAttendance = Attendance::where('employee_id', $employee->id)
+                        ->whereDate('attendance_date', $yesterday)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($yesterdayAttendance && in_array($this->hours->currentState($yesterdayAttendance)['state'], ['working', 'break'], true)) {
+                        $attendance = $yesterdayAttendance;
+                    }
                 }
-            } elseif (in_array($action, ['paid_break', 'unpaid_break'], true)) {
-                $entries[] = $this->hours->entry('break', $now, $action === 'paid_break');
-                $attendance->entries = $entries;
-                $attendance->break_start_time = $time;
-            } elseif ($action === 'end_break') {
-                $entries[] = $this->hours->entry('resume', $now);
-                $attendance->entries = $entries;
-                $attendance->break_end_time = $time;
-                $this->hours->applyHours($attendance);
-            } elseif ($action === 'checkout') {
-                $this->hours->assertCanCheckOut($attendance, $now);
-                $entries[] = $this->hours->entry('checkout', $now);
-                $attendance->entries = $entries;
-                $attendance->check_out = $time;
-                $this->hours->applyHours($attendance);
-            }
+
+                if (! $attendance) {
+                    $attendance = Attendance::where('employee_id', $employee->id)
+                        ->whereDate('attendance_date', $today)
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                if (! $attendance) {
+                    $attendance = new Attendance([
+                        'employee_id' => $employee->id,
+                        'attendance_date' => $today,
+                        'entries' => [],
+                        'attendance' => 'Present',
+                    ]);
+                }
+
+                $entries = is_array($attendance->entries) ? $attendance->entries : [];
+                $state = $attendance->exists ? $this->hours->currentState($attendance)['state'] : 'none';
+
+                if ($action === 'checkin' && ! in_array($state, ['none', 'out'], true)) {
+                    $earlyError = 'Employee is already clocked in.';
+
+                    return;
+                }
+                if (in_array($action, ['paid_break', 'unpaid_break'], true) && $state !== 'working') {
+                    $earlyError = 'Employee must be clocked in to start a break.';
+
+                    return;
+                }
+                if ($action === 'end_break' && $state !== 'break') {
+                    $earlyError = 'Employee is not currently on a break.';
+
+                    return;
+                }
+                if ($action === 'checkout') {
+                    if ($state === 'break') {
+                        $earlyError = 'End the active break before checking out.';
+
+                        return;
+                    }
+                    if ($state !== 'working') {
+                        $earlyError = 'Check-out needs a check-in first.';
+
+                        return;
+                    }
+                }
+
+                $shouldPush = (bool) config('hr.square.push_timecards') && (bool) $employee->square_team_member_id;
+
+                if ($action === 'checkin' && $shouldPush) {
+                    try {
+                        $this->pusher->assertNoOpenTimecard($employee);
+                    } catch (OpenSquareTimecardException $e) {
+                        $earlyError = $e->getMessage();
+
+                        return;
+                    } catch (SquareHrException $e) {
+                        $pushError = $e->getMessage();
+                    }
+                }
+
+                if ($action === 'checkin') {
+                    $entries[] = $this->hours->entry('checkin', $now);
+                    $attendance->entries = $entries;
+                    $attendance->attendance = 'Present';
+                    if (! $attendance->check_in) {
+                        $attendance->check_in = $time;
+                    }
+                } elseif (in_array($action, ['paid_break', 'unpaid_break'], true)) {
+                    $entries[] = $this->hours->entry('break', $now, $action === 'paid_break');
+                    $attendance->entries = $entries;
+                    $attendance->break_start_time = $time;
+                } elseif ($action === 'end_break') {
+                    $entries[] = $this->hours->entry('resume', $now);
+                    $attendance->entries = $entries;
+                    $attendance->break_end_time = $time;
+                    $this->hours->applyHours($attendance);
+                } elseif ($action === 'checkout') {
+                    $this->hours->assertCanCheckOut($attendance, $now);
+                    $entries[] = $this->hours->entry('checkout', $now);
+                    $attendance->entries = $entries;
+                    $attendance->check_out = $time;
+                    $this->hours->applyHours($attendance);
+                }
+
+                $attendance->save();
+            });
         } catch (InvalidAttendanceTimes $e) {
             return $this->fail($request, $e->getMessage(), 422);
         }
 
-        $attendance->save();
+        if ($earlyError !== null) {
+            return $this->fail($request, $earlyError, 422);
+        }
 
         if ($shouldPush) {
             if ($pushError !== null) {

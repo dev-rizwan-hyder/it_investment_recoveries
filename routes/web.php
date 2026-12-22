@@ -133,6 +133,7 @@ use App\Http\Controllers\User\DashboardController as UserDashboardController;
 use App\Http\Controllers\User\ReceivedIntakeController;
 use App\Http\Controllers\User\DataDestructionController;
 use App\Http\Controllers\User\ItAssetsController;
+use App\Http\Controllers\User\ConsignmentController;
 use App\Http\Controllers\User\UniversalWasteController;
 use App\Http\Controllers\User\EsgReportController;
 use App\Http\Controllers\User\RepairOrderController;
@@ -145,6 +146,7 @@ use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\EmployeeSquareController;
 use App\Http\Controllers\Admin\EmployeesController;
+use App\Http\Controllers\Admin\LeaveController;
 use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\TimeClockController;
 use App\Http\Controllers\Admin\PayrollController;
@@ -287,6 +289,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/bulk-delete', 'bulkDestroy')->name('bulk-delete');
         Route::get('/{id}', 'show')->name('show');
         Route::delete('/{id}', 'destroy')->name('destroy');
+    });
+
+    // User Consignment Routes
+    Route::controller(ConsignmentController::class)->prefix('user-consignment')->name('user.consignment.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{id}', 'show')->name('show');
     });
 
     // User Orders Routes
@@ -598,12 +606,20 @@ Route::middleware('auth')->group(function () {
         });
 
         // Employee Management
+        Route::post('employees/sync-square', [EmployeesController::class, 'syncSquare'])->name('employees.sync-square');
         Route::get('employees/{employee}/profile-report', [EmployeesController::class, 'profileReport'])->name('employees.profile-report');
         Route::get('employees/{employee}/square', [EmployeeSquareController::class, 'show'])->name('employees.square.show');
         Route::put('employees/{employee}/square', [EmployeeSquareController::class, 'update'])->name('employees.square.update');
+        Route::put('employees/{employee}/square/wage', [EmployeeSquareController::class, 'updateWage'])->name('employees.square.wage');
         Route::delete('employees/{employee}/square', [EmployeeSquareController::class, 'destroy'])->name('employees.square.destroy');
         Route::post('employees/{employee}/square/auto-link', [EmployeeSquareController::class, 'unlock'])->name('employees.square.auto-link');
         Route::resource('employees', EmployeesController::class);
+
+        // HR Holidays Management
+        Route::get('hr/holidays', [\App\Http\Controllers\Admin\HolidayController::class, 'index'])->name('hr.holidays.index');
+        Route::post('hr/holidays', [\App\Http\Controllers\Admin\HolidayController::class, 'store'])->name('hr.holidays.store');
+        Route::post('hr/holidays/seed-us', [\App\Http\Controllers\Admin\HolidayController::class, 'seedUs'])->name('hr.holidays.seed-us');
+        Route::delete('hr/holidays/{holiday}', [\App\Http\Controllers\Admin\HolidayController::class, 'destroy'])->name('hr.holidays.destroy');
 
         // HR Payroll Management
         Route::controller(PayrollController::class)->prefix('hr/payrolls')->name('payrolls.')->group(function () {
@@ -614,6 +630,16 @@ Route::middleware('auth')->group(function () {
             Route::get('/{payroll}/slip', 'slip')->name('slip');
             Route::patch('/{payroll}/mark-paid', 'markPaid')->name('mark-paid');
             Route::delete('/{payroll}', 'destroy')->name('destroy');
+        });
+
+        // HR Leaves & PTO
+        Route::controller(LeaveController::class)->prefix('hr/leaves')->name('leaves.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::patch('/{leave}/approve', 'approve')->name('approve');
+            Route::patch('/{leave}/reject', 'reject')->name('reject');
+            Route::delete('/{leave}', 'destroy')->name('destroy');
         });
 
         // Attendance Management
@@ -668,6 +694,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/attendance/clock/action', [TimeClockController::class, 'store'])->name('attendance.clock.action');
         Route::post('/attendance/clock/sync', [TimeClockController::class, 'syncSquare'])->name('attendance.clock.sync');
         Route::get('/attendance/list', [AttendanceController::class, 'list'])->name('attendance.list');
+        Route::post('/attendance/sync-square', [AttendanceController::class, 'syncSquare'])->name('attendance.sync-square');
         Route::get('attendance/{id}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');
         Route::put('attendance/{id}', [AttendanceController::class, 'update'])->name('attendance.update');
         Route::post('attendance/{id}/resolve-square-conflict', [AttendanceController::class, 'resolveSquareConflict'])->name('attendance.resolve-square-conflict');
@@ -764,16 +791,45 @@ Route::middleware('auth')->group(function () {
         // Run Pending DB Migrations & Clear Caches (Authenticated Admin Only)
         Route::get('/system/run-migrations', function () {
             try {
-                \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-                $migrateOutput = trim(\Illuminate\Support\Facades\Artisan::output());
+                $ran = \Illuminate\Support\Facades\DB::table('migrations')->pluck('migration')->all();
+                $batch = ((int) \Illuminate\Support\Facades\DB::table('migrations')->max('batch')) + 1;
+                $files = collect(glob(database_path('migrations/*.php')))
+                    ->map(fn ($p) => pathinfo($p, PATHINFO_FILENAME))
+                    ->sort()
+                    ->values();
+
+                $results = [];
+                foreach ($files as $migrationName) {
+                    if (in_array($migrationName, $ran, true)) {
+                        continue;
+                    }
+                    try {
+                        \Illuminate\Support\Facades\Artisan::call('migrate', [
+                            '--path' => 'database/migrations/' . $migrationName . '.php',
+                            '--force' => true,
+                        ]);
+                        $results[$migrationName] = 'migrated';
+                    } catch (\Throwable $me) {
+                        $msg = $me->getMessage();
+                        if (str_contains($msg, '42S01') || str_contains($msg, 'already exists') || str_contains($msg, '42S21') || str_contains($msg, 'Duplicate column')) {
+                            \Illuminate\Support\Facades\DB::table('migrations')->insert([
+                                'migration' => $migrationName,
+                                'batch' => $batch,
+                            ]);
+                            $results[$migrationName] = 'marked_existing';
+                        } else {
+                            $results[$migrationName] = 'error: ' . $msg;
+                        }
+                    }
+                }
 
                 \Illuminate\Support\Facades\Artisan::call('optimize:clear');
                 $clearOutput = trim(\Illuminate\Support\Facades\Artisan::output());
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Database migrations executed and caches cleared.',
-                    'migrate_output' => $migrateOutput,
+                    'message' => 'Database migrations processed and caches cleared.',
+                    'migrations' => $results,
                     'clear_output' => $clearOutput,
                 ]);
             } catch (\Throwable $e) {

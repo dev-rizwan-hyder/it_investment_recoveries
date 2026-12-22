@@ -10,10 +10,10 @@ return new class extends Migration
     {
         Schema::create('square_timecards', function (Blueprint $table) {
             $table->id();
-            $table->string('square_timecard_id')->collation('utf8mb4_bin')->unique();
+            $table->string('square_timecard_id', 191)->collation('utf8mb4_bin')->unique();
             $table->foreignId('employee_id')->nullable()->constrained('employees')->nullOnDelete();
             $table->foreignId('attendance_id')->nullable()->constrained('attendances')->nullOnDelete();
-            $table->string('square_team_member_id')->collation('utf8mb4_bin')->index();
+            $table->string('square_team_member_id', 191)->collation('utf8mb4_bin')->index();
             $table->string('square_location_id')->nullable();
             $table->date('attendance_date')->nullable()->index();
             $table->string('status', 20)->default('OPEN');

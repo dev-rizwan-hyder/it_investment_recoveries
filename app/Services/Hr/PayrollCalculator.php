@@ -4,12 +4,18 @@ namespace App\Services\Hr;
 
 use App\Models\Attendance;
 use App\Models\Employee;
+use App\Models\Holiday;
+use App\Models\Leave;
 use App\Models\SquareTimecard;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
 
 class PayrollCalculator
 {
-    public function __construct(private AttendanceHoursCalculator $hours) {}
+    public function __construct(
+        private AttendanceHoursCalculator $hours,
+        private SquareTeamSync $squareTeam,
+    ) {}
 
     /**
      * Calculate regular hours, overtime hours (Colorado COMPS rules from config/hr.php),
@@ -18,6 +24,8 @@ class PayrollCalculator
      * @return array{
      *   regular_hours: float,
      *   overtime_hours: float,
+     *   paid_leave_hours: float,
+     *   paid_leave_pay: float,
      *   total_hours: float,
      *   hourly_rate: float,
      *   overtime_rate: float,
@@ -51,8 +59,15 @@ class PayrollCalculator
 
         $fallbackRate = $this->fallbackHourlyRate($employee);
 
+        $holidays = \Illuminate\Support\Facades\Schema::hasTable('holidays')
+            ? Holiday::whereBetween('holiday_date', [$startDate, $endDate])
+                ->get()
+                ->keyBy(fn ($h) => $h->holiday_date->format('Y-m-d'))
+            : collect();
+
         // Group attendance days by workweek start date (no averaging across weeks).
         $weeks = [];
+        $workedDates = [];
 
         foreach ($attendances as $attendance) {
             $summary = $this->hours->summarize($attendance);
@@ -62,6 +77,8 @@ class PayrollCalculator
             }
 
             $day = CarbonImmutable::parse(substr((string) $attendance->attendance_date, 0, 10), $tz);
+            $dayKey = $day->toDateString();
+            $workedDates[$dayKey] = true;
             $weekKey = $day->startOfWeek($workweekStart)->toDateString();
 
             $dayCards = $timecardsByAttendance->get($attendance->id, collect());
@@ -72,7 +89,9 @@ class PayrollCalculator
                 $cardHoursTotal = 0.0;
                 foreach ($dayCards as $tc) {
                     $tcHours = $this->timecardWorkedHours($tc);
-                    $rate = $tc->hourly_rate_cents !== null ? ($tc->hourly_rate_cents / 100) : $fallbackRate;
+                    $rate = ($tc->hourly_rate_cents !== null && $tc->hourly_rate_cents > 0)
+                        ? ($tc->hourly_rate_cents / 100)
+                        : $fallbackRate;
                     $dayEarnings += $tcHours * $rate;
                     $cardHoursTotal += $tcHours;
 
@@ -90,6 +109,11 @@ class PayrollCalculator
                 if ($maxShift > $consecutiveThreshold) {
                     $consecutiveOt = $maxShift - $consecutiveThreshold;
                 }
+            }
+
+            $holiday = $holidays->get($dayKey);
+            if ($holiday && $holiday->worked_multiplier > 1) {
+                $dayEarnings *= (float) $holiday->worked_multiplier;
             }
 
             $dailyOt = max(0.0, $dayHours - $dailyThreshold);
@@ -118,28 +142,86 @@ class PayrollCalculator
             $totalOvertimePay += $weekOt * $weekRegularRate * $multiplier;
         }
 
-        $totalHours = $totalRegularHours + $totalOvertimeHours;
-        $avgHourlyRate = $totalHours > 0
-            ? (($totalBasicSalary + ($totalOvertimeHours > 0 ? ($totalOvertimePay / $multiplier) : 0.0)) / $totalHours)
+        $holidayHours = 0.0;
+        $holidayPay = 0.0;
+        foreach ($holidays as $hDate => $holiday) {
+            if ($holiday->is_paid && ! isset($workedDates[$hDate]) && $holiday->paid_hours > 0) {
+                $holidayHours += (float) $holiday->paid_hours;
+                $holidayPay += (float) $holiday->paid_hours * $fallbackRate;
+            }
+        }
+
+        $totalHours = $totalRegularHours + $totalOvertimeHours + $holidayHours;
+        $avgHourlyRate = ($totalRegularHours + $totalOvertimeHours) > 0
+            ? (($totalBasicSalary + ($totalOvertimeHours > 0 ? ($totalOvertimePay / $multiplier) : 0.0)) / ($totalRegularHours + $totalOvertimeHours))
             : $fallbackRate;
 
-        $regularHours = round($totalRegularHours, 2);
-        $overtimeHours = round($totalOvertimeHours, 2);
+        // Approved paid leaves are paid at the regular rate and never trigger daily/weekly overtime (Colorado COMPS).
+        $paidLeaveHours = $this->approvedPaidLeaveHours($employee, $startDate, $endDate);
         $hourlyRate = round($avgHourlyRate, 2);
+        $paidLeavePay = round($paidLeaveHours * $hourlyRate, 2);
+
+        $regularHours = round($totalRegularHours + $holidayHours + $paidLeaveHours, 2);
+        $overtimeHours = round($totalOvertimeHours, 2);
         $overtimeRate = round($hourlyRate * $multiplier, 2);
-        $basicSalary = round($totalBasicSalary, 2);
+        $basicSalary = round($totalBasicSalary + $holidayPay, 2);
         $overtimePay = round($totalOvertimePay, 2);
 
         return [
             'regular_hours' => $regularHours,
             'overtime_hours' => $overtimeHours,
-            'total_hours' => round($totalHours, 2),
+            'paid_leave_hours' => round($paidLeaveHours, 2),
+            'paid_leave_pay' => $paidLeavePay,
+            'holiday_hours' => round($holidayHours, 2),
+            'holiday_pay' => round($holidayPay, 2),
+            'total_hours' => round($totalHours + $paidLeaveHours, 2),
             'hourly_rate' => $hourlyRate,
             'overtime_rate' => $overtimeRate,
             'basic_salary' => $basicSalary,
             'overtime_pay' => $overtimePay,
-            'gross_pay' => round($basicSalary + $overtimePay, 2),
+            'gross_pay' => round($basicSalary + $overtimePay + $paidLeavePay, 2),
         ];
+    }
+
+    private function approvedPaidLeaveHours(Employee $employee, string $startDate, string $endDate): float
+    {
+        $paidTypes = config('hr.payroll.paid_leave_types', ['paid', 'sick']);
+        if (! is_array($paidTypes) || $paidTypes === []) {
+            return 0.0;
+        }
+
+        $leaves = Leave::where('employee_id', $employee->id)
+            ->where('status', 'approved')
+            ->whereIn('type', $paidTypes)
+            ->whereDate('start_date', '<=', $endDate)
+            ->whereDate('end_date', '>=', $startDate)
+            ->get(['start_date', 'end_date', 'hours']);
+
+        $periodStart = CarbonImmutable::parse($startDate);
+        $periodEnd = CarbonImmutable::parse($endDate);
+        $total = 0.0;
+
+        foreach ($leaves as $leave) {
+            $leaveStart = CarbonImmutable::parse($leave->start_date->toDateString());
+            $leaveEnd = CarbonImmutable::parse($leave->end_date->toDateString());
+            $leaveDays = max(1, $leaveStart->diffInDays($leaveEnd) + 1);
+
+            $overlapStart = $leaveStart->greaterThan($periodStart) ? $leaveStart : $periodStart;
+            $overlapEnd = $leaveEnd->lessThan($periodEnd) ? $leaveEnd : $periodEnd;
+
+            if ($overlapEnd->lessThan($overlapStart)) {
+                continue;
+            }
+
+            $overlapDays = $overlapStart->diffInDays($overlapEnd) + 1;
+            $hours = (float) $leave->hours;
+
+            $total += $overlapDays >= $leaveDays
+                ? $hours
+                : round($hours * ($overlapDays / $leaveDays), 2);
+        }
+
+        return round($total, 2);
     }
 
     private function fallbackHourlyRate(Employee $employee): float
@@ -149,8 +231,29 @@ class PayrollCalculator
             ->orderByDesc('start_at')
             ->value('hourly_rate_cents');
 
-        if ($latestCents !== null) {
+        if ($latestCents !== null && $latestCents > 0) {
             return round($latestCents / 100, 2);
+        }
+
+        if ($employee->square_team_member_id) {
+            try {
+                $ws = app(SquareWageService::class)->getWageSetting($employee);
+                if ($ws) {
+                    if (($ws['pay_type'] ?? 'HOURLY') === 'SALARY' && ($ws['annual_rate'] ?? 0) > 0) {
+                        $weeklyHours = max(1, (int) ($ws['weekly_hours'] ?? 40));
+
+                        return round($ws['annual_rate'] / 52 / $weeklyHours, 2);
+                    }
+                    if (($ws['hourly_rate'] ?? 0) > 0) {
+                        return round((float) $ws['hourly_rate'], 2);
+                    }
+                }
+            } catch (SquareHrException $e) {
+                Log::warning('Could not fetch fallback Square wage for payroll', [
+                    'employee_id' => $employee->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         }
 
         return 0.0;

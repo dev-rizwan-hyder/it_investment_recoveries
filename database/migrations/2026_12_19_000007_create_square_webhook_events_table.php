@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('square_webhook_events', function (Blueprint $table) {
             $table->id();
-            $table->string('event_id')->collation('utf8mb4_bin')->unique();
+            $table->string('event_id', 191)->collation('utf8mb4_bin')->unique();
             $table->string('event_type');
             $table->timestamp('received_at');
             $table->timestamp('processed_at')->nullable();

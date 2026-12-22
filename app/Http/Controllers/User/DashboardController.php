@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pallet;
 use App\Models\DataDestructionItem;
 use App\Models\ItAssetsItem;
+use App\Models\ConsignmentItem;
 use App\Models\Client;
 use App\Models\RepairEntry;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,7 @@ class DashboardController extends Controller
 
         $totalIntakes = 0;
         $totalItAssets = 0;
+        $totalConsignment = 0;
         $totalDestruction = 0;
         $totalUniversalWaste = 0;
         $totalRepairs = 0;
@@ -62,6 +64,7 @@ class DashboardController extends Controller
                 };
 
                 $totalItAssets = ItAssetsItem::whereIn('pallet_number', $palletNumbers)->where($itemNotDraftScope)->count();
+                $totalConsignment = ConsignmentItem::whereIn('pallet_number', $palletNumbers)->where($itemNotDraftScope)->count();
                 $totalDestruction = DataDestructionItem::whereIn('pallet_number', $palletNumbers)->where($itemNotDraftScope)->count();
                 $totalUniversalWaste = DB::table('universal_waste_items')->whereIn('pallet_number', $palletNumbers)->where($itemNotDraftScope)->count();
 
@@ -127,6 +130,7 @@ class DashboardController extends Controller
         return view('user.dashboard', compact(
             'totalIntakes',
             'totalItAssets',
+            'totalConsignment',
             'totalDestruction',
             'totalUniversalWaste',
             'totalRepairs',

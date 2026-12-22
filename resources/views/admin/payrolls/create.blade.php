@@ -155,6 +155,19 @@
 
                         <div class="grid grid-cols-2 gap-2.5">
                             <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700">Paid Leave Hours</label>
+                                <input type="number" step="0.01" min="0" id="paid_leave_hours" name="paid_leave_hours" value="{{ old('paid_leave_hours', '0') }}"
+                                    class="calc-input w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold outline-none focus:border-blue-500 focus:bg-white">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700">Paid Leave Pay ($)</label>
+                                <input type="number" step="0.01" min="0" id="paid_leave_pay" name="paid_leave_pay" value="{{ old('paid_leave_pay', '0.00') }}"
+                                    class="calc-input w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold outline-none focus:border-blue-500 focus:bg-white">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="space-y-1">
                                 <label class="block text-xs font-bold text-slate-700">Bonus ($)</label>
                                 <input type="number" step="0.01" min="0" id="bonus" name="bonus" value="{{ old('bonus', '0.00') }}"
                                     class="calc-input w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold outline-none focus:border-blue-500 focus:bg-white">
@@ -284,8 +297,9 @@
         function recalcPayroll() {
             const basic = num('basic_salary');
             const otPay = num('overtime_hours') * num('overtime_rate');
+            const leavePay = num('paid_leave_pay');
             const extra = num('bonus') + num('allowances');
-            const gross = basic + otPay + extra;
+            const gross = basic + otPay + leavePay + extra;
             const deductions = num('tax_deduction') + num('advance_deduction') + num('other_deductions');
             const net = Math.max(0, gross - deductions);
 
@@ -331,6 +345,8 @@
                     document.getElementById('basic_salary').value = Number(s.basic_salary || 0).toFixed(2);
                     document.getElementById('overtime_hours').value = Number(s.overtime_hours || 0).toFixed(2);
                     document.getElementById('overtime_rate').value = Number(s.overtime_rate || 0).toFixed(2);
+                    document.getElementById('paid_leave_hours').value = Number(s.paid_leave_hours || 0).toFixed(2);
+                    document.getElementById('paid_leave_pay').value = Number(s.paid_leave_pay || 0).toFixed(2);
                     if (s.total_hours > 0) {
                         document.getElementById('total_hours_worked').value = Number(s.total_hours).toFixed(2);
                     }

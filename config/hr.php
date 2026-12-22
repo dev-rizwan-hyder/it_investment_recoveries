@@ -25,6 +25,7 @@ return [
     */
     'payroll' => [
         'workweek_start' => env('HR_WORKWEEK_START', 'Sunday'),
+        'paid_leave_types' => ['paid', 'sick'],
         'overtime' => [
             'weekly_threshold' => (float) env('HR_OT_WEEKLY_THRESHOLD', 40),
             'daily_threshold' => (float) env('HR_OT_DAILY_THRESHOLD', 12),

@@ -9,8 +9,6 @@
         $brands = array_map('trim', array_filter(explode(',', $item->brand ?? '')));
         $models = array_map('trim', array_filter(explode(',', $item->model ?? '')));
         $serials = array_map('trim', array_filter(explode(',', $item->serial_number ?? '')));
-        $prevAssetTags = array_map('trim', array_filter(explode(',', $item->previous_asset_tag_sn ?? '')));
-        $mfgSerials = array_map('trim', array_filter(explode(',', $item->manufacture_serial_number ?? '')));
         $firstItemName = $items[0] ?? 'IT Assets Item';
         $moreCount = max(0, count($items) - 1);
     @endphp
@@ -33,10 +31,22 @@
                 class="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 bg-[#f1f5f9] hover:bg-[#e2e8f0] text-[#475569] text-[12px] font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm">
                 <i class="fas fa-arrow-left mr-2"></i> Back
             </a>
-            <a href="{{ route('admin.it-assets-entries.edit-page', ['id' => $item->id]) }}"
-                class="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 bg-[#2563eb] hover:bg-blue-700 text-white text-[12px] font-bold uppercase tracking-wider rounded-xl transition-all shadow-md">
-                <i class="fas fa-edit mr-2"></i> Edit
-            </a>
+            @if ($item->status === 'Completed')
+                <div class="relative inline-flex flex-1 sm:flex-none group">
+                    <button type="button" disabled
+                        class="w-full inline-flex items-center justify-center px-6 py-3 bg-[#e2e8f0] text-[#94a3b8] text-[12px] font-bold uppercase tracking-wider rounded-xl cursor-not-allowed">
+                        <i class="fas fa-lock mr-2"></i> Completed
+                    </button>
+                    <span class="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[240px] rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg z-20 text-center">
+                        Completed — change status to In Progress to edit
+                    </span>
+                </div>
+            @else
+                <a href="{{ route('admin.it-assets-entries.edit-page', ['id' => $item->id]) }}"
+                    class="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 bg-[#2563eb] hover:bg-blue-700 text-white text-[12px] font-bold uppercase tracking-wider rounded-xl transition-all shadow-md">
+                    <i class="fas fa-edit mr-2"></i> Edit
+                </a>
+            @endif
         </div>
     </div>
 
@@ -55,8 +65,6 @@
                         <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Item Name</th>
                         <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Brand</th>
                         <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Model</th>
-                        <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Previous Asset Tag SN</th>
-                        <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Manufacture Serial Number</th>
                         <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">ITIR Asset Serial Number</th>
                     </tr>
                 </thead>
@@ -67,13 +75,11 @@
                             <td class="px-4 py-3 font-bold text-[#1e293b]">{{ $itemName }}</td>
                             <td class="px-4 py-3 text-[#475569]">{{ $brands[$index] ?? '—' }}</td>
                             <td class="px-4 py-3 text-[#475569]">{{ $models[$index] ?? '—' }}</td>
-                            <td class="px-4 py-3 text-[#475569] font-mono text-[12px]">{{ $prevAssetTags[$index] ?? '—' }}</td>
-                            <td class="px-4 py-3 text-[#475569] font-mono text-[12px]">{{ $mfgSerials[$index] ?? '—' }}</td>
                             <td class="px-4 py-3 text-[#475569] font-mono text-[12px]">{{ $serials[$index] ?? '—' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-6 text-center text-[#cbd5e1] font-bold">No items</td>
+                            <td colspan="5" class="px-4 py-6 text-center text-[#cbd5e1] font-bold">No items</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -214,22 +220,23 @@
         </div>
     @endif
 
-    <!-- Photos -->
-    @if ($item->photos_paths && count($item->photos_paths) > 0)
-        <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8 mb-6">
-            <div class="flex items-center gap-2 mb-6 pb-4 border-b border-[#e2e8f0]">
-                <i class="fa-solid fa-images text-[#3b82f6] text-[14px]"></i>
-                <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Photos & Attachments</h3>
-            </div>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <!-- Photos & Attachments -->
+    <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8 mb-6">
+        <div class="flex items-center gap-2 mb-6 pb-4 border-b border-[#e2e8f0]">
+            <i class="fa-solid fa-images text-[#3b82f6] text-[14px]"></i>
+            <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Photos & Attachments</h3>
+            <span class="ml-auto bg-[#eff6ff] text-[#2563eb] px-3 py-1 rounded-full text-[12px] font-black">{{ is_array($item->photos_paths) ? count($item->photos_paths) : 0 }} Files</span>
+        </div>
+        @if ($item->photos_paths && count($item->photos_paths) > 0)
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 @foreach ($item->photos_paths as $photo)
-                    <div class="rounded-lg overflow-hidden border border-[#e2e8f0] hover:shadow-md transition-all">
-                        <img src="{{ $photo }}" alt="Photo" class="w-full h-32 object-cover" onerror="this.src='/images/placeholder.png'">
-                    </div>
+                    @include('admin.intake.it-assets._attachment-card', ['photo' => $photo, 'editable' => false])
                 @endforeach
             </div>
-        </div>
-    @endif
+        @else
+            <p class="text-[13px] font-bold text-[#94a3b8] text-center py-4">No photos or attachments uploaded.</p>
+        @endif
+    </div>
 
     <!-- Timestamps -->
     <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8">

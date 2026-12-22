@@ -8,7 +8,15 @@
                 <h1 class="text-2xl font-black text-slate-800 tracking-tight">Attendance Detail Logs</h1>
                 <p class="text-sm text-slate-500 font-medium">Review and manage detailed employee time logs.</p>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center flex-wrap gap-3">
+                <form method="POST" action="{{ route('admin.attendance.sync-square') }}" class="inline">
+                    @csrf
+                    <button type="submit"
+                        class="inline-flex items-center px-4 py-2.5 bg-emerald-600 text-white text-sm font-bold rounded-xl shadow-sm hover:bg-emerald-700 transition-all active:scale-95">
+                        <i class="fas fa-sync-alt mr-2"></i>
+                        Sync from Square
+                    </button>
+                </form>
                 <a href="{{ route('admin.attendance.clock') }}"
                     class="inline-flex items-center px-4 py-2.5 bg-indigo-600 text-white text-sm font-bold rounded-xl shadow-sm hover:bg-indigo-700 transition-all active:scale-95">
                     <i class="fas fa-clock mr-2"></i>
@@ -21,6 +29,18 @@
                 </a>
             </div>
         </div>
+
+        @if (session('success'))
+            <div class="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-sm font-bold text-emerald-700">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-sm font-bold text-rose-700">
+                {{ session('error') }}
+            </div>
+        @endif
 
         @if ($errors->any())
             <div class="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-sm font-bold text-rose-700">
@@ -206,9 +226,13 @@
                                 <td class="p-5">
                                     @php
                                         $hours = app(\App\Services\Hr\AttendanceHoursCalculator::class);
-                                        ['working_seconds' => $workingSeconds, 'break_seconds' => $breakSeconds] = $hours->summarize($record);
+                                        ['working_seconds' => $workingSeconds] = $hours->summarize($record);
+                                        $breakInfo = $hours->breakSummary($record);
+                                        $totalBreakSeconds = $breakInfo['total_seconds'];
                                         $workingDuration = $hours->format($workingSeconds);
-                                        $breakDuration = $breakSeconds > 0 ? $hours->format($breakSeconds) : '--:--';
+                                        $breakDuration = $totalBreakSeconds > 0
+                                            ? $hours->format($totalBreakSeconds)
+                                            : ($breakInfo['on_break'] ? 'On break' : '--:--');
                                     @endphp
 
                                     <span
@@ -220,13 +244,24 @@
                                     </span>
                                 </td>
                                 <td class="p-5">
-                                    <span
-                                        class="inline-flex items-center text-xs font-bold 
-                                        {{ $breakSeconds >= 60 ? 'text-amber-600 bg-amber-50' : 'text-slate-400 bg-slate-50' }} 
-                                        px-3 py-1.5 rounded-xl border border-current opacity-80">
-                                        <i class="fas fa-pause-circle mr-1.5 text-[10px]"></i>
-                                        {{ $breakDuration }}
-                                    </span>
+                                    <div class="flex flex-col items-start gap-1">
+                                        <span
+                                            class="inline-flex items-center text-xs font-bold 
+                                            {{ ($totalBreakSeconds > 0 || $breakInfo['on_break']) ? 'text-amber-600 bg-amber-50' : 'text-slate-400 bg-slate-50' }} 
+                                            px-3 py-1.5 rounded-xl border border-current opacity-80">
+                                            <i class="fas fa-pause-circle mr-1.5 text-[10px]"></i>
+                                            {{ $breakDuration }}
+                                        </span>
+                                        @if ($breakInfo['paid_seconds'] > 0 && $breakInfo['unpaid_seconds'] > 0)
+                                            <span class="text-[10px] font-semibold text-slate-500">
+                                                Paid: {{ $hours->format($breakInfo['paid_seconds']) }} · Unpaid: {{ $hours->format($breakInfo['unpaid_seconds']) }}
+                                            </span>
+                                        @elseif ($breakInfo['paid_seconds'] > 0)
+                                            <span class="text-[10px] font-semibold text-emerald-600">Paid break</span>
+                                        @elseif ($breakInfo['on_break'])
+                                            <span class="text-[10px] font-semibold text-amber-600">Active break</span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="p-5 text-right">
                                     <div class="flex justify-end items-center gap-2">

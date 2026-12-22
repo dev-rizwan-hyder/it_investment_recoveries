@@ -133,6 +133,7 @@ class DataDestructionEntries {
         });
 
         $(document).on('click', '[data-action="editItem"]', (e) => {
+            if ($(e.currentTarget).prop('disabled')) return;
             const itemId = $(e.currentTarget).data('item-id');
             this.editItem(itemId);
         });
@@ -536,9 +537,9 @@ class DataDestructionEntries {
                 <option value="Draft" ${item.status === 'Draft' ? 'selected' : ''}>Draft</option>
                 <option value="Recieved" ${['Recieved', 'Received'].includes(item.status) ? 'selected' : ''}>Recieved</option>
                 <option value="In Progress" ${item.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                <option value="Ready for Inventory" ${item.status === 'Ready for Inventory' ? 'selected' : ''}>Ready for Inventory</option>
                 <option value="Completed" ${item.status === 'Completed' ? 'selected' : ''}>Completed</option>
-                ${!['Draft', 'Recieved', 'Received', 'In Progress', 'Ready for Inventory', 'Completed'].includes(item.status) ? `<option value="${item.status}" selected>${item.status}</option>` : ''}
+                <option value="Transferred Refurb/Ecommerce" ${item.status === 'Transferred Refurb/Ecommerce' ? 'selected' : ''}>Transferred Refurb/Ecommerce</option>
+                ${!['Draft', 'Recieved', 'Received', 'In Progress', 'Completed', 'Transferred Refurb/Ecommerce'].includes(item.status) ? `<option value="${item.status}" selected>${item.status}</option>` : ''}
             </select>
         `;
 
@@ -639,10 +640,22 @@ class DataDestructionEntries {
                             class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-500 transition-all hover:bg-orange-500 hover:text-white active:scale-90">
                         <i class="fas fa-print text-[11px]"></i>
                     </button>
-                    <button data-action="editItem" data-item-id="${item.id}" title="Edit Item"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 transition-all hover:bg-emerald-600 hover:text-white active:scale-90">
-                        <i class="fas fa-edit text-[11px]"></i>
-                    </button>
+                    ${item.status === 'Completed' ? `
+                        <div class="relative inline-flex group">
+                            <button type="button" data-action="editItem" data-item-id="${item.id}" disabled
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed">
+                                <i class="fas fa-lock text-[11px]"></i>
+                            </button>
+                            <span class="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[210px] rounded-lg bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-white shadow-lg z-20 text-center">
+                                Completed — change status to In Progress to edit
+                            </span>
+                        </div>
+                    ` : `
+                        <button data-action="editItem" data-item-id="${item.id}" title="Edit Item"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 transition-all hover:bg-emerald-600 hover:text-white active:scale-90">
+                            <i class="fas fa-edit text-[11px]"></i>
+                        </button>
+                    `}
 
                     <span class="flex-1"></span>
 
@@ -947,9 +960,15 @@ class DataDestructionEntries {
         $('#destruction-modal-photos').html(photoGallery);
         
         // Attach edit button handler
-        $('#destruction-btn-modal-edit').off('click').on('click', () => {
-            this.editItem(item.id);
-        });
+        const isCompleted = item.status === 'Completed';
+        $('#destruction-btn-modal-edit')
+            .prop('disabled', isCompleted)
+            .toggleClass('opacity-50 cursor-not-allowed', isCompleted)
+            .attr('title', isCompleted ? 'Completed items cannot be edited. Change status to In Progress first.' : 'Edit Item')
+            .off('click')
+            .on('click', () => {
+                if (!isCompleted) this.editItem(item.id);
+            });
 
         // Attach print button handler
         $('#destruction-btn-modal-print').off('click').on('click', () => {

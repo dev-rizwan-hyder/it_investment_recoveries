@@ -149,6 +149,8 @@ class PayrollController extends Controller
             'basic_salary' => ['required', 'numeric', 'min:0'],
             'overtime_hours' => ['nullable', 'numeric', 'min:0'],
             'overtime_rate' => ['nullable', 'numeric', 'min:0'],
+            'paid_leave_hours' => ['nullable', 'numeric', 'min:0'],
+            'paid_leave_pay' => ['nullable', 'numeric', 'min:0'],
             'bonus' => ['nullable', 'numeric', 'min:0'],
             'allowances' => ['nullable', 'numeric', 'min:0'],
             'tax_deduction' => ['nullable', 'numeric', 'min:0'],
@@ -179,9 +181,11 @@ class PayrollController extends Controller
         $otHours = (float) ($validated['overtime_hours'] ?? 0);
         $otRate = (float) ($validated['overtime_rate'] ?? 0);
         $otPay = round($otHours * $otRate, 2);
+        $paidLeaveHours = (float) ($validated['paid_leave_hours'] ?? 0);
+        $paidLeavePay = round((float) ($validated['paid_leave_pay'] ?? 0), 2);
         $bonus = (float) ($validated['bonus'] ?? 0);
         $allowances = (float) ($validated['allowances'] ?? 0);
-        $gross = round($basic + $otPay + $bonus + $allowances, 2);
+        $gross = round($basic + $otPay + $paidLeavePay + $bonus + $allowances, 2);
 
         $tax = (float) ($validated['tax_deduction'] ?? 0);
         $advance = (float) ($validated['advance_deduction'] ?? 0);
@@ -207,6 +211,8 @@ class PayrollController extends Controller
             'overtime_hours' => $otHours,
             'overtime_rate' => $otRate,
             'overtime_pay' => $otPay,
+            'paid_leave_hours' => $paidLeaveHours,
+            'paid_leave_pay' => $paidLeavePay,
             'bonus' => $bonus,
             'allowances' => $allowances,
             'gross_salary' => $gross,
