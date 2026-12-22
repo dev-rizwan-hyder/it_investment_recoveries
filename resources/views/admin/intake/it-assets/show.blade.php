@@ -9,8 +9,6 @@
         $brands = array_map('trim', array_filter(explode(',', $item->brand ?? '')));
         $models = array_map('trim', array_filter(explode(',', $item->model ?? '')));
         $serials = array_map('trim', array_filter(explode(',', $item->serial_number ?? '')));
-        $prevAssetTags = array_map('trim', array_filter(explode(',', $item->previous_asset_tag_sn ?? '')));
-        $mfgSerials = array_map('trim', array_filter(explode(',', $item->manufacture_serial_number ?? '')));
         $firstItemName = $items[0] ?? 'IT Assets Item';
         $moreCount = max(0, count($items) - 1);
     @endphp
@@ -55,8 +53,6 @@
                         <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Item Name</th>
                         <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Brand</th>
                         <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Model</th>
-                        <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Previous Asset Tag SN</th>
-                        <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">Manufacture Serial Number</th>
                         <th class="text-left px-4 py-3 font-bold text-[#64748b] bg-[#f8fafc]">ITIR Asset Serial Number</th>
                     </tr>
                 </thead>
@@ -67,13 +63,11 @@
                             <td class="px-4 py-3 font-bold text-[#1e293b]">{{ $itemName }}</td>
                             <td class="px-4 py-3 text-[#475569]">{{ $brands[$index] ?? '—' }}</td>
                             <td class="px-4 py-3 text-[#475569]">{{ $models[$index] ?? '—' }}</td>
-                            <td class="px-4 py-3 text-[#475569] font-mono text-[12px]">{{ $prevAssetTags[$index] ?? '—' }}</td>
-                            <td class="px-4 py-3 text-[#475569] font-mono text-[12px]">{{ $mfgSerials[$index] ?? '—' }}</td>
                             <td class="px-4 py-3 text-[#475569] font-mono text-[12px]">{{ $serials[$index] ?? '—' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-6 text-center text-[#cbd5e1] font-bold">No items</td>
+                            <td colspan="5" class="px-4 py-6 text-center text-[#cbd5e1] font-bold">No items</td>
                         </tr>
                     @endforelse
                 </tbody>

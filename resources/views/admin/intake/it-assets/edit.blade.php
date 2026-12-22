@@ -9,8 +9,6 @@
         $brands = array_map('trim', array_filter(explode(',', $item->brand ?? '')));
         $models = array_map('trim', array_filter(explode(',', $item->model ?? '')));
         $serials = array_map('trim', array_filter(explode(',', $item->serial_number ?? '')));
-        $prevAssetTags = array_map('trim', array_filter(explode(',', $item->previous_asset_tag_sn ?? '')));
-        $mfgSerials = array_map('trim', array_filter(explode(',', $item->manufacture_serial_number ?? '')));
         $firstItemName = $items[0] ?? 'IT Assets Item';
         $moreCount = max(0, count($items) - 1);
     @endphp
@@ -78,14 +76,6 @@
                             <div class="space-y-2">
                                 <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Model</label>
                                 <input type="text" name="items[{{ $index }}][model]" value="{{ $models[$index] ?? '' }}" class="w-full p-3 border border-[#e2e8f0] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Previous Asset Tag SN</label>
-                                <input type="text" name="items[{{ $index }}][previous_asset_tag_sn]" value="{{ $prevAssetTags[$index] ?? '' }}" class="w-full p-3 border border-[#e2e8f0] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10" placeholder="e.g., AT123456">
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Manufacture Serial Number</label>
-                                <input type="text" name="items[{{ $index }}][manufacture_serial_number]" value="{{ $mfgSerials[$index] ?? '' }}" class="w-full p-3 border border-[#e2e8f0] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10" placeholder="e.g., MSN789012">
                             </div>
                              <div class="space-y-2">
                                 <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">ITIR Asset Serial Number</label>
@@ -382,8 +372,6 @@
         const brands = [];
         const models = [];
         const serials = [];
-        const prevAssetTags = [];
-        const mfgSerials = [];
 
         // Find all item input rows
         document.querySelectorAll('.border[data-index], .border.border-\\[\\#e2e8f0\\]').forEach(row => {
@@ -391,15 +379,11 @@
             const brandInput = row.querySelector('input[name*="[brand]"]');
             const modelInput = row.querySelector('input[name*="[model]"]');
             const serialInput = row.querySelector('input[name*="[serial_number]"]');
-            const prevAssetInput = row.querySelector('input[name*="[previous_asset_tag_sn]"]');
-            const mfgSerialInput = row.querySelector('input[name*="[manufacture_serial_number]"]');
 
             if (nameInput) names.push(nameInput.value.trim());
             if (brandInput) brands.push(brandInput.value.trim());
             if (modelInput) models.push(modelInput.value.trim());
             if (serialInput) serials.push(serialInput.value.trim());
-            if (prevAssetInput) prevAssetTags.push(prevAssetInput.value.trim());
-            if (mfgSerialInput) mfgSerials.push(mfgSerialInput.value.trim());
         });
 
         // If no rows were found, try a different approach
@@ -415,12 +399,6 @@
             });
             document.querySelectorAll('input[name*="[serial_number]"]').forEach(input => {
                 serials.push(input.value.trim());
-            });
-            document.querySelectorAll('input[name*="[previous_asset_tag_sn]"]').forEach(input => {
-                prevAssetTags.push(input.value.trim());
-            });
-            document.querySelectorAll('input[name*="[manufacture_serial_number]"]').forEach(input => {
-                mfgSerials.push(input.value.trim());
             });
         }
 
@@ -461,22 +439,6 @@
             serialField.name = 'serial_number';
             serialField.value = serials.filter(s => s).join(', ');
             form.appendChild(serialField);
-        }
-
-        if (prevAssetTags.length > 0) {
-            const prevAssetField = document.createElement('input');
-            prevAssetField.type = 'hidden';
-            prevAssetField.name = 'previous_asset_tag_sn';
-            prevAssetField.value = prevAssetTags.filter(p => p).join(', ');
-            form.appendChild(prevAssetField);
-        }
-
-        if (mfgSerials.length > 0) {
-            const mfgSerialField = document.createElement('input');
-            mfgSerialField.type = 'hidden';
-            mfgSerialField.name = 'manufacture_serial_number';
-            mfgSerialField.value = mfgSerials.filter(m => m).join(', ');
-            form.appendChild(mfgSerialField);
         }
     });
 

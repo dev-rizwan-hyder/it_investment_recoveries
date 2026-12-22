@@ -56,10 +56,25 @@
                     <i class="fas fa-trash-alt text-sm"></i>
                 </button>
             `;
+            const serialFieldHtml = `
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">ITIR Asset Serial Number</label>
+                    <div class="flex gap-1.5">
+                        <input type="text" class="dd-item-serial form-input flex-1 min-w-0 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. ABC123XYZ" value="${this.escapeHtml(item.serial || '')}">
+                        <button type="button" class="generate-dd-serial-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="serial" title="Generate Serial Number">
+                            <i class="fas fa-magic text-[11px]"></i> Gen
+                        </button>
+                        <button type="button" class="scan-dd-serial-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="serial" title="Scan Barcode">
+                            <i class="fas fa-camera text-[11px]"></i> Scan
+                        </button>
+                    </div>
+                </div>
+            `;
+            const isItAssets = this.intakeType === 'IT Assets Intake';
             return `
                 <div class="dd-item-row p-5 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl relative group animate-in fade-in duration-300" data-index="${idx}">
                     ${removeBtnHtml}
-                    <div class="grid grid-cols-1 md:grid-cols-${this.intakeType === 'IT Assets Intake' ? 4 : 3} gap-4 pr-6">
+                    <div class="grid grid-cols-1 md:grid-cols-${isItAssets ? 4 : 3} gap-4 pr-6">
                         <div class="space-y-1.5">
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Item Name</label>
                             <input type="text" class="dd-item-name form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Laptop" value="${this.escapeHtml(item.name || '')}">
@@ -72,14 +87,10 @@
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Model</label>
                             <input type="text" class="dd-item-model form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Latitude" value="${this.escapeHtml(item.model || '')}">
                         </div>
-                        ${this.intakeType === 'IT Assets Intake' ? `
-                        <div class="space-y-1.5">
-                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Description</label>
-                            <input type="text" class="dd-item-description form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. Description" value="${this.escapeHtml(item.description || '')}">
-                        </div>
-                        ` : ''}
+                        ${isItAssets ? serialFieldHtml : ''}
                     </div>
                     
+                    ${!isItAssets ? `
                     <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 pr-6">
                         <div class="space-y-1.5">
                             <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Previous Asset Tag SN</label>
@@ -107,18 +118,10 @@
                         </div>
                     </div>
                     
-                    <div class="mt-4 space-y-1.5 pr-6">
-                        <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">ITIR Asset Serial Number</label>
-                        <div class="flex gap-1.5">
-                            <input type="text" class="dd-item-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. ABC123XYZ" value="${this.escapeHtml(item.serial || '')}">
-                            <button type="button" class="generate-dd-serial-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="serial" title="Generate Serial Number">
-                                <i class="fas fa-magic text-[11px]"></i> Gen
-                            </button>
-                            <button type="button" class="scan-dd-serial-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="${idx}" data-field="serial" title="Scan Barcode">
-                                <i class="fas fa-camera text-[11px]"></i> Scan
-                            </button>
-                        </div>
+                    <div class="mt-4 pr-6">
+                        ${serialFieldHtml}
                     </div>
+                    ` : ''}
                     
                     <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between">
                         <span class="text-[11px] font-bold text-slate-400">SEQ #${idx + 1}</span>
@@ -141,11 +144,6 @@
             row.querySelector(".dd-item-model")?.addEventListener("input", (e) => {
                 this.ddItems[idx].model = e.target.value;
             });
-            if (this.intakeType === 'IT Assets Intake') {
-                row.querySelector(".dd-item-description")?.addEventListener("input", (e) => {
-                    this.ddItems[idx].description = e.target.value;
-                });
-            }
             row.querySelector(".dd-item-serial")?.addEventListener("input", (e) => {
                 this.ddItems[idx].serial = e.target.value;
             });
@@ -305,8 +303,10 @@
                     ${this.renderLabelRow("Brand", brand)}
                     ${this.renderLabelRow("Model", model)}
                     ${this.renderLabelRow("ITIR Asset Serial Number", serial)}
+                    ${this.intakeType !== "IT Assets Intake" ? `
                     ${this.renderLabelRow("Previous Asset Tag SN", previousAssetTag)}
                     ${this.renderLabelRow("Manufacture Serial Number", manufactureSerial)}
+                    ` : ""}
                     ${this.renderLabelRow("Intake Barcode", intakeBarcode)}
                     ${this.renderLabelRow("Date", createdDate)}
                 </div>
