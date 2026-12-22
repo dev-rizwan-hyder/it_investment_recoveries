@@ -11,6 +11,7 @@ use App\Services\Hr\InvalidAttendanceTimes;
 use App\Services\Hr\OpenSquareTimecardException;
 use App\Services\Hr\SquareHrException;
 use App\Services\Hr\SquareTimecardPusher;
+use App\Services\Hr\SquareTimecardSync;
 
 class TimeClockController extends Controller
 {
@@ -72,6 +73,9 @@ class TimeClockController extends Controller
             'today' => $today,
             'nowIso' => $now->toIso8601String(),
             'timezone' => $tz,
+            'squarePushEnabled' => (bool) config('hr.square.push_timecards'),
+            'squareEnvironment' => strtolower(trim((string) config('services.square.environment'))),
+            'squareAllowProduction' => (bool) config('hr.square.allow_production'),
         ]);
     }
 
@@ -201,6 +205,33 @@ class TimeClockController extends Controller
         return $request->expectsJson()
             ? response()->json(['status' => 'success', 'message' => $message], 200)
             : redirect()->route('admin.attendance.clock')->with('success', $message);
+    }
+
+    public function syncSquare(SquareTimecardSync $sync)
+    {
+        $tz = config('hr.timezone');
+        $to = $this->hours->now();
+        $days = max(1, (int) config('hr.square.sync_days', 14));
+        $from = $to->subDays($days - 1);
+        $locationId = config('services.square.location_id') ?: null;
+
+        try {
+            $summary = $sync->syncRange($from, $to, $locationId);
+        } catch (SquareHrException $e) {
+            return redirect()->route('admin.attendance.clock')->with('error', 'Square sync failed: ' . $e->getMessage());
+        }
+
+        $message = sprintf(
+            'Square sync complete (%s to %s): %d created, %d updated, %d unchanged, %d open.',
+            $from->toDateString(),
+            $to->toDateString(),
+            $summary['created'],
+            $summary['updated'],
+            $summary['unchanged'],
+            $summary['open']
+        );
+
+        return redirect()->route('admin.attendance.clock')->with('success', $message);
     }
 
     private function fail(TimeClockActionRequest $request, string $message, int $status)
