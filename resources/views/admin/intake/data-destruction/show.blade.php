@@ -33,10 +33,22 @@
                 class="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 bg-[#f1f5f9] hover:bg-[#e2e8f0] text-[#475569] text-[12px] font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm">
                 <i class="fas fa-arrow-left mr-2"></i> Back
             </a>
-            <a href="{{ route('admin.data-destruction-entries.edit-page', ['id' => $item->id]) }}"
-                class="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 bg-[#2563eb] hover:bg-blue-700 text-white text-[12px] font-bold uppercase tracking-wider rounded-xl transition-all shadow-md">
-                <i class="fas fa-edit mr-2"></i> Edit
-            </a>
+            @if ($item->status === 'Completed')
+                <div class="relative inline-flex flex-1 sm:flex-none group">
+                    <button type="button" disabled
+                        class="w-full inline-flex items-center justify-center px-6 py-3 bg-[#e2e8f0] text-[#94a3b8] text-[12px] font-bold uppercase tracking-wider rounded-xl cursor-not-allowed">
+                        <i class="fas fa-lock mr-2"></i> Completed
+                    </button>
+                    <span class="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[240px] rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg z-20 text-center">
+                        Completed — change status to In Progress to edit
+                    </span>
+                </div>
+            @else
+                <a href="{{ route('admin.data-destruction-entries.edit-page', ['id' => $item->id]) }}"
+                    class="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 bg-[#2563eb] hover:bg-blue-700 text-white text-[12px] font-bold uppercase tracking-wider rounded-xl transition-all shadow-md">
+                    <i class="fas fa-edit mr-2"></i> Edit
+                </a>
+            @endif
         </div>
     </div>
 

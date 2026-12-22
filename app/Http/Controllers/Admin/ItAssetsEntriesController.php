@@ -66,6 +66,10 @@ class ItAssetsEntriesController extends Controller
     {
         try {
             $item = ItAssetsItem::findOrFail($id);
+            if ($item->status === 'Completed') {
+                return redirect()->route('admin.it-assets-entries.show', ['id' => $item->id])
+                    ->with('error', 'Completed entries cannot be edited. Change status to In Progress first.');
+            }
             $categories = \App\Store\Models\Category::whereNull('parent_id')->orderBy('name')->get();
             $subCategories = \App\Store\Models\Category::whereNotNull('parent_id')->orderBy('name')->get();
             $pallets = Pallet::orderBy('barcode_number', 'asc')->get();
@@ -253,6 +257,12 @@ class ItAssetsEntriesController extends Controller
     {
         try {
             $item = ItAssetsItem::findOrFail($itemId);
+            if ($item->status === 'Completed') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Completed entries cannot be edited. Change status to In Progress first.'
+                ], 403);
+            }
             if (!empty($item->pallet_number)) {
                 $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
                 if ($pallet) {
@@ -288,6 +298,13 @@ class ItAssetsEntriesController extends Controller
     {
         try {
             $item = ItAssetsItem::findOrFail($itemId);
+            if ($item->status === 'Completed') {
+                $msg = 'Completed entries cannot be edited. Change status to In Progress first.';
+                if ($request->expectsJson()) {
+                    return response()->json(['success' => false, 'message' => $msg], 403);
+                }
+                return redirect()->route('admin.it-assets-entries.show', ['id' => $item->id])->with('error', $msg);
+            }
             $previousPalletNumber = $item->pallet_number;
 
             // Edit page posts per-item arrays (items[i][name], ...): flatten to comma-separated columns
@@ -400,13 +417,8 @@ class ItAssetsEntriesController extends Controller
 
             $updatedPhotos = array_merge($existingPhotos, $newPhotos);
 
-            // Determine status based on net quantity
-            $newStatus = $item->status;
-            $netQuantity = (int)$normalized['quantity'] - ((int)($normalized['reuse_quantity'] ?? 0) + (int)($normalized['scrap_quantity'] ?? 0) + (int)($normalized['transferred_quantity'] ?? 0));
-            
-            if ($netQuantity <= 0) {
-                $newStatus = 'Completed';
-            }
+            // After editing and saving, mark the entry as Completed
+            $newStatus = 'Completed';
 
             $empVal = $validated['it_assets_employee'] ?? $request->it_assets_employee ?? $validated['intake_employee'] ?? $request->intake_employee;
 

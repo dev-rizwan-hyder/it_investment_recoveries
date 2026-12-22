@@ -90,6 +90,7 @@ class ItAssetsEntries {
         });
 
         $(document).on('click', '[data-action="editItem"]', (e) => {
+            if ($(e.currentTarget).prop('disabled')) return;
             const itemId = $(e.currentTarget).data('item-id');
             window.location.href = `${baseUrl}/${itemId}/edit-page`;
         });
@@ -515,10 +516,22 @@ class ItAssetsEntries {
                             class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-orange-500 transition-all hover:bg-orange-500 hover:text-white active:scale-90">
                         <i class="fas fa-print text-[11px]"></i>
                     </button>
-                    <button data-action="editItem" data-item-id="${item.id}" title="Edit Item"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-purple-200 bg-purple-50 text-purple-600 transition-all hover:bg-purple-600 hover:text-white active:scale-90">
-                        <i class="fas fa-edit text-[11px]"></i>
-                    </button>
+                    ${item.status === 'Completed' ? `
+                        <div class="relative inline-flex group">
+                            <button type="button" data-action="editItem" data-item-id="${item.id}" disabled
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed">
+                                <i class="fas fa-lock text-[11px]"></i>
+                            </button>
+                            <span class="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[210px] rounded-lg bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-white shadow-lg z-20 text-center">
+                                Completed — change status to In Progress to edit
+                            </span>
+                        </div>
+                    ` : `
+                        <button data-action="editItem" data-item-id="${item.id}" title="Edit Item"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-purple-200 bg-purple-50 text-purple-600 transition-all hover:bg-purple-600 hover:text-white active:scale-90">
+                            <i class="fas fa-edit text-[11px]"></i>
+                        </button>
+                    `}
 
                     <span class="flex-1"></span>
 
@@ -764,7 +777,15 @@ class ItAssetsEntries {
             : '<div class="text-slate-400 text-xs font-bold py-4">No photos found</div>';
         $('#it-assets-modal-photos').html(photoGallery);
 
-        $('#it-assets-btn-modal-edit').off('click').on('click', () => this.editItem(item.id));
+        const isCompleted = item.status === 'Completed';
+        $('#it-assets-btn-modal-edit')
+            .prop('disabled', isCompleted)
+            .toggleClass('opacity-50 cursor-not-allowed', isCompleted)
+            .attr('title', isCompleted ? 'Completed items cannot be edited. Change status to In Progress first.' : 'Edit Item')
+            .off('click')
+            .on('click', () => {
+                if (!isCompleted) this.editItem(item.id);
+            });
         $('#it-assets-btn-modal-print').off('click').on('click', () => this.printItemLabel(item));
     }
 

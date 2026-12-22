@@ -185,6 +185,10 @@ class DataDestructionEntriesController extends Controller
     {
         try {
             $item = DataDestructionItem::findOrFail($id);
+            if ($item->status === 'Completed') {
+                return redirect()->route('admin.data-destruction-entries.show', ['id' => $item->id])
+                    ->with('error', 'Completed entries cannot be edited. Change status to In Progress first.');
+            }
             $categories = \App\Store\Models\Category::whereNull('parent_id')->orderBy('name')->get();
             $subCategories = \App\Store\Models\Category::whereNotNull('parent_id')->orderBy('name')->get();
             $pallets = Pallet::orderBy('barcode_number', 'asc')->get();
@@ -253,6 +257,12 @@ class DataDestructionEntriesController extends Controller
     {
         try {
             $item = DataDestructionItem::findOrFail($itemId);
+            if ($item->status === 'Completed') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Completed entries cannot be edited. Change status to In Progress first.'
+                ], 403);
+            }
             if (!empty($item->pallet_number)) {
                 $pallet = Pallet::where('barcode_number', $item->pallet_number)->first();
                 if ($pallet) {
@@ -288,6 +298,13 @@ class DataDestructionEntriesController extends Controller
     {
         try {
             $item = DataDestructionItem::findOrFail($itemId);
+            if ($item->status === 'Completed') {
+                $msg = 'Completed entries cannot be edited. Change status to In Progress first.';
+                if ($request->expectsJson()) {
+                    return response()->json(['success' => false, 'message' => $msg], 403);
+                }
+                return redirect()->route('admin.data-destruction-entries.show', ['id' => $item->id])->with('error', $msg);
+            }
             $previousPalletNumber = $item->pallet_number;
 
             $validated = $request->validate([
@@ -376,6 +393,7 @@ class DataDestructionEntriesController extends Controller
                     ? ($validated['data_destruction_employee'] ?? null)
                     : ($validated['universal_waste_employee'] ?? $item->data_destruction_employee),
                 'nist_data_processing_employee' => $validated['nist_data_processing_employee'] ?? $item->nist_data_processing_employee,
+                'status' => 'Completed',
                 'notes' => $validated['notes'] ?? '',
             ]);
             
