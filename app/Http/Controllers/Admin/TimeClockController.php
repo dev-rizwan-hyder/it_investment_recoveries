@@ -12,6 +12,7 @@ use App\Services\Hr\OpenSquareTimecardException;
 use App\Services\Hr\SquareHrException;
 use App\Services\Hr\SquareTimecardPusher;
 use App\Services\Hr\SquareTimecardSync;
+use Illuminate\Support\Facades\DB;
 
 class TimeClockController extends Controller
 {
