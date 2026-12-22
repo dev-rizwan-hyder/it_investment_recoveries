@@ -133,6 +133,7 @@ use App\Http\Controllers\User\DashboardController as UserDashboardController;
 use App\Http\Controllers\User\ReceivedIntakeController;
 use App\Http\Controllers\User\DataDestructionController;
 use App\Http\Controllers\User\ItAssetsController;
+use App\Http\Controllers\User\ConsignmentController;
 use App\Http\Controllers\User\UniversalWasteController;
 use App\Http\Controllers\User\EsgReportController;
 use App\Http\Controllers\User\RepairOrderController;
@@ -288,6 +289,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/bulk-delete', 'bulkDestroy')->name('bulk-delete');
         Route::get('/{id}', 'show')->name('show');
         Route::delete('/{id}', 'destroy')->name('destroy');
+    });
+
+    // User Consignment Routes
+    Route::controller(ConsignmentController::class)->prefix('user-consignment')->name('user.consignment.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{id}', 'show')->name('show');
     });
 
     // User Orders Routes
