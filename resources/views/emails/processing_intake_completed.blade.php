@@ -64,6 +64,10 @@
         $clientName = $client->name ?? 'Valued Client';
         $directLoginLink = $loginUrl ?? 'https://it-investmentrecoveries.com/login';
         $formattedBarcode = $displayBarcode ?? (method_exists($pallet, 'getDisplayBarcode') ? $pallet->getDisplayBarcode() : $pallet->barcode_number);
+        $rawJobNo = $jobNo ?? (isset($relatedPallets) ? collect($relatedPallets)->pluck('job_no')->filter()->first() : null) ?? $firstPallet?->job_no;
+        $jobNoDisplay = !empty($rawJobNo)
+            ? (preg_match('/^job/i', trim((string) $rawJobNo)) ? trim((string) $rawJobNo) : 'Job #: ' . trim((string) $rawJobNo))
+            : null;
 
         $isMultiple = !empty($hasMultipleEntries) && isset($relatedPallets) && count($relatedPallets) > 1;
         $totalEstimatedCount = isset($totals['estimated_count']) ? $totals['estimated_count'] : (int) ($pallet->estimated_count ?? 0);
@@ -96,6 +100,11 @@
                                     <span class="status-completed">
                                         ✓ Completed
                                     </span>
+                                    @if (!empty($jobNoDisplay))
+                                        <div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #e2e8f0;">
+                                            {{ $jobNoDisplay }}
+                                        </div>
+                                    @endif
                                 </td>
                             </tr>
                         </table>
@@ -112,9 +121,9 @@
                         </p>
                         <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 22px; color: #475569;">
                             @if($isMultiple)
-                                We are pleased to inform you that processing for all <strong>{{ $entriesCount }} entries</strong> of your intake pallet <strong>#{{ $formattedBarcode }}</strong> has been fully completed by E-Waste Recycling Standards & Procedures.
+                                We are pleased to inform you that processing for all <strong>{{ $entriesCount }} entries</strong> of your intake pallet <strong>#{{ $formattedBarcode }}</strong>@if(!empty($jobNoDisplay)) (<strong>{{ $jobNoDisplay }}</strong>)@endif has been fully completed by E-Waste Recycling Standards & Procedures.
                             @else
-                                We are pleased to inform you that processing for your intake pallet <strong>#{{ $formattedBarcode }}</strong> has been fully completed by E-Waste Recycling Standards & Procedures.
+                                We are pleased to inform you that processing for your intake pallet <strong>#{{ $formattedBarcode }}</strong>@if(!empty($jobNoDisplay)) (<strong>{{ $jobNoDisplay }}</strong>)@endif has been fully completed by E-Waste Recycling Standards & Procedures.
                             @endif
                         </p>
 
