@@ -119,6 +119,13 @@
             </div>
         </div>
 
+        <!-- Navigation Layout Switch (Left Sidebar vs Top Header Nav) -->
+        <button type="button" id="nav-layout-switch" title="Switch between Left Sidebar and Top Header Navigation"
+            class="hidden lg:inline-flex h-9 px-2.5 lg:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-xs font-bold items-center gap-1.5 transition-colors cursor-pointer">
+            <i id="nav-layout-switch-icon" class="fas fa-window-maximize text-xs" style="color: var(--app-accent, #2563eb);"></i>
+            <span id="nav-layout-switch-label" class="hidden xl:inline">Top Nav</span>
+        </button>
+
         <!-- Theme Customizer Trigger -->
         <button type="button" onclick="window.adminThemeCustomizer?.open()" title="Customize Theme & Sidebar Colors"
             class="h-9 px-2.5 lg:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors">

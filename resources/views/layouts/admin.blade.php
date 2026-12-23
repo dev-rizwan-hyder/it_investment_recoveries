@@ -151,6 +151,39 @@
             html[data-sidebar-collapsed="true"] .lg\:ml-68 {
                 margin-left: 0 !important;
             }
+            html[data-nav-layout="top"] #main-sidebar,
+            html[data-nav-layout="top"] #desktop-sidebar-toggle {
+                display: none !important;
+            }
+            html[data-nav-layout="top"] .lg\:ml-68 {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+            html[data-nav-layout="top"] .max-w-\[1600px\],
+            html[data-nav-layout="top"] .max-w-7xl,
+            html[data-nav-layout="top"] .max-w-8xl {
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            html[data-nav-layout="top"] #top-header-nav {
+                display: block !important;
+                background-color: var(--sidebar-bg, #ffffff) !important;
+            }
+            html[data-nav-layout="top"][data-sidebar-tone="dark"] #top-header-nav {
+                border-color: rgba(255, 255, 255, 0.12) !important;
+            }
+            html[data-nav-layout="top"][data-sidebar-tone="dark"] #top-header-nav .top-nav-pill:not([data-top-nav-active="true"]) {
+                color: #cbd5e1 !important;
+            }
+            html[data-nav-layout="top"][data-sidebar-tone="dark"] #top-header-nav .top-nav-pill:not([data-top-nav-active="true"]):hover {
+                background-color: rgba(255, 255, 255, 0.1) !important;
+                color: #ffffff !important;
+            }
+            html[data-nav-layout="top"][data-sidebar-tone="dark"] #top-header-nav img {
+                background: #ffffff;
+                padding: 2px 6px;
+                border-radius: 6px;
+            }
         }
 
         /* Global Drag Scroll Styles */
@@ -219,6 +252,9 @@
                 if (localStorage.getItem('admin_sidebar_collapsed') === 'true') {
                     document.documentElement.setAttribute('data-sidebar-collapsed', 'true');
                 }
+                if (localStorage.getItem('admin_nav_layout') === 'top') {
+                    document.documentElement.setAttribute('data-nav-layout', 'top');
+                }
             } catch (e) {}
         })();
     </script>
@@ -237,11 +273,27 @@
             </header>
 
             @include('admin.partials.navbar')
+            @include('admin.partials.header-nav')
 
             <main class="p-4 md:p-8 flex-1">
                 @yield('content')
                 @isset($slot) {{ $slot }} @endisset
             </main>
+
+            <footer class="no-print mt-auto border-t border-slate-200/80 bg-white/90 px-4 md:px-8 py-4 text-xs text-slate-500">
+                <div class="w-full flex flex-col sm:flex-row items-center justify-between gap-2">
+                    <p class="font-medium text-slate-600">
+                        &copy; {{ date('Y') }} <span class="font-bold text-slate-800">IT Investment Recoveries</span>. All rights reserved.
+                    </p>
+                    <p class="font-medium text-slate-500">
+                        Powered by
+                        <a href="https://bizonweb.online/" target="_blank" rel="noopener noreferrer"
+                           class="font-bold text-blue-600 hover:underline">
+                            BizonWeb
+                        </a>
+                    </p>
+                </div>
+            </footer>
         </div>
     </div>
 
@@ -292,6 +344,37 @@
                 }
                 syncDesktopSidebarIcon();
             });
+
+            // Header Switch: Left Sidebar <-> Top Header Nav
+            (function () {
+                const btn = document.getElementById('nav-layout-switch');
+                const icon = document.getElementById('nav-layout-switch-icon');
+                const label = document.getElementById('nav-layout-switch-label');
+                if (!btn) return;
+
+                function syncNavSwitchUi() {
+                    const isTop = document.documentElement.getAttribute('data-nav-layout') === 'top';
+                    if (icon) {
+                        icon.className = (isTop ? 'fas fa-columns' : 'fas fa-window-maximize') + ' text-xs';
+                    }
+                    if (label) {
+                        label.textContent = isTop ? 'Left Sidebar' : 'Top Nav';
+                    }
+                }
+                syncNavSwitchUi();
+
+                btn.addEventListener('click', function () {
+                    const isTop = document.documentElement.getAttribute('data-nav-layout') === 'top';
+                    if (isTop) {
+                        document.documentElement.removeAttribute('data-nav-layout');
+                        localStorage.setItem('admin_nav_layout', 'left');
+                    } else {
+                        document.documentElement.setAttribute('data-nav-layout', 'top');
+                        localStorage.setItem('admin_nav_layout', 'top');
+                    }
+                    syncNavSwitchUi();
+                });
+            })();
 
             // Global horizontal drag-to-scroll for tables
             document.querySelectorAll(".global-drag-scroll").forEach(slider => {
