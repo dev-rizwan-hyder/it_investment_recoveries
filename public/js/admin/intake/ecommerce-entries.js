@@ -1516,5 +1516,8 @@ function renderPhotoThumbnail(photosPaths, itemBarcode = "") {
     const galleryJson = JSON.stringify(photoUrls);
     const title = itemBarcode ? `Item ${itemBarcode}` : "Images";
     
+    if (typeof window.isZipFile === 'function' ? window.isZipFile(firstPhoto) : /\.zip(\?|$)/i.test(firstPhoto)) {
+        return `<div class="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto cursor-pointer hover:ring-2 hover:ring-amber-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to preview ZIP & download"><i class="fas fa-file-archive text-amber-500 text-lg"></i></div>`;
+    }
     return `<img src="${firstPhoto}" class="w-10 h-10 rounded-lg object-cover mx-auto cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to view all images" onerror="this.src='/images/placeholder.png'">`;
 }

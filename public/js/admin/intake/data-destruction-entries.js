@@ -713,14 +713,26 @@ class DataDestructionEntries {
 
         const galleryJson = JSON.stringify(photoUrls);
 
-        return photoUrls.slice(0, 4).map((url) => `
+        return photoUrls.slice(0, 4).map((url, idx) => {
+            const meta = typeof window.getAttachmentMeta === 'function' ? window.getAttachmentMeta(url) : { isImage: true };
+            if (!meta.isImage) {
+                return `
+                <a href="javascript:void(0)"
+                   class="relative flex flex-col items-center justify-center aspect-square overflow-hidden rounded-xl border border-slate-200 ${meta.bg} p-2 text-center transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
+                   onclick='openGallery(${galleryJson}, ${idx})'
+                   title="Click to preview ${meta.label}">
+                    <i class="fas ${meta.icon} ${meta.color} text-2xl mb-1"></i>
+                    <span class="text-[9px] font-black text-slate-600 uppercase">${meta.label}</span>
+                </a>`;
+            }
+            return `
             <a href="javascript:void(0)"
                class="relative block aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
-               onclick='openGallery(${galleryJson})'
+               onclick='openGallery(${galleryJson}, ${idx})'
                title="Click to view all images">
                 <img src="${this.escapeHtml(url)}" alt="${this.escapeHtml(itemBarcode || 'Item')}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
-            </a>
-        `).join('');
+            </a>`;
+        }).join('');
     }
 
     renderPagination(response) {
@@ -2132,6 +2144,9 @@ function renderPhotoThumbnail(photosPaths, itemBarcode = "") {
     const galleryJson = JSON.stringify(photoUrls);
     const title = itemBarcode ? `Item ${itemBarcode}` : "Images";
     
+    if (typeof window.isZipFile === 'function' ? window.isZipFile(firstPhoto) : /\.zip(\?|$)/i.test(firstPhoto)) {
+        return `<div class="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto cursor-pointer hover:ring-2 hover:ring-amber-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to preview ZIP & download"><i class="fas fa-file-archive text-amber-500 text-lg"></i></div>`;
+    }
     return `<img src="${firstPhoto}" class="w-10 h-10 rounded-lg object-cover mx-auto cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to view all images" onerror="this.src='/images/placeholder.png'">`;
 }
 

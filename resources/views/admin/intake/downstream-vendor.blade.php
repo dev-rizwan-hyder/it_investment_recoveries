@@ -175,6 +175,11 @@ const dvCsrf = "{{ csrf_token() }}";
             return '<span class="text-slate-200 text-xs font-bold">—</span>';
         }
         const url = dvFormatPhotoUrl(arr[0]);
+        const meta = typeof window.getAttachmentMeta === 'function' ? window.getAttachmentMeta(url) : { isImage: true };
+        if (!meta.isImage) {
+            const clickAction = meta.isZip ? `window.openZipPreview && window.openZipPreview('${url}', 'archive.zip')` : `window.open('${url}','_blank')`;
+            return `<div class="w-10 h-10 rounded-lg ${meta.bg} border border-slate-200 flex items-center justify-center mx-auto cursor-pointer hover:ring-2 hover:ring-amber-500 transition-all" onclick="${clickAction}" title="Click to preview ${meta.label}"><i class="fas ${meta.icon} ${meta.color} text-lg"></i></div>`;
+        }
         return `<img src="${url}" class="w-10 h-10 rounded-lg object-cover mx-auto cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all" onclick="window.open('${url}','_blank')" onerror="this.src='/images/placeholder.png'">`;
     }
 
@@ -190,10 +195,21 @@ const dvCsrf = "{{ csrf_token() }}";
             </div>`;
         }
         const urls = arr.map(dvFormatPhotoUrl).filter(Boolean);
-        return urls.slice(0, 4).map(url => `
+        return urls.slice(0, 4).map(url => {
+            const meta = typeof window.getAttachmentMeta === 'function' ? window.getAttachmentMeta(url) : { isImage: true };
+            if (!meta.isImage) {
+                const clickAction = meta.isZip ? `window.openZipPreview && window.openZipPreview('${url}', 'archive.zip')` : `window.open('${url}','_blank')`;
+                return `
+                <a href="javascript:void(0)" class="relative flex flex-col items-center justify-center aspect-square overflow-hidden rounded-xl border border-slate-200 ${meta.bg} p-2 text-center transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer" onclick="${clickAction}" title="Click to preview ${meta.label}">
+                    <i class="fas ${meta.icon} ${meta.color} text-2xl mb-1"></i>
+                    <span class="text-[9px] font-black text-slate-600 uppercase">${meta.label}</span>
+                </a>`;
+            }
+            return `
             <a href="javascript:void(0)" class="relative block aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer" onclick="window.open('${url}','_blank')" title="Click to view image">
                 <img src="${url}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
-            </a>`).join('');
+            </a>`;
+        }).join('');
     }
 
     function dvCard(item) {

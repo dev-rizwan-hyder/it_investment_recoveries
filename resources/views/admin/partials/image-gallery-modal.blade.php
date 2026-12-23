@@ -53,6 +53,7 @@
                     <h3 id="docGalleryFileName" class="text-white text-base font-extrabold break-all"></h3>
                     <p id="docGalleryFileType" class="text-slate-400 text-xs font-bold uppercase mt-1 tracking-wider"></p>
                 </div>
+                <div id="docGalleryZipContents" class="hidden w-full bg-slate-50 rounded-2xl p-4 text-left border border-slate-200"></div>
                 <div class="flex items-center gap-3 w-full mt-2">
                     <a id="docGalleryOpenBtn" href="#" target="_blank" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all">
                         <i class="fas fa-external-link-alt text-xs"></i> Open File
@@ -239,6 +240,16 @@
                 if (docDownloadBtn) {
                     docDownloadBtn.href = currentImage;
                     if (extractedFilename) docDownloadBtn.setAttribute('download', extractedFilename);
+                }
+                const zipBox = document.getElementById('docGalleryZipContents');
+                if (zipBox) {
+                    if ((fileInfo.label === 'ARCHIVE' || (typeof window.isZipFile === 'function' && window.isZipFile(currentImage))) && typeof window.renderZipContentsInto === 'function') {
+                        zipBox.classList.remove('hidden');
+                        window.renderZipContentsInto(zipBox, currentImage, displayName);
+                    } else {
+                        zipBox.classList.add('hidden');
+                        zipBox.innerHTML = '';
+                    }
                 }
             }
             if (zoomToolbar) zoomToolbar.style.display = "none";

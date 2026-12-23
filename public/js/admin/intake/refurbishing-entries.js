@@ -479,16 +479,26 @@ const RefurbishingEntries = {
                     <div class="flex justify-between items-start">
                         <div class="flex items-center gap-3">
                             <input type="checkbox" class="item-select h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" data-item-id="${item.id}">
-                            ${item.photos_paths && item.photos_paths.length > 0 
-                                ? item.photos_paths.length === 1
-                                    ? `<img src="${this.getPhotoUrl(item.photos_paths[0])}" class="w-12 h-12 rounded-xl border object-cover cursor-pointer hover:opacity-80 gallery-image" data-photos='${JSON.stringify(item.photos_paths.map(p => this.getPhotoUrl(p)))}'>`
-                                    : `<div class="relative w-12 h-12 group cursor-pointer gallery-image" data-photos='${JSON.stringify(item.photos_paths.map(p => this.getPhotoUrl(p)))}'>
-                                        <img src="${this.getPhotoUrl(item.photos_paths[0])}" class="w-full h-full rounded-xl border object-cover">
-                                        <div class="absolute inset-0 bg-black/40 rounded-xl transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
-                                            <span class="text-white font-bold text-sm">+${item.photos_paths.length - 1}</span>
-                                        </div>
-                                      </div>`
-                                : `<div class="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center text-slate-300"><i class="fas fa-box"></i></div>`}
+                            ${(() => {
+                                if (!item.photos_paths || item.photos_paths.length === 0) {
+                                    return `<div class="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center text-slate-300"><i class="fas fa-box"></i></div>`;
+                                }
+                                const firstUrl = this.getPhotoUrl(item.photos_paths[0]);
+                                const allUrls = JSON.stringify(item.photos_paths.map(p => this.getPhotoUrl(p)));
+                                const meta = typeof window.getAttachmentMeta === 'function' ? window.getAttachmentMeta(firstUrl) : { isImage: true };
+                                const thumbInner = meta.isImage
+                                    ? `<img src="${firstUrl}" class="w-full h-full rounded-xl border object-cover">`
+                                    : `<div class="w-full h-full rounded-xl border border-slate-200 ${meta.bg} flex items-center justify-center"><i class="fas ${meta.icon} ${meta.color} text-lg"></i></div>`;
+                                if (item.photos_paths.length === 1) {
+                                    return `<div class="w-12 h-12 rounded-xl overflow-hidden cursor-pointer hover:opacity-80 gallery-image" data-photos='${allUrls}'>${thumbInner}</div>`;
+                                }
+                                return `<div class="relative w-12 h-12 group cursor-pointer gallery-image" data-photos='${allUrls}'>
+                                    ${thumbInner}
+                                    <div class="absolute inset-0 bg-black/40 rounded-xl transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
+                                        <span class="text-white font-bold text-sm">+${item.photos_paths.length - 1}</span>
+                                    </div>
+                                </div>`;
+                            })()}
                             <div>
                                 <p class="text-[10px] font-bold text-slate-400 uppercase mb-0.5">${item.barcode}</p>
                                 <h4 class="text-sm font-black text-slate-900 leading-tight">${item.name}</h4>
@@ -866,14 +876,30 @@ const RefurbishingEntries = {
                 let existingPhotosHtml = '';
                 if (item.photos_paths && item.photos_paths.length > 0) {
                     item.photos_paths.forEach(path => {
-                        existingPhotosHtml += `
-                            <div class="relative w-24 h-24 group rounded-2xl overflow-hidden border border-slate-200 shadow-sm" data-photo-path="${path}">
-                                <img src="${this.getPhotoUrl(path)}" class="w-full h-full object-cover">
-                                <button type="button" class="absolute inset-0 bg-red-600/70 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200" onclick="RefurbishingEntries.markPhotoForDeletion('${path}')">
-                                    <i class="fas fa-trash-alt"></i>
-                                </button>
-                            </div>
-                        `;
+                        const url = this.getPhotoUrl(path);
+                        const meta = typeof window.getAttachmentMeta === 'function' ? window.getAttachmentMeta(url) : { isImage: true };
+                        if (meta.isImage) {
+                            existingPhotosHtml += `
+                                <div class="relative w-24 h-24 group rounded-2xl overflow-hidden border border-slate-200 shadow-sm" data-photo-path="${path}">
+                                    <img src="${url}" class="w-full h-full object-cover">
+                                    <button type="button" class="absolute inset-0 bg-red-600/70 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200" onclick="RefurbishingEntries.markPhotoForDeletion('${path}')">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            existingPhotosHtml += `
+                                <div class="relative w-24 h-24 group rounded-2xl overflow-hidden border border-slate-200 ${meta.bg} shadow-sm flex flex-col items-center justify-center p-2 text-center" data-photo-path="${path}">
+                                    <i class="fas ${meta.icon} ${meta.color} text-2xl mb-1"></i>
+                                    <span class="text-[9px] font-bold text-slate-700 truncate w-full">${meta.label}</span>
+                                    <div class="absolute inset-0 bg-slate-900/75 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center gap-1 transition-all duration-200">
+                                        ${meta.isZip ? `<button type="button" class="w-6 h-6 rounded bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center text-[10px]" onclick="window.openZipPreview && window.openZipPreview('${url}', 'archive.zip')" title="Preview ZIP"><i class="fas fa-eye"></i></button>` : ''}
+                                        <a href="${url}" download class="w-6 h-6 rounded bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-[10px]" title="Download"><i class="fas fa-download"></i></a>
+                                        <button type="button" class="w-6 h-6 rounded bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-[10px]" onclick="RefurbishingEntries.markPhotoForDeletion('${path}')" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
+                                </div>
+                            `;
+                        }
                     });
                 }
                 $('#existing-photos').html(existingPhotosHtml);
@@ -1946,6 +1972,9 @@ const RefurbishingEntries = {
         const galleryJson = JSON.stringify(photoUrls);
         const title = itemBarcode ? `Item ${itemBarcode}` : "Images";
         
+        if (typeof window.isZipFile === 'function' ? window.isZipFile(firstPhoto) : /\.zip(\?|$)/i.test(firstPhoto)) {
+            return `<div class="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto cursor-pointer hover:ring-2 hover:ring-amber-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to preview ZIP & download"><i class="fas fa-file-archive text-amber-500 text-lg"></i></div>`;
+        }
         return `<img src="${firstPhoto}" class="w-10 h-10 rounded-lg object-cover mx-auto cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to view all images" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;120&quot; height=&quot;120&quot;><rect width=&quot;100%&quot; height=&quot;100%&quot; fill=&quot;%23f1f5f9&quot;/><text x=&quot;50%&quot; y=&quot;50%&quot; dominant-baseline=&quot;middle&quot; text-anchor=&quot;middle&quot; fill=&quot;%2394a3b8&quot; font-size=&quot;12&quot; font-family=&quot;Arial&quot;>No Image</text></svg>';">`;
     }
 };

@@ -151,10 +151,74 @@ class ThumbnailHelper
         }
 
         $ext = strtolower((string) ($photo->getClientOriginalExtension() ?: 'bin'));
-        $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'csv', 'xlsx', 'xls', 'doc', 'docx', 'txt'];
+        $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'csv', 'xlsx', 'xls', 'doc', 'docx', 'txt', 'zip', 'rar', '7z'];
         $safeExt = in_array($ext, $allowedExts, true) ? $ext : 'bin';
         $filename = $safePrefix . uniqid('', true) . '.' . $safeExt;
         $photo->move($destinationPath, $filename);
         return $folder . '/' . $filename;
+    }
+
+    /**
+     * Return display metadata (type, icon, colors, label, filename, url) for any stored photo/file path or data URI.
+     */
+    public static function attachmentMeta(string $rawPath): array
+    {
+        $rawPath = trim($rawPath);
+        $isDataUri = str_starts_with($rawPath, 'data:');
+
+        if ($isDataUri || preg_match('/^https?:\/\//i', $rawPath) === 1) {
+            $url = $rawPath;
+        } elseif (str_starts_with($rawPath, '/')) {
+            $url = $rawPath;
+        } else {
+            $url = asset($rawPath);
+        }
+
+        if ($isDataUri) {
+            $mime = strtolower(substr($rawPath, 5, max(0, (int) strpos($rawPath, ';') - 5)));
+            $isImage = str_starts_with($mime, 'image/');
+            $isZip = str_contains($mime, 'zip');
+            $isPdf = str_contains($mime, 'pdf');
+            if ($isZip) {
+                return ['url' => $url, 'isImage' => false, 'isZip' => true, 'isPdf' => false, 'icon' => 'fa-file-archive', 'color' => 'text-amber-500', 'bg' => 'bg-amber-50', 'label' => 'ZIP Archive', 'filename' => 'archive.zip'];
+            }
+            if ($isPdf) {
+                return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => true, 'icon' => 'fa-file-pdf', 'color' => 'text-red-500', 'bg' => 'bg-red-50', 'label' => 'PDF', 'filename' => 'document.pdf'];
+            }
+            if ($isImage) {
+                return ['url' => $url, 'isImage' => true, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-image', 'color' => 'text-emerald-500', 'bg' => 'bg-slate-50', 'label' => 'Image', 'filename' => 'image.jpg'];
+            }
+            if (str_contains($mime, 'csv') || str_contains($mime, 'excel') || str_contains($mime, 'spreadsheet')) {
+                return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-file-excel', 'color' => 'text-emerald-600', 'bg' => 'bg-emerald-50', 'label' => 'Spreadsheet', 'filename' => 'document.xlsx'];
+            }
+            if (str_contains($mime, 'word') || str_contains($mime, 'document')) {
+                return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-file-word', 'color' => 'text-blue-600', 'bg' => 'bg-blue-50', 'label' => 'Word', 'filename' => 'document.docx'];
+            }
+            return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-file-alt', 'color' => 'text-indigo-500', 'bg' => 'bg-indigo-50', 'label' => 'Attachment', 'filename' => 'attachment'];
+        }
+
+        $clean = strtok($rawPath, '?#') ?: $rawPath;
+        $ext = strtolower(pathinfo($clean, PATHINFO_EXTENSION));
+        $filename = basename($clean) ?: 'attachment';
+
+        if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'heic', 'avif'], true)) {
+            return ['url' => $url, 'isImage' => true, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-image', 'color' => 'text-emerald-500', 'bg' => 'bg-slate-50', 'label' => 'Image', 'filename' => $filename];
+        }
+        if ($ext === 'zip') {
+            return ['url' => $url, 'isImage' => false, 'isZip' => true, 'isPdf' => false, 'icon' => 'fa-file-archive', 'color' => 'text-amber-500', 'bg' => 'bg-amber-50', 'label' => 'ZIP Archive', 'filename' => $filename];
+        }
+        if (in_array($ext, ['rar', '7z', 'tar', 'gz'], true)) {
+            return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-file-archive', 'color' => 'text-amber-500', 'bg' => 'bg-amber-50', 'label' => strtoupper($ext), 'filename' => $filename];
+        }
+        if ($ext === 'pdf') {
+            return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => true, 'icon' => 'fa-file-pdf', 'color' => 'text-red-500', 'bg' => 'bg-red-50', 'label' => 'PDF', 'filename' => $filename];
+        }
+        if (in_array($ext, ['doc', 'docx'], true)) {
+            return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-file-word', 'color' => 'text-blue-600', 'bg' => 'bg-blue-50', 'label' => 'Word', 'filename' => $filename];
+        }
+        if (in_array($ext, ['xls', 'xlsx', 'csv'], true)) {
+            return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-file-excel', 'color' => 'text-emerald-600', 'bg' => 'bg-emerald-50', 'label' => strtoupper($ext), 'filename' => $filename];
+        }
+        return ['url' => $url, 'isImage' => false, 'isZip' => false, 'isPdf' => false, 'icon' => 'fa-file-alt', 'color' => 'text-slate-500', 'bg' => 'bg-slate-50', 'label' => $ext ? strtoupper($ext) : 'File', 'filename' => $filename];
     }
 }

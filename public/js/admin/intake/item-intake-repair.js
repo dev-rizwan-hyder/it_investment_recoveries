@@ -751,14 +751,34 @@
                     icon = "fas fa-file-excel text-emerald-600";
                     tag = "XLS";
                     tagColor = "text-emerald-600";
+                } else if (name.endsWith(".zip") || (file.type && file.type.includes("zip"))) {
+                    icon = "fas fa-file-archive text-amber-500";
+                    tag = "ZIP";
+                    tagColor = "text-amber-600";
                 }
 
                 div.innerHTML = `
                     <i class="${icon} text-lg mb-0.5"></i>
                     <span class="text-[9px] font-black ${tagColor}">${tag}</span>
                 `;
-                div.onclick = () => window.open(URL.createObjectURL(file), '_blank');
+                if (tag === "ZIP" && typeof window.openZipPreview === "function") {
+                    div.title = `${file.name} (Click to preview ZIP & download)`;
+                    div.onclick = () => window.openZipPreview(file, file.name);
+                } else {
+                    div.onclick = () => window.open(URL.createObjectURL(file), '_blank');
+                }
             }
+
+            const dlBtn = document.createElement("button");
+            dlBtn.type = "button";
+            dlBtn.className = "absolute bottom-1 right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[8px] opacity-0 group-hover:opacity-100 transition-opacity shadow z-10";
+            dlBtn.innerHTML = '<i class="fas fa-download"></i>';
+            dlBtn.title = "Download";
+            dlBtn.onclick = (e) => {
+                e.stopPropagation();
+                if (typeof window.downloadFileItem === "function") window.downloadFileItem(file, file.name);
+            };
+            div.appendChild(dlBtn);
 
             const delBtn = document.createElement("button");
             delBtn.type = "button";

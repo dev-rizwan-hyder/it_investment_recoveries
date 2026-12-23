@@ -323,6 +323,10 @@ class ConsignmentEntriesController extends Controller
                 'data_destruction_employee' => 'nullable|string|max:255',
                 'nist_data_processing_employee' => 'nullable|string|max:255',
                 'notes' => 'nullable|string',
+                'photos' => 'nullable|array',
+                'photos.*' => 'nullable|file|max:102400',
+                'removed_photos' => 'nullable|array',
+                'removed_photos.*' => 'nullable|string',
             ]);
 
             // Convert array-based items back to comma-separated strings
@@ -348,6 +352,32 @@ class ConsignmentEntriesController extends Controller
             if (in_array(strtolower($sanitizedPalletNumber), ['', 'undefined', 'null'], true)) {
                 $sanitizedPalletNumber = $item->pallet_number;
             }
+
+            $newPhotos = [];
+            if ($request->hasFile('photos')) {
+                foreach ($request->file('photos') as $photo) {
+                    if ($photo && $photo->isValid()) {
+                        $newPhotos[] = \App\Support\ThumbnailHelper::storeUploadedPhoto($photo, 'consignment_files');
+                    }
+                }
+            }
+            $existingPhotos = is_array($item->photos_paths) ? $item->photos_paths : [];
+            $removedPhotos = $request->input('removed_photos', []);
+            if (is_array($removedPhotos) && !empty($removedPhotos)) {
+                foreach ($removedPhotos as $removedPath) {
+                    if (is_string($removedPath) && $removedPath !== '' && !str_starts_with($removedPath, 'data:')) {
+                        $fullPath = public_path($removedPath);
+                        if (file_exists($fullPath)) {
+                            @unlink($fullPath);
+                        }
+                        if (Storage::disk('public')->exists($removedPath)) {
+                            Storage::disk('public')->delete($removedPath);
+                        }
+                    }
+                }
+                $existingPhotos = array_values(array_filter($existingPhotos, fn($p) => !in_array($p, $removedPhotos, true)));
+            }
+            $updatedPhotos = array_values(array_merge($existingPhotos, $newPhotos));
 
             $item->update([
                 'name' => implode(', ', $names),
@@ -377,6 +407,7 @@ class ConsignmentEntriesController extends Controller
                     : ($validated['universal_waste_employee'] ?? $item->data_destruction_employee),
                 'nist_data_processing_employee' => $validated['nist_data_processing_employee'] ?? $item->nist_data_processing_employee,
                 'notes' => $validated['notes'] ?? '',
+                'photos_paths' => $updatedPhotos,
             ]);
             
             $item->refresh();
@@ -704,7 +735,7 @@ class ConsignmentEntriesController extends Controller
                 'notes' => 'nullable|string',
                 'reuse_quantity' => 'nullable|integer|min:0',
                 'transferred_qty' => 'nullable|integer|min:0',
-                'photos.*' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+                'photos.*' => 'nullable|file|max:20480',
                 'barcode' => 'nullable|string',
             ]);
 

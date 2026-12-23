@@ -193,6 +193,7 @@
                                     elseif (str_contains($mime, 'csv')) $filename = 'document.csv';
                                     elseif (str_contains($mime, 'excel') || str_contains($mime, 'spreadsheet') || str_contains($mime, 'sheet')) $filename = 'document.xlsx';
                                     elseif (str_contains($mime, 'word') || str_contains($mime, 'processing')) $filename = 'document.docx';
+                                    elseif (str_contains($mime, 'zip')) $filename = 'archive.zip';
                                     else $filename = 'attachment';
                                 } else {
                                     $filename = basename($photo);
@@ -224,6 +225,8 @@
                                         $iconClass = 'fa-file-excel text-emerald-500';
                                     } elseif (str_contains(strtolower($photo), 'word') || str_contains(strtolower($filename), 'doc') || str_contains(strtolower($filename), 'docx')) {
                                         $iconClass = 'fa-file-word text-blue-600';
+                                    } elseif (str_contains(strtolower($photo), 'zip') || str_ends_with(strtolower($filename), '.zip')) {
+                                        $iconClass = 'fa-file-zipper text-amber-500';
                                     }
                                 @endphp
                                 <div class="group relative flex flex-col justify-between h-44 w-full rounded-2xl border border-slate-200/80 bg-slate-50/80 p-2.5 transition hover:border-emerald-300 hover:bg-slate-50 hover:shadow-xs">

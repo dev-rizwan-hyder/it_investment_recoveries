@@ -358,7 +358,7 @@
                                             </div>
                                         @else
                                             <div class="inline-flex items-center gap-1.5 cursor-pointer group"
-                                                 onclick="window.viewDocument('{{ $firstMedia['raw'] }}', '{{ $firstMedia['name'] }}')"
+                                                 onclick="window.viewDocument('{{ $firstMedia['url'] }}', '{{ addslashes($firstMedia['name']) }}')"
                                                  title="Click to view {{ $firstMedia['name'] }}">
                                                 <div class="h-9 px-2 rounded-lg border flex items-center gap-1.5 {{ $firstMedia['badge_class'] }} group-hover:border-blue-400 group-hover:shadow-sm transition-all">
                                                     <i class="{{ $firstMedia['icon'] }} text-xs"></i>

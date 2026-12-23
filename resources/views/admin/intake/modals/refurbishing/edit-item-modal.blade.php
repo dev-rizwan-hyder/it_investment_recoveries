@@ -226,7 +226,7 @@
                         <span
                             class="text-[8px] font-black text-slate-400 group-hover:text-blue-600 uppercase tracking-tighter">Add
                             Photo</span>
-                        <input type="file" id="new-photos" multiple accept="image/*" class="hidden">
+                        <input type="file" id="new-photos" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" class="hidden">
                     </label>
                 </div>
             </div>

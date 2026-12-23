@@ -547,6 +547,7 @@ class RepairEntry extends Model
                 'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                 'xls' => 'application/vnd.ms-excel', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 'csv' => 'text/csv', 'txt' => 'text/plain',
+                'zip' => 'application/zip',
             ];
             $mime = $mimeMap[$ext] ?? 'application/octet-stream';
         }
@@ -577,6 +578,12 @@ class RepairEntry extends Model
             $label = 'Word';
             $badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
             $name = 'Document #' . ($index + 1) . '.docx';
+        } elseif (str_contains($mime, 'zip') || preg_match('/\.zip$/i', $item)) {
+            $type = 'zip';
+            $icon = 'fas fa-file-archive text-amber-500';
+            $label = 'ZIP';
+            $badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+            $name = str_starts_with($item, 'data:') ? ('Archive #' . ($index + 1) . '.zip') : basename($item);
         } elseif (str_contains($mime, 'excel') || str_contains($mime, 'sheet') || str_contains($mime, 'csv') || preg_match('/\.(xls|xlsx|csv)$/i', $item)) {
             $type = 'excel';
             $icon = 'fas fa-file-excel text-emerald-600';

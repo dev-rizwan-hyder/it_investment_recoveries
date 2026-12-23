@@ -53,6 +53,7 @@
                         <h3 id="galleryDocFileName" class="text-white text-base font-extrabold break-all"></h3>
                         <p id="galleryDocFileType" class="text-slate-400 text-xs font-bold uppercase mt-1 tracking-wider"></p>
                     </div>
+                    <div id="galleryZipContents" class="hidden w-full bg-slate-50 rounded-2xl p-4 text-left border border-slate-200"></div>
                     <div class="flex items-center gap-3 w-full mt-2">
                         <a id="galleryDocOpenBtn" href="#" target="_blank" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all">
                             <i class="fas fa-external-link-alt text-xs"></i> Open File
@@ -113,6 +114,9 @@
         
         if (str.startsWith('data:image/')) return { isImage: true };
         if (str.startsWith('data:application/pdf')) return { isImage: false, isPdf: true };
+        if (str.startsWith('data:application/zip') || str.startsWith('data:application/x-zip-compressed')) {
+            return { isImage: false, isPdf: false, isDoc: true, isZip: true, icon: 'fa-file-archive', color: 'text-amber-400', bg: 'bg-amber-500/20', label: 'ZIP ARCHIVE' };
+        }
         if (str.startsWith('data:')) return { isImage: false, isPdf: false, isDoc: true, icon: 'fa-file-alt', color: 'text-indigo-400', bg: 'bg-indigo-500/20', label: 'ATTACHMENT' };
 
         const cleanUrl = str.split('?')[0].split('#')[0];
@@ -131,7 +135,7 @@
             return { isImage: false, isPdf: false, isDoc: true, icon: 'fa-file-excel', color: 'text-emerald-400', bg: 'bg-emerald-500/20', label: 'EXCEL SPREADSHEET' };
         }
         if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
-            return { isImage: false, isPdf: false, isDoc: true, icon: 'fa-file-archive', color: 'text-amber-400', bg: 'bg-amber-500/20', label: 'ARCHIVE' };
+            return { isImage: false, isPdf: false, isDoc: true, isZip: ext === 'zip', icon: 'fa-file-archive', color: 'text-amber-400', bg: 'bg-amber-500/20', label: ext === 'zip' ? 'ZIP ARCHIVE' : 'ARCHIVE' };
         }
         if (['txt', 'rtf', 'log', 'json', 'xml'].includes(ext)) {
             return { isImage: false, isPdf: false, isDoc: true, icon: 'fa-file-alt', color: 'text-slate-400', bg: 'bg-slate-500/20', label: 'TEXT FILE' };
@@ -233,6 +237,17 @@
                 }
                 if (openBtn) openBtn.href = imageUrl;
                 if (docDownloadBtn) docDownloadBtn.href = imageUrl;
+
+                const zipBox = document.getElementById('galleryZipContents');
+                if (zipBox) {
+                    if ((fileInfo.isZip || (typeof window.isZipFile === 'function' && window.isZipFile(imageUrl))) && typeof window.renderZipContentsInto === 'function') {
+                        zipBox.classList.remove('hidden');
+                        window.renderZipContentsInto(zipBox, imageUrl, decodeURIComponent(filename));
+                    } else {
+                        zipBox.classList.add('hidden');
+                        zipBox.innerHTML = '';
+                    }
+                }
             }
             if (zoomToolbar) zoomToolbar.style.display = 'none';
         }

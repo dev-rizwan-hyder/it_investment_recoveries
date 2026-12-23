@@ -214,6 +214,13 @@
 
         window.viewDocument = (src, filename = 'Document') => {
             if (!src) return;
+
+            if ((typeof window.isZipFile === 'function' && window.isZipFile(src)) || String(filename).toLowerCase().endsWith('.zip')) {
+                if (typeof window.openZipPreview === 'function') {
+                    window.openZipPreview(src, filename);
+                    return;
+                }
+            }
             
             if (src.startsWith('data:')) {
                 fetch(src)
@@ -246,6 +253,8 @@
             }
         });
     </script>
+
+    <script src="{{ asset('js/admin/zip-preview.js') }}?v={{ filemtime(public_path('js/admin/zip-preview.js')) }}"></script>
 
     @stack('scripts')
 </body>

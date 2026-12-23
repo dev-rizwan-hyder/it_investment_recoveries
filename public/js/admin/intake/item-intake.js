@@ -2331,17 +2331,36 @@ function renderPalletPhotoPreviews() {
         } else {
             let iconClass = 'fa-file-alt', iconColor = 'text-blue-500';
             const fileName = file.name || 'file';
-            if (fileName.endsWith('.pdf') || file.type === 'application/pdf') { iconClass = 'fa-file-pdf'; iconColor = 'text-red-500'; }
-            else if (fileName.endsWith('.csv') || fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) { iconClass = 'fa-file-excel'; iconColor = 'text-green-500'; }
-            else if (fileName.endsWith('.doc') || fileName.endsWith('.docx')) { iconClass = 'fa-file-word'; iconColor = 'text-blue-600'; }
+            const lowerName = fileName.toLowerCase();
+            const isZip = (typeof window.isZipFile === 'function' && window.isZipFile(file)) || lowerName.endsWith('.zip');
+            if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') { iconClass = 'fa-file-pdf'; iconColor = 'text-red-500'; }
+            else if (lowerName.endsWith('.csv') || lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) { iconClass = 'fa-file-excel'; iconColor = 'text-green-500'; }
+            else if (lowerName.endsWith('.doc') || lowerName.endsWith('.docx')) { iconClass = 'fa-file-word'; iconColor = 'text-blue-600'; }
+            else if (isZip) { iconClass = 'fa-file-archive'; iconColor = 'text-amber-500'; }
 
             preview.innerHTML = `
                 <i class="fas ${iconClass} ${iconColor} text-2xl mb-1"></i>
                 <span class="text-[9px] font-bold text-slate-600 truncate w-full text-center px-1" title="${fileName}">${fileName}</span>
-                <button type="button" class="deletePalletPhoto absolute inset-0 bg-red-600/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center" data-index="${index}" title="Delete file">
-                    <i class="fas fa-trash-alt text-white text-lg"></i>
-                </button>
+                <div class="absolute inset-0 bg-slate-900/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                    ${isZip ? `<button type="button" class="previewPalletZip w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center text-xs shadow" data-index="${index}" title="Preview ZIP"><i class="fas fa-eye"></i></button>` : ''}
+                    <button type="button" class="downloadPalletFile w-7 h-7 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-xs shadow" data-index="${index}" title="Download file"><i class="fas fa-download"></i></button>
+                    <button type="button" class="deletePalletPhoto w-7 h-7 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-xs shadow" data-index="${index}" title="Delete file"><i class="fas fa-trash-alt"></i></button>
+                </div>
             `;
+            const prevBtn = preview.querySelector('.previewPalletZip');
+            if (prevBtn) {
+                prevBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (typeof window.openZipPreview === 'function') window.openZipPreview(file, file.name);
+                });
+            }
+            const dlBtn = preview.querySelector('.downloadPalletFile');
+            if (dlBtn) {
+                dlBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (typeof window.downloadFileItem === 'function') window.downloadFileItem(file, file.name);
+                });
+            }
         }
         photoPreviews.appendChild(preview);
     });

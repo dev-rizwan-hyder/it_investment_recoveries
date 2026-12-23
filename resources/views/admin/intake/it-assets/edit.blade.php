@@ -347,7 +347,7 @@
                     <label class="cursor-pointer bg-[#f8fafc] hover:bg-[#eff6ff] border-2 border-dashed border-[#cbd5e1] hover:border-[#2563eb] px-6 py-5 rounded-xl font-bold text-[12px] text-[#475569] hover:text-[#2563eb] transition-all inline-flex items-center gap-2">
                         <i class="fas fa-cloud-upload-alt text-lg"></i>
                         <span>Select Images or Files</span>
-                        <input type="file" name="photos[]" id="it-assets-photos-input" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden">
+                        <input type="file" name="photos[]" id="it-assets-photos-input" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" class="hidden">
                     </label>
                 </div>
 

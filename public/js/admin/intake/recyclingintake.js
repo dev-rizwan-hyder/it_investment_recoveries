@@ -651,6 +651,22 @@ const app = {
             const finalHtml = htmlParts.join('');
             containers.forEach(container => {
                 container.innerHTML = finalHtml;
+                container.querySelectorAll('.previewMainZip').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const f = files[parseInt(this.dataset.fileIndex, 10)];
+                        if (f && typeof window.openZipPreview === 'function') window.openZipPreview(f, f.name);
+                    });
+                });
+                container.querySelectorAll('.downloadMainFile').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const f = files[parseInt(this.dataset.fileIndex, 10)];
+                        if (f && typeof window.downloadFileItem === 'function') window.downloadFileItem(f, f.name);
+                    });
+                });
             });
             document.querySelectorAll('.deleteMainPhoto').forEach(btn => {
                 btn.addEventListener('click', function(e) {
@@ -678,13 +694,16 @@ const app = {
                 };
                 reader.readAsDataURL(file);
             } else {
+                const isZip = fileInfo.label === 'ZIP' || (typeof window.isZipFile === 'function' && window.isZipFile(file));
                 htmlParts[fileIndex] = `<div class="relative w-24 h-24 rounded-xl overflow-hidden border-2 ${fileInfo.border} ${fileInfo.bg} shadow-sm group p-2 flex flex-col items-center justify-center text-center">
                         <i class="fas ${fileInfo.icon} ${fileInfo.color} text-2xl mb-1"></i>
                         <span class="text-[9px] font-bold text-slate-700 truncate w-full px-1">${app.escapeHtml(file.name)}</span>
                         <span class="text-[8px] font-extrabold ${fileInfo.color} uppercase">${fileInfo.label}</span>
-                        <button type="button" class="deleteMainPhoto absolute inset-0 bg-red-600/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center text-white font-bold" data-file-index="${fileIndex}" title="Delete this file">
-                            <i class="fas fa-trash-alt text-lg"></i>
-                        </button>
+                        <div class="absolute inset-0 bg-slate-900/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-1.5">
+                            ${isZip ? `<button type="button" class="previewMainZip w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center text-xs shadow" data-file-index="${fileIndex}" title="Preview ZIP"><i class="fas fa-eye"></i></button>` : ''}
+                            <button type="button" class="downloadMainFile w-7 h-7 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-xs shadow" data-file-index="${fileIndex}" title="Download"><i class="fas fa-download"></i></button>
+                            <button type="button" class="deleteMainPhoto w-7 h-7 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-xs shadow" data-file-index="${fileIndex}" title="Delete this file"><i class="fas fa-trash-alt"></i></button>
+                        </div>
                     </div>`;
                 loadedCount++;
                 if (loadedCount === files.length) finishRender();
@@ -707,6 +726,22 @@ const app = {
 
         const finishRender = () => {
             previewContainer.innerHTML = htmlParts.join('');
+            previewContainer.querySelectorAll('.previewAdditionalZip').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const f = files[parseInt(this.dataset.fileIndex, 10)];
+                    if (f && typeof window.openZipPreview === 'function') window.openZipPreview(f, f.name);
+                });
+            });
+            previewContainer.querySelectorAll('.downloadAdditionalFile').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const f = files[parseInt(this.dataset.fileIndex, 10)];
+                    if (f && typeof window.downloadFileItem === 'function') window.downloadFileItem(f, f.name);
+                });
+            });
             document.querySelectorAll('.deleteAdditionalPhoto').forEach(btn => {
                 btn.addEventListener('click', function(e) {
                     e.preventDefault();
@@ -733,13 +768,16 @@ const app = {
                 };
                 reader.readAsDataURL(file);
             } else {
+                const isZip = fileInfo.label === 'ZIP' || (typeof window.isZipFile === 'function' && window.isZipFile(file));
                 htmlParts[fileIndex] = `<div class="relative w-20 h-20 rounded-lg overflow-hidden border-2 ${fileInfo.border} ${fileInfo.bg} shadow-sm group p-1.5 flex flex-col items-center justify-center text-center">
                         <i class="fas ${fileInfo.icon} ${fileInfo.color} text-xl mb-1"></i>
                         <span class="text-[8px] font-bold text-slate-700 truncate w-full px-1">${app.escapeHtml(file.name)}</span>
                         <span class="text-[7px] font-extrabold ${fileInfo.color} uppercase">${fileInfo.label}</span>
-                        <button type="button" class="deleteAdditionalPhoto absolute inset-0 bg-red-600/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center text-white font-bold" data-file-index="${fileIndex}" data-item-index="${index}" title="Delete this file">
-                            <i class="fas fa-trash-alt text-sm"></i>
-                        </button>
+                        <div class="absolute inset-0 bg-slate-900/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-1">
+                            ${isZip ? `<button type="button" class="previewAdditionalZip w-6 h-6 rounded bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center text-[10px] shadow" data-file-index="${fileIndex}" title="Preview ZIP"><i class="fas fa-eye"></i></button>` : ''}
+                            <button type="button" class="downloadAdditionalFile w-6 h-6 rounded bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-[10px] shadow" data-file-index="${fileIndex}" title="Download"><i class="fas fa-download"></i></button>
+                            <button type="button" class="deleteAdditionalPhoto w-6 h-6 rounded bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-[10px] shadow" data-file-index="${fileIndex}" data-item-index="${index}" title="Delete this file"><i class="fas fa-trash-alt"></i></button>
+                        </div>
                     </div>`;
                 loadedCount++;
                 if (loadedCount === files.length) finishRender();

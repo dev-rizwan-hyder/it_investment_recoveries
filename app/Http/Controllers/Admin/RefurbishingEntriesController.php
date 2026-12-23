@@ -219,7 +219,7 @@ class RefurbishingEntriesController extends Controller
                 'intake_employee' => 'nullable|string|max:255',
                 'photos_to_delete' => 'nullable|array',
                 'new_photos' => 'nullable',
-                'new_photos.*' => 'nullable|file|image|max:5120',
+                'new_photos.*' => 'nullable|file|max:20480',
             ]);
             
             \Log::info('Validation passed for item update', ['itemId' => $itemId]);

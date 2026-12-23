@@ -420,7 +420,7 @@
                         <label class="w-full sm:w-auto cursor-pointer bg-white hover:bg-slate-50 border-2 border-dashed border-slate-200 px-6 py-3.5 rounded-xl font-bold text-xs text-slate-600 transition-all inline-flex items-center justify-center gap-2 shadow-sm">
                             <i class="fas fa-folder-open text-slate-400"></i>
                             <span>Attach Additional Photos & Files</span>
-                            <input type="file" name="photos[]" multiple class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" onchange="previewNewPhotos(this)">
+                            <input type="file" name="photos[]" multiple class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" onchange="previewNewPhotos(this)">
                         </label>
                         <div id="new-photos-preview" class="flex flex-wrap gap-2 mt-3"></div>
                     </div>
@@ -838,10 +838,29 @@
                     } else if (name.endsWith('.xls') || name.endsWith('.xlsx') || name.endsWith('.csv')) {
                         icon = 'fas fa-file-excel text-emerald-600';
                         badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                    } else if (name.endsWith('.zip')) {
+                        icon = 'fas fa-file-archive text-amber-500';
+                        badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
                     }
                     const badge = document.createElement('div');
                     badge.className = `px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border shadow-sm ${badgeClass}`;
                     badge.innerHTML = `<i class="${icon}"></i> <span class="max-w-[150px] truncate">${file.name}</span>`;
+                    if (name.endsWith('.zip')) {
+                        const prevBtn = document.createElement('button');
+                        prevBtn.type = 'button';
+                        prevBtn.className = 'ml-1 px-1.5 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-white text-[10px]';
+                        prevBtn.innerHTML = '<i class="fas fa-eye"></i>';
+                        prevBtn.title = 'Preview ZIP';
+                        prevBtn.onclick = () => window.openZipPreview && window.openZipPreview(file, file.name);
+                        const dlBtn = document.createElement('button');
+                        dlBtn.type = 'button';
+                        dlBtn.className = 'px-1.5 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px]';
+                        dlBtn.innerHTML = '<i class="fas fa-download"></i>';
+                        dlBtn.title = 'Download ZIP';
+                        dlBtn.onclick = () => window.downloadFileItem && window.downloadFileItem(file, file.name);
+                        badge.appendChild(prevBtn);
+                        badge.appendChild(dlBtn);
+                    }
                     previewContainer.appendChild(badge);
                 }
             });

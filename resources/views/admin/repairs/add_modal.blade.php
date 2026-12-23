@@ -208,7 +208,7 @@
                                 <label data-add-photos class="cursor-pointer bg-blue-50 text-blue-600 w-20 h-20 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold border-2 border-dashed border-blue-200 hover:bg-blue-100 transition-all">
                                     <i class="fas fa-camera mb-1 text-lg"></i>
                                     <span>Add</span>
-                                    <input type="file" data-photo-input name="items[{{ $itemIndex }}][photos][]" multiple accept="image/*" class="hidden">
+                                    <input type="file" data-photo-input name="items[{{ $itemIndex }}][photos][]" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" class="hidden">
                                 </label>
                             </div>
                         </div>

@@ -626,6 +626,7 @@
                             <i class="fas fa-folder-open mr-2 text-lg text-slate-400 group-hover:text-blue-500"></i>
                             <span>Select Photos & Files</span>
                             <input type="file" id="photo-input" name="photos" multiple class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt">
+                            <input type="file" id="photo-input" name="photos" multiple class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip">
                         </label>
                     </div>
                 </div>
@@ -865,7 +866,6 @@
                                         <input type="text" class="repair-item-manufacture-serial form-input flex-1 p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none focus:border-[#2563eb] bg-white" placeholder="e.g. MSN789012" value="">
                                         <button type="button" class="generate-repair-serial-btn bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="0" data-field="manufactureSerial" title="Generate (fills N/A)">
                                             <i class="fas fa-magic text-[11px]"></i> Gen
-
                                         </button>
                                         <button type="button" class="scan-repair-serial-btn bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" data-index="0" data-field="manufactureSerial" title="Scan Barcode">
                                             <i class="fas fa-camera text-[11px]"></i> Scan
@@ -972,6 +972,7 @@
                                     <i class="fas fa-folder-open text-slate-400 group-hover:text-blue-500"></i>
                                     <span>Select Photos & Files</span>
                                     <input type="file" id="repair-photo-input" multiple class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt">
+                                    <input type="file" id="repair-photo-input" multiple class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip">
                                 </label>
                             </div>
                         </div>

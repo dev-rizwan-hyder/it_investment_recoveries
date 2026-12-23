@@ -128,9 +128,23 @@
                     @if (count($photos) > 0)
                         <div class="grid grid-cols-3 md:grid-cols-5 gap-3">
                             @foreach ($photos as $p)
-                                <a href="{{ $fmt($p) }}" target="_blank" class="relative w-full h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 block group">
-                                    <img src="{{ $fmt($p) }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" onerror="this.src='/images/placeholder.png'">
-                                </a>
+                                @php $meta = \App\Support\ThumbnailHelper::attachmentMeta((string) $p); @endphp
+                                @if ($meta['isImage'])
+                                    <a href="{{ $meta['url'] }}" target="_blank" class="relative w-full h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 block group">
+                                        <img src="{{ $meta['url'] }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" onerror="this.src='/images/placeholder.png'">
+                                    </a>
+                                @else
+                                    <div class="relative w-full h-24 rounded-xl overflow-hidden border border-slate-200 {{ $meta['bg'] }} p-2 flex flex-col items-center justify-center text-center">
+                                        <i class="fas {{ $meta['icon'] }} {{ $meta['color'] }} text-2xl mb-1"></i>
+                                        <span class="text-[10px] font-bold text-slate-700 truncate w-full" title="{{ $meta['filename'] }}">{{ $meta['filename'] }}</span>
+                                        <div class="flex items-center gap-1 mt-1">
+                                            @if ($meta['isZip'])
+                                                <button type="button" onclick="window.openZipPreview && window.openZipPreview(@js($meta['url']), @js($meta['filename']))" class="px-1.5 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-white text-[9px] font-bold">Preview</button>
+                                            @endif
+                                            <a href="{{ $meta['url'] }}" download="{{ $meta['filename'] }}" class="px-1.5 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-bold">Download</a>
+                                        </div>
+                                    </div>
+                                @endif
                             @endforeach
                         </div>
                     @else

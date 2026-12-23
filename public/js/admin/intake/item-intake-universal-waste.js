@@ -382,7 +382,7 @@
                             <label class="inline-flex cursor-pointer bg-white hover:bg-slate-100 border-2 border-dashed border-slate-200 px-4 py-2.5 rounded-xl font-bold text-xs text-slate-500 transition-all items-center gap-2">
                                 <i class="fas fa-folder-open text-slate-400"></i>
                                 <span>Select Photos &amp; Files</span>
-                                <input type="file" class="uw-item-photos hidden" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt">
+                                <input type="file" class="uw-item-photos hidden" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip">
                             </label>
                         </div>
                     </div>
@@ -563,8 +563,29 @@
                         img.src = URL.createObjectURL(file);
                         wrap.appendChild(img);
                     } else {
-                        wrap.innerHTML = `<div class="text-center p-1"><i class="fas fa-file text-slate-400 text-sm block"></i><span class="text-[8px] font-bold text-slate-600 truncate block max-w-[56px]">${this.escapeHtml(file.name)}</span></div>`;
+                        const lowerName = (file.name || "").toLowerCase();
+                        const isZip = (typeof window.isZipFile === "function" && window.isZipFile(file)) || lowerName.endsWith(".zip");
+                        const iconCls = isZip ? "fas fa-file-archive text-amber-500" : "fas fa-file text-slate-400";
+                        wrap.innerHTML = `<div class="text-center p-1 cursor-pointer" title="${this.escapeHtml(file.name)}"><i class="${iconCls} text-base block mb-0.5"></i><span class="text-[8px] font-bold text-slate-600 truncate block max-w-[56px]">${this.escapeHtml(file.name)}</span></div>`;
+                        if (isZip) {
+                            wrap.classList.add("cursor-pointer");
+                            wrap.addEventListener("click", (ev) => {
+                                if (ev.target.closest("button")) return;
+                                if (typeof window.openZipPreview === "function") window.openZipPreview(file, file.name);
+                            });
+                        }
                     }
+                    const dlBtn = document.createElement("button");
+                    dlBtn.type = "button";
+                    dlBtn.className = "absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-blue-600 text-white text-[8px] flex items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-opacity";
+                    dlBtn.innerHTML = '<i class="fas fa-download"></i>';
+                    dlBtn.title = "Download";
+                    dlBtn.addEventListener("click", (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        if (typeof window.downloadFileItem === "function") window.downloadFileItem(file, file.name);
+                    });
+                    wrap.appendChild(dlBtn);
                     const rmBtn = document.createElement("button");
                     rmBtn.type = "button";
                     rmBtn.className = "absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white text-[9px] flex items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-opacity";

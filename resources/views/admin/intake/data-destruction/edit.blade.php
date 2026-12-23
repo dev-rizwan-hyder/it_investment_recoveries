@@ -320,6 +320,42 @@
             </div>
         </div>
 
+        <!-- Photos & Attachments -->
+        <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8">
+            <div class="flex items-center gap-2 mb-6 pb-4 border-b border-[#e2e8f0]">
+                <i class="fa-solid fa-images text-[#3b82f6] text-[14px]"></i>
+                <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Photos & Attachments</h3>
+                <span id="existing-photos-count" class="ml-auto bg-[#eff6ff] text-[#2563eb] px-3 py-1 rounded-full text-[12px] font-black">
+                    {{ is_array($item->photos_paths) ? count($item->photos_paths) : 0 }} Existing
+                </span>
+            </div>
+
+            <div class="space-y-6">
+                @if ($item->photos_paths && count($item->photos_paths) > 0)
+                    <div id="existing-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        @foreach ($item->photos_paths as $photo)
+                            @include('admin.intake.it-assets._attachment-card', ['photo' => $photo, 'editable' => true])
+                        @endforeach
+                    </div>
+                @else
+                    <p id="no-existing-photos-msg" class="text-[13px] font-bold text-[#94a3b8]">No existing photos or attachments.</p>
+                @endif
+
+                <div id="removed-photos-container"></div>
+
+                <div>
+                    <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider block mb-2">Add More Images or Files</label>
+                    <label class="cursor-pointer bg-[#f8fafc] hover:bg-[#eff6ff] border-2 border-dashed border-[#cbd5e1] hover:border-[#2563eb] px-6 py-5 rounded-xl font-bold text-[12px] text-[#475569] hover:text-[#2563eb] transition-all inline-flex items-center gap-2">
+                        <i class="fas fa-cloud-upload-alt text-lg"></i>
+                        <span>Select Images or Files (ZIP, PDF, Docs, Images)</span>
+                        <input type="file" name="photos[]" id="entry-photos-input" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" class="hidden">
+                    </label>
+                </div>
+
+                <div id="new-photos-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 hidden"></div>
+            </div>
+        </div>
+
         <!-- Action Buttons -->
         <div class="flex gap-3 justify-end">
             <a href="{{ route('admin.data-destruction-entries.show', ['id' => $item->id]) }}"
@@ -380,5 +416,124 @@
 
     // Initial calculation
     updateCalculations();
+
+    // Existing attachment removal
+    document.querySelectorAll('.remove-existing-photo-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const card = this.closest('[data-photo]');
+            if (!card) return;
+            const photoPath = card.getAttribute('data-photo');
+            const container = document.getElementById('removed-photos-container');
+            if (container && photoPath) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'removed_photos[]';
+                input.value = photoPath;
+                container.appendChild(input);
+            }
+            card.remove();
+            const grid = document.getElementById('existing-photos-grid');
+            const countBadge = document.getElementById('existing-photos-count');
+            const remaining = grid ? grid.querySelectorAll('[data-photo]').length : 0;
+            if (countBadge) countBadge.textContent = `${remaining} Existing`;
+        });
+    });
+
+    // New image/file selection & preview with ZIP preview/download & per-file removal
+    const photosInput = document.getElementById('entry-photos-input');
+    const previewGrid = document.getElementById('new-photos-preview-grid');
+    let stagedFiles = [];
+
+    function syncStagedFilesToInput() {
+        if (!photosInput) return;
+        const dt = new DataTransfer();
+        stagedFiles.forEach(file => dt.items.add(file));
+        photosInput.files = dt.files;
+    }
+
+    function renderNewPhotosPreview() {
+        if (!previewGrid) return;
+        previewGrid.innerHTML = '';
+        if (stagedFiles.length === 0) {
+            previewGrid.classList.add('hidden');
+            return;
+        }
+        previewGrid.classList.remove('hidden');
+
+        stagedFiles.forEach((file, idx) => {
+            const card = document.createElement('div');
+            card.className = 'relative rounded-xl overflow-hidden border border-[#e2e8f0] bg-[#f8fafc] group';
+            const isZip = (typeof window.isZipFile === 'function' && window.isZipFile(file)) || (file.name || '').toLowerCase().endsWith('.zip');
+
+            if (file.type && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    card.innerHTML = `
+                        <img src="${e.target.result}" alt="${file.name}" class="w-full h-32 object-cover">
+                        <button type="button" data-idx="${idx}" class="remove-new-photo-btn absolute top-2 right-2 w-7 h-7 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-sm flex items-center justify-center" title="Remove">
+                            <i class="fas fa-times text-[11px]"></i>
+                        </button>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                const iconCls = isZip ? 'fa-file-archive text-amber-500' : 'fa-file-alt text-blue-500';
+                card.innerHTML = `
+                    <div class="flex flex-col items-center justify-center w-full h-32 p-3 text-center">
+                        <i class="fas ${iconCls} text-3xl mb-2"></i>
+                        <span class="text-[11px] font-bold text-[#334155] truncate w-full px-1" title="${file.name}">${file.name}</span>
+                        <div class="flex items-center gap-1.5 mt-1.5">
+                            ${isZip ? `<button type="button" data-zip-idx="${idx}" class="preview-new-zip-btn text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800">Preview</button>` : ''}
+                            <button type="button" data-dl-idx="${idx}" class="dl-new-file-btn text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 hover:bg-blue-200 text-blue-700">Download</button>
+                        </div>
+                    </div>
+                    <button type="button" data-idx="${idx}" class="remove-new-photo-btn absolute top-2 right-2 w-7 h-7 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-sm flex items-center justify-center" title="Remove">
+                        <i class="fas fa-times text-[11px]"></i>
+                    </button>
+                `;
+            }
+            previewGrid.appendChild(card);
+        });
+    }
+
+    if (photosInput) {
+        photosInput.addEventListener('change', function() {
+            const newlySelected = Array.from(this.files || []);
+            if (newlySelected.length > 0) {
+                stagedFiles = stagedFiles.concat(newlySelected);
+                syncStagedFilesToInput();
+                renderNewPhotosPreview();
+            }
+        });
+    }
+
+    if (previewGrid) {
+        previewGrid.addEventListener('click', function(e) {
+            const prevBtn = e.target.closest('.preview-new-zip-btn');
+            if (prevBtn) {
+                const idx = parseInt(prevBtn.getAttribute('data-zip-idx'), 10);
+                if (!isNaN(idx) && stagedFiles[idx] && typeof window.openZipPreview === 'function') {
+                    window.openZipPreview(stagedFiles[idx], stagedFiles[idx].name);
+                }
+                return;
+            }
+            const dlBtn = e.target.closest('.dl-new-file-btn');
+            if (dlBtn) {
+                const idx = parseInt(dlBtn.getAttribute('data-dl-idx'), 10);
+                if (!isNaN(idx) && stagedFiles[idx] && typeof window.downloadFileItem === 'function') {
+                    window.downloadFileItem(stagedFiles[idx], stagedFiles[idx].name);
+                }
+                return;
+            }
+            const btn = e.target.closest('.remove-new-photo-btn');
+            if (!btn) return;
+            const idx = parseInt(btn.getAttribute('data-idx'), 10);
+            if (!isNaN(idx)) {
+                stagedFiles.splice(idx, 1);
+                syncStagedFilesToInput();
+                renderNewPhotosPreview();
+            }
+        });
+    }
 </script>
 @endsection

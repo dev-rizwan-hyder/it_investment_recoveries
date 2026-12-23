@@ -736,11 +736,27 @@ const shipApp = (() => {
         if (!photos || !photos.length) { container.classList.add('hidden'); return; }
         photos.forEach(src => {
             const isImg = typeof src === 'string' && (src.startsWith('data:image') || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(src));
+            const isZip = typeof window.isZipFile === 'function' && window.isZipFile(src);
             const thumb = document.createElement('div');
-            thumb.className = 'relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center shadow-sm';
-            thumb.innerHTML = isImg
-                ? `<img src="${src}" class="w-full h-full object-cover">`
-                : `<div class="text-center px-2"><i class="fas fa-file-alt text-2xl text-blue-300 mb-1"></i><p class="text-[9px] font-bold text-slate-500 break-all leading-tight">File</p></div>`;
+            thumb.className = 'group relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center shadow-sm';
+            if (isImg) {
+                thumb.innerHTML = `<img src="${src}" class="w-full h-full object-cover">`;
+            } else {
+                const iconCls = isZip ? 'fa-file-archive text-amber-500' : 'fa-file-alt text-blue-300';
+                const label = isZip ? 'ZIP Archive' : 'File';
+                thumb.innerHTML = `
+                    <div class="text-center px-2">
+                        <i class="fas ${iconCls} text-2xl mb-1"></i>
+                        <p class="text-[9px] font-bold text-slate-600 break-all leading-tight">${label}</p>
+                    </div>
+                    <div class="absolute inset-0 bg-slate-900/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                        ${isZip ? `<button type="button" class="shipment-zip-preview w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center text-xs shadow" title="Preview ZIP"><i class="fas fa-eye"></i></button>` : ''}
+                        <button type="button" class="shipment-file-dl w-7 h-7 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-xs shadow" title="Download"><i class="fas fa-download"></i></button>
+                    </div>
+                `;
+                thumb.querySelector('.shipment-zip-preview')?.addEventListener('click', () => window.openZipPreview && window.openZipPreview(src, 'archive.zip'));
+                thumb.querySelector('.shipment-file-dl')?.addEventListener('click', () => window.downloadFileItem && window.downloadFileItem(src, isZip ? 'archive.zip' : 'attachment'));
+            }
             container.appendChild(thumb);
         });
         container.classList.remove('hidden');
@@ -749,17 +765,32 @@ const shipApp = (() => {
     function addPhotoPreviews(block, idx, files) {
         const container = block.querySelector('#mainPhotoPreviews-' + idx);
         Array.from(files).forEach(file => {
-            const reader = new FileReader();
-            reader.onload = e => {
-                const isImg = file.type.startsWith('image/');
-                const thumb = document.createElement('div');
-                thumb.className = 'relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center shadow-sm';
-                thumb.innerHTML = isImg
-                    ? `<img src="${e.target.result}" class="w-full h-full object-cover">`
-                    : `<div class="text-center px-2"><i class="fas fa-file-alt text-2xl text-blue-300 mb-1"></i><p class="text-[9px] font-bold text-slate-500 break-all leading-tight">${file.name.substring(0, 15)}</p></div>`;
-                container.appendChild(thumb);
-            };
-            reader.readAsDataURL(file);
+            const isImg = file.type && file.type.startsWith('image/');
+            const isZip = (typeof window.isZipFile === 'function' && window.isZipFile(file)) || (file.name || '').toLowerCase().endsWith('.zip');
+            const thumb = document.createElement('div');
+            thumb.className = 'group relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center shadow-sm';
+            if (isImg) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    thumb.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                const iconCls = isZip ? 'fa-file-archive text-amber-500' : 'fa-file-alt text-blue-400';
+                thumb.innerHTML = `
+                    <div class="text-center px-2">
+                        <i class="fas ${iconCls} text-2xl mb-1"></i>
+                        <p class="text-[9px] font-bold text-slate-600 break-all leading-tight">${file.name.substring(0, 15)}</p>
+                    </div>
+                    <div class="absolute inset-0 bg-slate-900/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                        ${isZip ? `<button type="button" class="shipment-zip-preview w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center text-xs shadow" title="Preview ZIP"><i class="fas fa-eye"></i></button>` : ''}
+                        <button type="button" class="shipment-file-dl w-7 h-7 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-xs shadow" title="Download"><i class="fas fa-download"></i></button>
+                    </div>
+                `;
+                thumb.querySelector('.shipment-zip-preview')?.addEventListener('click', () => window.openZipPreview && window.openZipPreview(file, file.name));
+                thumb.querySelector('.shipment-file-dl')?.addEventListener('click', () => window.downloadFileItem && window.downloadFileItem(file, file.name));
+            }
+            container.appendChild(thumb);
         });
     }
 

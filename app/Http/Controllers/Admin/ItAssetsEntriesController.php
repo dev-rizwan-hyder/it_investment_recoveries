@@ -744,7 +744,7 @@ class ItAssetsEntriesController extends Controller
                 'notes' => 'nullable|string',
                 'reuse_quantity' => 'nullable|integer|min:0',
                 'transferred_qty' => 'nullable|integer|min:0',
-                'photos.*' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+                'photos.*' => 'nullable|file|max:20480',
                 'barcode' => 'nullable|string',
             ]);
 

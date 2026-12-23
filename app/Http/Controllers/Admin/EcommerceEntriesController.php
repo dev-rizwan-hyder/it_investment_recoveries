@@ -212,7 +212,7 @@ class EcommerceEntriesController extends Controller
             'intake_employee' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
             'new_photos' => 'nullable|array',
-            'new_photos.*' => 'image|mimes:jpeg,png,jpg,gif|max:10240',
+            'new_photos.*' => 'nullable|file|max:20480',
         ]);
 
         if ($validator->fails()) {

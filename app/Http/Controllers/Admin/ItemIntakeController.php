@@ -391,16 +391,20 @@ class ItemIntakeController extends Controller
             'repair_items.*.serial' => 'nullable|string|max:255',
             'repair_items.*.previous_asset_tag' => 'nullable|string|max:255',
             'repair_items.*.manufacture_serial' => 'nullable|string|max:255',
-            'photos.*' => 'nullable|file|max:20480',
+            'photos.*' => 'nullable|file|max:102400',
         ];
 
         try {
             $validated = $request->validate($validationRules);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Log::error('ItemIntake Repair: Validation failed', ['errors' => $e->errors()]);
+            $msg = 'Validation error: ' . implode(', ', \Illuminate\Support\Arr::flatten($e->errors()));
+            if (str_contains($msg, 'failed to upload')) {
+                $msg .= ' (File exceeds PHP upload_max_filesize=' . ini_get('upload_max_filesize') . ' / post_max_size=' . ini_get('post_max_size') . ')';
+            }
             return response()->json([
                 'success' => false,
-                'message' => 'Validation error: ' . implode(', ', \Illuminate\Support\Arr::flatten($e->errors())),
+                'message' => $msg,
                 'errors' => $e->errors(),
             ], 422);
         }
@@ -793,7 +797,7 @@ class ItemIntakeController extends Controller
             'website_link' => 'nullable|string|max:2048',
             'social_media_1' => 'nullable|string|max:2048',
             'notes' => 'nullable|string',
-            'photos.*' => 'nullable|file|max:20480',
+            'photos.*' => 'nullable|file|max:102400',
             'is_draft' => 'nullable',
             'status' => 'nullable|string|max:100',
             'entry_source' => 'nullable|in:dd,it',
@@ -830,9 +834,13 @@ class ItemIntakeController extends Controller
             }
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Log::error('ItemIntake: Validation failed', ['errors' => $e->errors()]);
+            $msg = 'Validation error: ' . implode(', ', \Illuminate\Support\Arr::flatten($e->errors()));
+            if (str_contains($msg, 'failed to upload')) {
+                $msg .= ' (File exceeds PHP upload_max_filesize=' . ini_get('upload_max_filesize') . ' / post_max_size=' . ini_get('post_max_size') . ')';
+            }
             return response()->json([
                 'success' => false,
-                'message' => 'Validation error: ' . implode(', ', \Illuminate\Support\Arr::flatten($e->errors())),
+                'message' => $msg,
                 'errors' => $e->errors(),
             ], 422);
         }

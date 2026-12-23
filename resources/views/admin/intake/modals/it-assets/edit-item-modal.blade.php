@@ -132,7 +132,7 @@
                     <label class="cursor-pointer bg-purple-50 text-purple-600 w-24 h-24 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold border-2 border-dashed border-purple-200 hover:bg-purple-100 transition-all">
                         <i class="fas fa-file-upload mb-1 text-lg"></i>
                         <span>Add Images/Files</span>
-                        <input type="file" id="it-assets-edit-photos-input" multiple class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv">
+                        <input type="file" id="it-assets-edit-photos-input" multiple class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip">
                     </label>
                 </div>
                 <div id="it-assets-edit-new-photos-preview" class="flex flex-wrap gap-3 mt-3"></div>

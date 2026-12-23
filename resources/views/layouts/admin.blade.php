@@ -321,6 +321,8 @@
 
     @include('admin.partials.theme-customizer')
 
+    <script src="{{ asset('js/admin/zip-preview.js') }}?v={{ filemtime(public_path('js/admin/zip-preview.js')) }}"></script>
+
     @livewireScripts
 
     {{-- 3. STACK FOR CUSTOM SCRIPTS (IMPORTANT) --}}

@@ -235,7 +235,7 @@
                                 </div>
                             @else
                                 <div class="aspect-square rounded-xl border border-slate-200 bg-slate-50 hover:bg-white shadow-xs p-3 flex flex-col justify-between items-center text-center cursor-pointer group transition-all hover:border-blue-400"
-                                    onclick="window.viewDocument('{{ $media['raw'] }}', '{{ $media['name'] }}')"
+                                    onclick="window.viewDocument('{{ $media['url'] }}', '{{ addslashes($media['name']) }}')"
                                     title="Click to view/download {{ $media['name'] }}">
                                     <div class="w-full flex justify-end">
                                         <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded border {{ $media['badge_class'] }}">
@@ -248,10 +248,13 @@
                                             {{ $media['name'] }}
                                         </span>
                                     </div>
-                                    <div class="w-full text-center">
+                                    <div class="w-full flex items-center justify-center gap-2">
                                         <span class="text-[10px] font-bold text-blue-600 group-hover:underline inline-flex items-center gap-1">
-                                            <i class="fas fa-external-link-alt text-[9px]"></i> Open
+                                            <i class="fas fa-eye text-[9px]"></i> Preview
                                         </span>
+                                        <a href="{{ $media['url'] }}" download="{{ $media['name'] }}" onclick="event.stopPropagation();" class="text-[10px] font-bold text-emerald-600 hover:underline inline-flex items-center gap-1">
+                                            <i class="fas fa-download text-[9px]"></i>
+                                        </a>
                                     </div>
                                 </div>
                             @endif

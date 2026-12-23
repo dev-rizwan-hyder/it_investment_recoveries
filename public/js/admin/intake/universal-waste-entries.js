@@ -685,14 +685,26 @@ class UniversalWasteEntries {
 
         const galleryJson = JSON.stringify(photoUrls);
 
-        return photoUrls.slice(0, 4).map((url) => `
+        return photoUrls.slice(0, 4).map((url, idx) => {
+            const meta = typeof window.getAttachmentMeta === 'function' ? window.getAttachmentMeta(url) : { isImage: true };
+            if (!meta.isImage) {
+                return `
+                <a href="javascript:void(0)"
+                   class="relative flex flex-col items-center justify-center aspect-square overflow-hidden rounded-xl border border-slate-200 ${meta.bg} p-2 text-center transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
+                   onclick='openGallery(${galleryJson}, ${idx})'
+                   title="Click to preview ${meta.label}">
+                    <i class="fas ${meta.icon} ${meta.color} text-2xl mb-1"></i>
+                    <span class="text-[9px] font-black text-slate-600 uppercase">${meta.label}</span>
+                </a>`;
+            }
+            return `
             <a href="javascript:void(0)"
                class="relative block aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition duration-200 hover:scale-[1.02] hover:shadow-sm cursor-pointer"
-               onclick='openGallery(${galleryJson})'
+               onclick='openGallery(${galleryJson}, ${idx})'
                title="Click to view all images">
                 <img src="${this.escapeHtml(url)}" alt="${this.escapeHtml(itemBarcode || 'Item')}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
-            </a>
-        `).join('');
+            </a>`;
+        }).join('');
     }
 
     renderPagination(response) {
@@ -1126,14 +1138,31 @@ class UniversalWasteEntries {
         
         // Populate existing photos
         const photoHTML = item.photos_paths && item.photos_paths.length > 0
-            ? item.photos_paths.map(path => `
-                <div class="relative w-20 h-20 group rounded-xl overflow-hidden border border-slate-200">
-                    <img src="${this.formatPhotoUrl(path)}" class="w-full h-full object-cover">
-                    <button type="button" class="absolute inset-0 bg-red-600/70 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200" onclick="wasteEntries.deletePhoto('${item.id}', '${path}')">
-                        <i class="fas fa-trash-alt text-xs"></i>
-                    </button>
-                </div>
-            `).join('')
+            ? item.photos_paths.map(path => {
+                const url = this.formatPhotoUrl(path);
+                const meta = typeof window.getAttachmentMeta === 'function' ? window.getAttachmentMeta(url) : { isImage: true };
+                if (meta.isImage) {
+                    return `
+                        <div class="relative w-20 h-20 group rounded-xl overflow-hidden border border-slate-200">
+                            <img src="${url}" class="w-full h-full object-cover">
+                            <button type="button" class="absolute inset-0 bg-red-600/70 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200" onclick="wasteEntries.deletePhoto('${item.id}', '${path}')">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="relative w-20 h-20 group rounded-xl overflow-hidden border border-slate-200 ${meta.bg} flex flex-col items-center justify-center p-1.5 text-center">
+                        <i class="fas ${meta.icon} ${meta.color} text-xl mb-1"></i>
+                        <span class="text-[8px] font-bold text-slate-700 truncate w-full">${meta.label}</span>
+                        <div class="absolute inset-0 bg-slate-900/75 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center gap-1 transition-all duration-200">
+                            ${meta.isZip ? `<button type="button" class="w-5 h-5 rounded bg-amber-500 text-white flex items-center justify-center text-[9px]" onclick="window.openZipPreview && window.openZipPreview('${url}', 'archive.zip')" title="Preview ZIP"><i class="fas fa-eye"></i></button>` : ''}
+                            <a href="${url}" download class="w-5 h-5 rounded bg-blue-600 text-white flex items-center justify-center text-[9px]" title="Download"><i class="fas fa-download"></i></a>
+                            <button type="button" class="w-5 h-5 rounded bg-red-600 text-white flex items-center justify-center text-[9px]" onclick="wasteEntries.deletePhoto('${item.id}', '${path}')" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('')
             : '';
         $('#waste-edit-existing-photos').html(photoHTML);
         
@@ -1860,6 +1889,9 @@ function renderPhotoThumbnail(photosPaths, itemBarcode = "") {
     const galleryJson = JSON.stringify(photoUrls);
     const title = itemBarcode ? `Item ${itemBarcode}` : "Images";
     
+    if (typeof window.isZipFile === 'function' ? window.isZipFile(firstPhoto) : /\.zip(\?|$)/i.test(firstPhoto)) {
+        return `<div class="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto cursor-pointer hover:ring-2 hover:ring-amber-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to preview ZIP & download"><i class="fas fa-file-archive text-amber-500 text-lg"></i></div>`;
+    }
     return `<img src="${firstPhoto}" class="w-10 h-10 rounded-lg object-cover mx-auto cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all" onclick='openGallery(${galleryJson})' title="Click to view all images" onerror="this.src='/images/placeholder.png'">`;
 }
 

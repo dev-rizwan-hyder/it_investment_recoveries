@@ -218,11 +218,25 @@
                 @if (count($photos) > 0)
                     <div class="grid grid-cols-3 md:grid-cols-5 gap-3" id="existingPhotosGrid">
                         @foreach ($photos as $p)
-                            <div class="relative w-full h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 group" data-photo="{{ $p }}">
-                                <img src="{{ $fmt($p) }}" class="w-full h-full object-cover" onerror="this.src='/images/placeholder.png'">
-                                <button type="button" class="removePhotoBtn absolute inset-0 bg-red-600/70 text-white opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                            @php $meta = \App\Support\ThumbnailHelper::attachmentMeta((string) $p); @endphp
+                            <div class="relative w-full h-24 rounded-xl overflow-hidden border border-slate-200 {{ $meta['bg'] }} group" data-photo="{{ $p }}">
+                                @if ($meta['isImage'])
+                                    <img src="{{ $meta['url'] }}" class="w-full h-full object-cover" onerror="this.src='/images/placeholder.png'">
+                                @else
+                                    <div class="w-full h-full flex flex-col items-center justify-center p-2 text-center">
+                                        <i class="fas {{ $meta['icon'] }} {{ $meta['color'] }} text-2xl mb-1"></i>
+                                        <span class="text-[10px] font-bold text-slate-700 truncate w-full" title="{{ $meta['filename'] }}">{{ $meta['filename'] }}</span>
+                                    </div>
+                                @endif
+                                <div class="absolute inset-0 bg-slate-900/75 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center gap-1.5">
+                                    @if ($meta['isZip'])
+                                        <button type="button" onclick="window.openZipPreview && window.openZipPreview(@js($meta['url']), @js($meta['filename']))" class="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center text-xs" title="Preview ZIP"><i class="fas fa-eye"></i></button>
+                                    @endif
+                                    <a href="{{ $meta['url'] }}" download="{{ $meta['filename'] }}" class="w-7 h-7 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-xs" title="Download"><i class="fas fa-download"></i></a>
+                                    <button type="button" class="removePhotoBtn w-7 h-7 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-xs" title="Remove">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
                             </div>
                         @endforeach
                     </div>

@@ -146,10 +146,23 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
                         @foreach($photos as $photo)
                             @php
-                                $src = (str_starts_with($photo, 'data:') || str_starts_with($photo, 'http') || str_starts_with($photo, '/')) ? $photo : asset($photo);
+                                $meta = \App\Support\ThumbnailHelper::attachmentMeta((string) $photo);
                             @endphp
-                            <label class="relative block border border-slate-200 rounded-xl overflow-hidden cursor-pointer group">
-                                <img src="{{ $src }}" alt="Pallet photo" class="w-full h-24 object-cover">
+                            <label class="relative block border border-slate-200 rounded-xl overflow-hidden cursor-pointer group bg-white">
+                                @if($meta['isImage'])
+                                    <img src="{{ $meta['url'] }}" alt="Pallet photo" class="w-full h-24 object-cover">
+                                @else
+                                    <div class="w-full h-24 {{ $meta['bg'] }} flex flex-col items-center justify-center p-2 text-center">
+                                        <i class="fas {{ $meta['icon'] }} {{ $meta['color'] }} text-2xl mb-1"></i>
+                                        <span class="text-[10px] font-bold text-slate-700 truncate w-full" title="{{ $meta['filename'] }}">{{ $meta['filename'] }}</span>
+                                        <div class="flex items-center gap-1 mt-1">
+                                            @if($meta['isZip'])
+                                                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); window.openZipPreview && window.openZipPreview(@js($meta['url']), @js($meta['filename']));" class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold">Preview</button>
+                                            @endif
+                                            <a href="{{ $meta['url'] }}" download="{{ $meta['filename'] }}" onclick="event.stopPropagation();" class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[9px] font-bold">Download</a>
+                                        </div>
+                                    </div>
+                                @endif
                                 <div class="p-1.5 bg-slate-50 flex items-center gap-1.5 text-[11px] font-bold text-rose-600">
                                     <input type="checkbox" name="photos_to_delete[]" value="{{ $photo }}" class="rounded border-slate-300">
                                     <span>Delete</span>
@@ -163,7 +176,7 @@
             {{-- Upload New Photos --}}
             <div>
                 <label for="new_photos" class="block text-xs font-bold text-slate-700 mb-1.5">Add New Photos</label>
-                <input type="file" id="new_photos" name="new_photos[]" multiple accept="image/*" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm bg-slate-50">
+                <input type="file" id="new_photos" name="new_photos[]" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm bg-slate-50">
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">

@@ -221,6 +221,7 @@
                                     elseif (str_contains($mime, 'csv')) $filename = 'document.csv';
                                     elseif (str_contains($mime, 'excel') || str_contains($mime, 'spreadsheet') || str_contains($mime, 'sheet')) $filename = 'document.xlsx';
                                     elseif (str_contains($mime, 'word') || str_contains($mime, 'processing')) $filename = 'document.docx';
+                                    elseif (str_contains($mime, 'zip')) $filename = 'archive.zip';
                                     else $filename = 'attachment';
                                 } else {
                                     $filename = basename($photo);
@@ -252,6 +253,8 @@
                                         $iconClass = 'fa-file-excel text-emerald-500';
                                     } elseif (str_contains(strtolower($photo), 'word') || str_contains(strtolower($filename), 'doc') || str_contains(strtolower($filename), 'docx')) {
                                         $iconClass = 'fa-file-word text-blue-600';
+                                    } elseif (str_contains(strtolower($photo), 'zip') || str_ends_with(strtolower($filename), '.zip')) {
+                                        $iconClass = 'fa-file-zipper text-amber-500';
                                     }
                                 @endphp
                                 <div class="group relative flex flex-col justify-between h-44 w-full rounded-2xl border border-slate-200/80 bg-slate-50/80 p-2.5 transition hover:border-violet-300 hover:bg-slate-50 hover:shadow-xs">
@@ -260,10 +263,10 @@
                                         <span class="text-[11px] font-extrabold text-slate-800 truncate w-full px-1" title="{{ $filename }}">{{ $filename }}</span>
                                     </div>
                                     <div class="flex items-center justify-between gap-1.5 pt-2">
-                                        <a href="{{ $photoSrc }}" target="_blank" rel="noopener noreferrer"
-                                           class="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-violet-50 hover:border-violet-200 hover:text-violet-600 text-[11px] font-bold transition shadow-2xs">
-                                            <i class="fa-solid fa-eye text-[10px]"></i> Open
-                                        </a>
+                                        <button type="button" onclick="window.viewDocument('{{ $photoSrc }}', '{{ addslashes($filename) }}')"
+                                                class="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-violet-50 hover:border-violet-200 hover:text-violet-600 text-[11px] font-bold transition shadow-2xs">
+                                            <i class="fa-solid fa-eye text-[10px]"></i> View
+                                        </button>
                                         <a href="{{ $photoSrc }}" download="{{ $filename }}"
                                            class="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 text-[11px] font-bold transition shadow-2xs">
                                             <i class="fa-solid fa-download text-[10px]"></i> Download
