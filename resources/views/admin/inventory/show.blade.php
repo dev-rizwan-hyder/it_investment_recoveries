@@ -21,6 +21,9 @@
             <div>
                 <div class="flex flex-wrap items-center gap-2">
                      <h1 class="text-sm font-black text-slate-900 uppercase tracking-tight">Inventory Details</h1>
+                    <span class="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                        INV #{{ $item->id }}
+                    </span>
                     @if(!empty($item->barcode))
                         <span class="text-[10px] bg-blue-50 text-blue-600 font-black px-2 py-0.5 rounded uppercase tracking-wider">
                             Barcode: {{ $item->barcode }}
