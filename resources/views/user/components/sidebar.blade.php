@@ -24,7 +24,7 @@
                     ['icon' => 'fa-boxes-stacked', 'label' => 'Receiving / Processing', 'route' => 'user.received-intake.index', 'match' => ['user.received-intake.*']],
                     ['icon' => 'fa-laptop-code', 'label' => 'IT Asset Management', 'route' => 'user.it-assets.index', 'match' => ['user.it-assets.*']],
                     ['icon' => 'fa-handshake', 'label' => 'Consignment', 'route' => 'user.consignment.index', 'match' => ['user.consignment.*']],
-                    ['icon' => 'fa-shield-halved', 'label' => 'Data Destruction / Cert', 'route' => 'user.data-destruction.index', 'match' => ['user.data-destruction.*']],
+                    ['icon' => 'fa-shield-halved', 'label' => 'Nist / Data Intake', 'route' => 'user.data-destruction.index', 'match' => ['user.data-destruction.*']],
                     ['icon' => 'fa-recycle', 'label' => 'E-Waste / Certificate', 'route' => 'user.universal-waste.index', 'match' => ['user.universal-waste.*']],
                     ['icon' => 'fa-wrench', 'label' => 'Repair Order', 'route' => 'user.repair-orders.index', 'match' => ['user.repair-orders.*']],
                 ],
