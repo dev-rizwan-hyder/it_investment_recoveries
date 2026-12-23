@@ -134,7 +134,7 @@
                     <textarea id="editDescription" name="editDescription" rows="3" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">{{ $pallet->description }}</textarea>
                 </div>
                 <div>
-                    <label for="editNotes" class="block text-xs font-bold text-slate-700 mb-1.5">Internal Notes</label>
+                    <label for="editNotes" class="block text-xs font-bold text-slate-700 mb-1.5">Notes / Additional Notes</label>
                     <textarea id="editNotes" name="editNotes" rows="3" class="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white">{{ $pallet->notes }}</textarea>
                 </div>
             </div>

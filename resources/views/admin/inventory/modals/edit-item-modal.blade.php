@@ -195,7 +195,7 @@
                 <!-- COLUMN 3: Notes & Repair Photos (4 Cols) -->
                 <div class="lg:col-span-4 bg-slate-50/70 p-3.5 rounded-xl border border-slate-100 flex flex-col justify-between space-y-2.5">
                     <div class="space-y-0.5">
-                        <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Notes</label>
+                        <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Notes / Additional Notes</label>
                         <textarea id="edit-notes" rows="2" placeholder="Item notes..." class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs italic font-medium text-slate-600 outline-none resize-none focus:border-blue-400"></textarea>
                     </div>
 

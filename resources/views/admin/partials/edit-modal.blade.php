@@ -121,7 +121,7 @@
             </div>
 
             <div class="space-y-1">
-                <label class="text-[10px] font-black text-slate-400 uppercase">Internal Notes</label>
+                <label class="text-[10px] font-black text-slate-400 uppercase">Notes / Additional Notes</label>
                 <textarea id="editNotes" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-sm"></textarea>
             </div>
 

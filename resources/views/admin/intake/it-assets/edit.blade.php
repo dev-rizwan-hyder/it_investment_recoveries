@@ -16,6 +16,24 @@
     <!-- Header -->
     <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
+            <div class="flex items-center gap-2 flex-wrap mb-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-purple-700">
+                    <i class="fa-solid fa-laptop text-[10px]"></i> Edit IT Assets Entry
+                </span>
+                @if (!empty($item->status))
+                    @php
+                        $stLower = strtolower((string) $item->status);
+                        $stClass = match(true) {
+                            str_contains($stLower, 'complete') => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                            str_contains($stLower, 'progress') => 'border-amber-200 bg-amber-50 text-amber-700',
+                            default => 'border-slate-200 bg-slate-100 text-slate-700',
+                        };
+                    @endphp
+                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider {{ $stClass }}">
+                        {{ $item->status }}
+                    </span>
+                @endif
+            </div>
             <h1 class="text-[20px] md:text-[24px] font-black text-[#1e293b] tracking-tight flex items-center gap-3 flex-wrap">
                 {{ $firstItemName }}
                 @if ($moreCount > 0)
@@ -24,7 +42,21 @@
                     </span>
                 @endif
             </h1>
-            <p class="text-[#94a3b8] mt-2 text-[13px] font-bold">ID #{{ $item->id ?? 'N/A' }}</p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-[12px] font-bold text-[#64748b]">
+                <span><i class="fa-solid fa-hashtag text-slate-400 mr-1"></i>ID #{{ $item->id ?? 'N/A' }}</span>
+                @if (!empty($item->barcode))
+                    <span class="font-mono"><i class="fa-solid fa-barcode text-slate-400 mr-1"></i>{{ $item->barcode }}</span>
+                @endif
+                @if (!empty($item->pallet_number))
+                    <span class="font-mono"><i class="fa-solid fa-pallet text-slate-400 mr-1"></i>Pallet {{ $item->pallet_number }}</span>
+                @endif
+                @if (!empty($item->category))
+                    <span><i class="fa-solid fa-tag text-slate-400 mr-1"></i>{{ $item->category }}</span>
+                @endif
+                @if ($item->created_at)
+                    <span><i class="fa-regular fa-calendar text-slate-400 mr-1"></i>{{ $item->created_at->format('M d, Y') }}</span>
+                @endif
+            </div>
         </div>
         <div class="flex gap-2 w-full sm:w-auto">
             <a href="{{ route('admin.it-assets-entries.show', ['id' => $item->id]) }}"
@@ -132,10 +164,10 @@
                 <!-- Sub Sub Category -->
                 <div class="space-y-2">
                     <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Sub Sub Category</label>
-                    <select name="sub_sub_category_id" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
+                    <select name="sub_sub_category_id" id="sub-sub-category-select" class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                         <option value="">-- Select Sub Sub Category --</option>
                         @foreach ($subCategories as $subCat)
-                            <option value="{{ $subCat->id }}" {{ old('sub_sub_category_id', $item->sub_sub_category_id) == $subCat->id ? 'selected' : '' }}>
+                            <option value="{{ $subCat->id }}" {{ old('sub_sub_category_id', $item->sub_sub_category_id) == $subCat->id ? 'selected' : '' }} data-parent="{{ $subCat->parent_id }}">
                                 {{ $subCat->name }}
                             </option>
                         @endforeach
@@ -267,7 +299,7 @@
             <div class="space-y-6">
                 <!-- Notes -->
                 <div class="space-y-2">
-                    <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Notes</label>
+                    <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Notes / Additional Notes</label>
                     <textarea name="notes" rows="4" placeholder="Enter any additional information..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">{{ old('notes', $item->notes) }}</textarea>
                 </div>
 
@@ -276,8 +308,8 @@
                         <option value="{{ $empName }}"></option>
                     @endforeach
                 </datalist>
-                <!-- Receiving & IT Assets Employees -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                <!-- Receiving & IT Assets Intake Employees -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
                     <div class="space-y-2">
                         <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Receiving Employee</label>
                         <input type="text" name="receiving_employee" list="ita-employee-names" value="{{ old('receiving_employee', $item->receiving_employee) }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
@@ -289,8 +321,13 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">IT Assets Employee</label>
+                        <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">IT Assets Intake Employee</label>
                         <input type="text" name="it_assets_employee" list="ita-employee-names" value="{{ old('it_assets_employee', $item->it_assets_employee) }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">IT Assets Processing Employee</label>
+                        <input type="text" name="it_assets_processing_employee" list="ita-employee-names" value="{{ old('it_assets_processing_employee', $item->it_assets_processing_employee) }}" autocomplete="off" placeholder="Type or select employee..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">
                     </div>
                 </div>
 
@@ -477,6 +514,67 @@
             form.appendChild(serialField);
         }
     });
+
+    // Cascading Category -> Sub Category -> Sub Sub Category filtering
+    (function initCascadingCategories() {
+        const catSelect = document.getElementById('category-select');
+        const subSelect = document.getElementById('sub-category-select');
+        const subSubSelect = document.getElementById('sub-sub-category-select');
+        if (!catSelect || !subSelect || !subSubSelect) return;
+
+        const allSubOptions = Array.from(subSelect.querySelectorAll('option[value]:not([value=""])')).map(opt => ({
+            value: opt.value,
+            text: opt.textContent.trim(),
+            parent: opt.getAttribute('data-parent') || ''
+        }));
+
+        const allSubSubOptions = Array.from(subSubSelect.querySelectorAll('option[value]:not([value=""])')).map(opt => ({
+            value: opt.value,
+            text: opt.textContent.trim(),
+            parent: opt.getAttribute('data-parent') || ''
+        }));
+
+        function populateSelect(selectEl, placeholder, optionsList, parentId, desiredValue) {
+            selectEl.innerHTML = `<option value="">${placeholder}</option>`;
+            if (!parentId) {
+                selectEl.value = '';
+                return;
+            }
+            const filtered = optionsList.filter(o => String(o.parent) === String(parentId));
+            let matched = false;
+            filtered.forEach(o => {
+                const opt = document.createElement('option');
+                opt.value = o.value;
+                opt.textContent = o.text;
+                opt.setAttribute('data-parent', o.parent);
+                if (desiredValue && String(o.value) === String(desiredValue)) {
+                    opt.selected = true;
+                    matched = true;
+                }
+                selectEl.appendChild(opt);
+            });
+            if (!matched) {
+                selectEl.value = '';
+            }
+        }
+
+        function onCategoryChange(keepSub, keepSubSub) {
+            const selectedSub = keepSub ? subSelect.value : '';
+            populateSelect(subSelect, '-- Select Sub Category --', allSubOptions, catSelect.value, selectedSub);
+            onSubCategoryChange(keepSubSub);
+        }
+
+        function onSubCategoryChange(keepSubSub) {
+            const selectedSubSub = keepSubSub ? subSubSelect.value : '';
+            populateSelect(subSubSelect, '-- Select Sub Sub Category --', allSubSubOptions, subSelect.value, selectedSubSub);
+        }
+
+        catSelect.addEventListener('change', () => onCategoryChange(false, false));
+        subSelect.addEventListener('change', () => onSubCategoryChange(false));
+
+        // Filter on initial load while preserving existing saved selections
+        onCategoryChange(true, true);
+    })();
 
     // Handle pallet selection to auto-populate employees
     document.getElementById('pallet-select').addEventListener('change', function() {

@@ -129,7 +129,7 @@
                 </div>
                 @if (!empty($product['notes']))
                     <div class="form-field">
-                        <label class="detail-label">Notes</label>
+                        <label class="detail-label">Notes / Additional Notes</label>
                         <div class="detail-value italic min-h-[60px]">{{ $product['notes'] }}</div>
                     </div>
                 @endif

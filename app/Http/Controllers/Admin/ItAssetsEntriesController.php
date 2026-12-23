@@ -365,6 +365,7 @@ class ItAssetsEntriesController extends Controller
                 'receiving_employee' => 'nullable|string|max:255',
                 'processing_employee' => 'nullable|string|max:255',
                 'it_assets_employee' => 'nullable|string|max:255',
+                'it_assets_processing_employee' => 'nullable|string|max:255',
                 'intake_employee' => 'nullable|string|max:255',
                 'notes' => 'nullable|string',
             ]);
@@ -417,8 +418,8 @@ class ItAssetsEntriesController extends Controller
 
             $updatedPhotos = array_merge($existingPhotos, $newPhotos);
 
-            // After editing and saving, mark the entry as Completed
-            $newStatus = 'Completed';
+            // Only mark Completed when net available quantity reaches 0; otherwise preserve existing status
+            $newStatus = ($normalized['net_quantity'] ?? 0) <= 0 ? 'Completed' : $item->status;
 
             $empVal = $validated['it_assets_employee'] ?? $request->it_assets_employee ?? $validated['intake_employee'] ?? $request->intake_employee;
 
@@ -451,6 +452,7 @@ class ItAssetsEntriesController extends Controller
                 'receiving_employee' => $validated['receiving_employee'] ?? $request->receiving_employee,
                 'processing_employee' => $validated['processing_employee'] ?? $request->processing_employee,
                 'it_assets_employee' => $empVal,
+                'it_assets_processing_employee' => $validated['it_assets_processing_employee'] ?? $request->it_assets_processing_employee,
                 'intake_employee' => $empVal,
                 'status' => $newStatus,
                 'notes' => $validated['notes'] ?? '',

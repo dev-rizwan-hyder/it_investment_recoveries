@@ -363,7 +363,7 @@
                     <!-- Notes -->
                     <div class="md:col-span-2">
                         <label for="add_notes"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Notes</label>
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Notes / Additional Notes</label>
                         <textarea id="add_notes" name="notes" rows="3" placeholder="Enter special details or specifications..."
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-medium"></textarea>
                     </div>
@@ -760,7 +760,7 @@
                     <!-- Notes -->
                     <div class="md:col-span-3">
                         <label for="edit_notes"
-                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Notes</label>
+                            class="block text-xs uppercase font-bold tracking-wider text-slate-600 mb-2">Notes / Additional Notes</label>
                         <textarea id="edit_notes" name="notes" rows="3" placeholder="Enter special details..."
                             class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 transition-all font-medium"></textarea>
                     </div>
@@ -1047,7 +1047,7 @@
 
                     <!-- Notes -->
                     <div class="md:col-span-3 space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                        <label class="text-[10px] font-bold uppercase text-slate-400">Notes</label>
+                        <label class="text-[10px] font-bold uppercase text-slate-400">Notes / Additional Notes</label>
                         <div id="view_notes" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 whitespace-pre-wrap break-words"></div>
                     </div>
 

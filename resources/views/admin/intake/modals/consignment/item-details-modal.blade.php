@@ -127,7 +127,7 @@
             </div>
 
             <div class="space-y-1">
-                <label class="text-[10px] font-bold uppercase text-slate-400">Internal Notes</label>
+                <label class="text-[10px] font-bold uppercase text-slate-400">Notes / Additional Notes</label>
                 <div id="destruction-modal-notes" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm italic text-slate-600 min-h-[40px]"></div>
             </div>
 

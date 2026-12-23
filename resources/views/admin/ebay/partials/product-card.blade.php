@@ -299,7 +299,7 @@
         <div class="mt-4 rounded-xl border p-3.5 text-xs font-medium leading-relaxed text-slate-600 flex items-start gap-2.5 {{ $notesBgClass }}">
             <i class="fa-solid fa-circle-info mt-0.5 text-indigo-500/80 flex-shrink-0 text-sm"></i>
             <div>
-                <span class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Notes</span>
+                <span class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Notes / Additional Notes</span>
                 <p class="font-medium leading-relaxed">{{ $product['notes'] }}</p>
             </div>
         </div>

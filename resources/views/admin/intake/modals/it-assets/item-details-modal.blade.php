@@ -129,13 +129,13 @@
                 </div>
 
                 <div class="bg-slate-50 border border-slate-100 rounded-2xl p-5 col-span-1 md:col-span-2">
-                    <h4 class="text-[13px] font-bold text-slate-800 mb-1">IT Assets Employee</h4>
+                    <h4 class="text-[13px] font-bold text-slate-800 mb-1">IT Assets Intake Employee</h4>
                     <div id="it-assets-modal-it-assets-employee" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700"></div>
                 </div>
             </div>
 
             <div class="space-y-1">
-                <label class="text-[10px] font-bold uppercase text-slate-400">Internal Notes</label>
+                <label class="text-[10px] font-bold uppercase text-slate-400">Notes / Additional Notes</label>
                 <div id="it-assets-modal-notes" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm italic text-slate-600 min-h-[40px]"></div>
             </div>
 

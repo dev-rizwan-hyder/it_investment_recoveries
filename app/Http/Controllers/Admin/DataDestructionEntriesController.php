@@ -396,6 +396,14 @@ class DataDestructionEntriesController extends Controller
             }
             $updatedPhotos = array_values(array_merge($existingPhotos, $newPhotos));
 
+            $ddNetQty = max(
+                0,
+                (int) ($validated['quantity'] ?? $item->quantity ?? 0)
+                - (int) ($validated['reuse_quantity'] ?? 0)
+                - (int) ($validated['scrap_quantity'] ?? 0)
+                - (int) ($item->transferred_quantity ?? 0)
+            );
+
             $item->update([
                 'name' => implode(', ', $names),
                 'brand' => implode(', ', $brands),
@@ -423,7 +431,7 @@ class DataDestructionEntriesController extends Controller
                     ? ($validated['data_destruction_employee'] ?? null)
                     : ($validated['universal_waste_employee'] ?? $item->data_destruction_employee),
                 'nist_data_processing_employee' => $validated['nist_data_processing_employee'] ?? $item->nist_data_processing_employee,
-                'status' => 'Completed',
+                'status' => $ddNetQty <= 0 ? 'Completed' : $item->status,
                 'notes' => $validated['notes'] ?? '',
                 'photos_paths' => $updatedPhotos,
             ]);

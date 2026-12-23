@@ -219,7 +219,7 @@
         <!-- Notes -->
         @if(!empty($item->notes))
             <div class="mb-6">
-                <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Notes</p>
+                <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Notes / Additional Notes</p>
                 <p class="text-[13px] text-[#475569] whitespace-pre-wrap bg-[#f8fafc] p-4 rounded-xl border border-[#e2e8f0]">{{ $item->notes }}</p>
             </div>
         @endif

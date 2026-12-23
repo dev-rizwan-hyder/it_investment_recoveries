@@ -47,6 +47,7 @@ class ItAssetsItem extends Model
         'universal_waste_employee',
         'data_destruction_employee',
         'it_assets_employee',
+        'it_assets_processing_employee',
         'pallet_number',
         'pallet_id',
         'item_placement',
