@@ -341,7 +341,7 @@ class DataDestructionEntriesController extends Controller
                 'nist_data_processing_employee' => 'nullable|string|max:255',
                 'notes' => 'nullable|string',
                 'photos' => 'nullable|array',
-                'photos.*' => 'nullable|file|max:102400',
+                'photos.*' => 'nullable|file|max:524288',
                 'removed_photos' => 'nullable|array',
                 'removed_photos.*' => 'nullable|string',
             ]);
