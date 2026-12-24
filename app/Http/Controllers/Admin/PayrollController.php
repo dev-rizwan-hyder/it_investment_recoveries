@@ -109,7 +109,7 @@ class PayrollController extends Controller
 
         $periodStart = \Carbon\Carbon::parse($start);
         $periodEnd = \Carbon\Carbon::parse($end);
-        $workingDays = max(1, $periodStart->diffInDaysFiltered(fn ($d) => !$d->isWeekend(), $periodEnd) + ($periodEnd->isWeekend() ? 0 : 1));
+        $workingDays = max(1, $periodStart->diffInDaysFiltered(fn ($d) => !$d->isSunday(), $periodEnd) + ($periodEnd->isSunday() ? 0 : 1));
 
         $tz = config('hr.timezone');
         $suggestion = $calculator->suggest(

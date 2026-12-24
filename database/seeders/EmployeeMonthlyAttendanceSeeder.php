@@ -89,8 +89,8 @@ class EmployeeMonthlyAttendanceSeeder extends Seeder
         for ($day = $start; $day->lte($end); $day = $day->addDay()) {
             $dateStr = $day->toDateString();
 
-            // Leave weekends empty (no attendance row)
-            if ($day->isWeekend()) {
+            // Leave weekends (Sunday only) empty with no attendance row
+            if ($day->isSunday()) {
                 $weekendCount++;
                 continue;
             }

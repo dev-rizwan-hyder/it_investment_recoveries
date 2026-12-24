@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Hr\ResolveSquareConflictRequest;
 use App\Models\Attendance;
 use App\Models\Employee;
+use App\Models\Holiday;
 use App\Models\Policy;
 use App\Services\Hr\AttendanceHoursCalculator;
 use App\Services\Hr\InvalidAttendanceTimes;
@@ -57,6 +58,27 @@ class AttendanceController extends Controller
 
         $isCurrentMonth = ($selectedMonth === $nowInDenver->format('Y-m'));
 
+        $holidays = \Illuminate\Support\Facades\Schema::hasTable('holidays')
+            ? Holiday::whereBetween('holiday_date', [
+                $startDate->format('Y-m-d'),
+                $endDate->format('Y-m-d'),
+            ])->get()->keyBy(fn ($h) => $h->holiday_date->format('Y-m-d'))
+            : collect();
+
+        $daysMeta = [];
+        for ($i = 1; $i <= $daysInMonth; $i++) {
+            $dayCarbon = $startDate->copy()->day($i);
+            $dateStr = $dayCarbon->format('Y-m-d');
+            $daysMeta[$i] = [
+                'day' => $i,
+                'date' => $dateStr,
+                'dow' => $dayCarbon->format('D'),
+                'is_sunday' => $dayCarbon->isSunday(),
+                'is_today' => $dateStr === $today,
+                'holiday' => $holidays->get($dateStr),
+            ];
+        }
+
         // Get all policies for the dropdown
         $policies = Policy::all();
 
@@ -66,7 +88,9 @@ class AttendanceController extends Controller
             'daysInMonth',
             'today',
             'isCurrentMonth',
-            'policies'
+            'policies',
+            'daysMeta',
+            'holidays'
         ));
     }
 

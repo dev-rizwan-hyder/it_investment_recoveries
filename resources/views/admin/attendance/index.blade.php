@@ -56,6 +56,28 @@
                 </div>
 
                 <div class="overflow-x-auto custom-scrollbar">
+                    <div class="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-600">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black text-[10px]">P</span>
+                            Present
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-100 text-rose-700 font-black text-[10px]">A</span>
+                            Absent
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-700 font-black text-[10px]">H</span>
+                            Holiday
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-600 font-black text-[10px]">W</span>
+                            Weekend (Sunday)
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="inline-block w-3.5 h-3.5 rounded bg-blue-100 border border-blue-300"></span>
+                            Today
+                        </span>
+                    </div>
                     <table class="w-full text-sm border-collapse">
                         <thead>
                             <tr class="bg-[#153d77] text-white">
@@ -66,8 +88,29 @@
                                     class="p-4 border-r border-white/10 w-64 text-left sticky left-0 bg-[#153d77] z-30 text-xs font-black uppercase tracking-wider shadow-[2px_0_5px_rgba(0,0,0,0.2)]">
                                     Employee Name</th>
                                 @for ($i = 1; $i <= $daysInMonth; $i++)
-                                    <th class="p-2 border-r border-white/10 w-12 text-center text-[10px] font-bold">
-                                        {{ $i }}</th>
+                                    @php
+                                        $meta = $daysMeta[$i];
+                                        $holiday = $meta['holiday'];
+                                        $isSunday = $meta['is_sunday'];
+                                        $isToday = $meta['is_today'];
+                                        $thClass = $holiday
+                                            ? 'bg-amber-500 text-white'
+                                            : ($isSunday
+                                                ? 'bg-slate-600 text-slate-100'
+                                                : ($isToday
+                                                    ? 'bg-blue-600 text-white'
+                                                    : ''));
+                                        $thTitle = $holiday
+                                            ? 'Holiday: ' . $holiday->name . ($holiday->is_paid ? ' (Paid)' : ' (Unpaid)')
+                                            : ($isSunday ? 'Weekend (Sunday)' : ($isToday ? 'Today' : ''));
+                                    @endphp
+                                    <th title="{{ $thTitle }}"
+                                        class="p-2 border-r border-white/10 w-12 text-center text-[10px] font-bold leading-tight {{ $thClass }}">
+                                        <div>{{ $i }}</div>
+                                        <div class="text-[8px] font-semibold uppercase {{ $holiday || $isToday ? 'text-white/90' : ($isSunday ? 'text-slate-200' : 'text-white/60') }}">
+                                            {{ $holiday ? 'HOL' : substr($meta['dow'], 0, 3) }}
+                                        </div>
+                                    </th>
                                 @endfor
                             </tr>
                         </thead>
@@ -83,23 +126,48 @@
 
                                     @for ($i = 1; $i <= $daysInMonth; $i++)
                                         @php
-                                            $date = sprintf('%s-%02d', $selectedMonth, $i);
+                                            $meta = $daysMeta[$i];
+                                            $date = $meta['date'];
+                                            $holiday = $meta['holiday'];
+                                            $isSunday = $meta['is_sunday'];
+                                            $isToday = $meta['is_today'];
                                             $attendance = $emp->attendances->firstWhere('attendance_date', $date);
-                                            $isToday = $date === $today;
+                                            $tdClass = $holiday
+                                                ? 'bg-amber-50 border-amber-100'
+                                                : ($isSunday
+                                                    ? 'bg-slate-100/80 border-slate-200/70'
+                                                    : ($isToday
+                                                        ? 'bg-blue-50/50 border-slate-200'
+                                                        : 'bg-slate-50/20'));
+                                            $tdTitle = $holiday
+                                                ? 'Holiday: ' . $holiday->name . ($attendance ? ' — ' . $attendance->attendance : '')
+                                                : ($isSunday ? 'Weekend (Sunday)' . ($attendance ? ' — ' . $attendance->attendance : '') : '');
                                         @endphp
 
-                                        <td class="p-2 border-r text-center {{ $isToday ? 'cursor-pointer hover:bg-blue-100 transition-colors' : 'bg-slate-50/20' }}"
+                                        <td title="{{ $tdTitle }}"
+                                            class="p-2 border-r text-center {{ $tdClass }} {{ $isToday ? 'cursor-pointer hover:bg-blue-100 transition-colors' : '' }}"
                                             @if ($isToday) onclick="openAttendanceModal({{ $emp->id }}, '{{ $emp->name }}', '{{ $date }}')" @endif>
 
                                             @if ($attendance)
                                                 <span
-                                                    class="inline-flex items-center justify-center w-6 h-6 rounded-full font-black text-[10px] 
-                                                    {{ $attendance->attendance === 'Present' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600' }}">
+                                                    class="inline-flex items-center justify-center w-6 h-6 rounded-full font-black text-[10px]
+                                                    {{ $attendance->attendance === 'Present' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }}
+                                                    {{ $holiday ? 'ring-2 ring-amber-400' : '' }}">
                                                     {{ $attendance->attendance === 'Present' ? 'P' : 'A' }}
+                                                </span>
+                                            @elseif ($holiday)
+                                                <span
+                                                    class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-black text-[10px]">
+                                                    H
+                                                </span>
+                                            @elseif ($isSunday)
+                                                <span
+                                                    class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-200/90 text-slate-600 font-black text-[10px]">
+                                                    W
                                                 </span>
                                             @else
                                                 <span
-                                                    class="text-slate-200 font-bold text-[10px]">{{ $isToday ? '+' : '-' }}</span>
+                                                    class="text-slate-300 font-bold text-[10px]">{{ $isToday ? '+' : '-' }}</span>
                                             @endif
                                         </td>
                                     @endfor
