@@ -31,7 +31,7 @@
                 </button>
             </form>
             <a href="{{ route('admin.payrolls.create') }}"
-               class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-wider shadow-sm inline-flex items-center gap-2 transition-colors">
+               class="px-5 py-2.5 rounded-xl bg-[#153d77] hover:bg-[#0f2d59] text-white text-xs font-black uppercase tracking-wider shadow-sm inline-flex items-center gap-2 transition-colors">
                 <i class="fas fa-plus"></i> Generate Payroll
             </a>
         </div>
@@ -142,7 +142,7 @@
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex items-center gap-1.5">
                                         <button type="button" onclick="openPayrollSlipModal({{ $payroll->id }})"
-                                            class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                                            class="px-2.5 py-1.5 rounded-lg bg-[#153d77] hover:bg-[#0f2d59] text-white text-[11px] font-bold inline-flex items-center gap-1 transition-colors">
                                             <i class="fas fa-file-invoice text-[10px]"></i> Slip
                                         </button>
 

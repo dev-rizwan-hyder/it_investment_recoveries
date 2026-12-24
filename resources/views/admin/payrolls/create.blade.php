@@ -272,7 +272,7 @@
                     </div>
 
                     <button type="submit"
-                        class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-wider shadow-md transition-all">
+                        class="w-full py-3 rounded-xl bg-[#153d77] hover:bg-[#0f2d59] text-white text-xs font-black uppercase tracking-wider shadow-md transition-all cursor-pointer">
                         <i class="fas fa-file-invoice-dollar mr-1.5"></i> Generate Payroll &amp; Slip
                     </button>
                 </div>
