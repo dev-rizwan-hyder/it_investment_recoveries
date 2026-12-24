@@ -448,14 +448,22 @@ class EmployeesController extends Controller
 
     private function syncUpdatedEmployeeToSquare(Employee $employee, string $baseMessage, ?Request $request = null)
     {
-        if (! $employee->square_team_member_id) {
-            return redirect()->route('admin.employees.index')->with('success', "{$baseMessage} successfully.");
-        }
-
         try {
-            $this->squareTeamSync->updateTeamMember($employee);
-            if ($request) {
+            if (! $employee->square_team_member_id) {
+                // Only attempt to create in Square during Edit (never during Delete),
+                // and respect manual unlink (square_link_locked_at).
+                if (! $request || $employee->square_link_locked_at) {
+                    return redirect()->route('admin.employees.index')->with('success', "{$baseMessage} successfully.");
+                }
+
+                $this->squareTeamSync->createTeamMember($employee);
+                $employee->refresh();
                 $this->pushSquareJobAndWage($employee, $request);
+            } else {
+                $this->squareTeamSync->updateTeamMember($employee);
+                if ($request) {
+                    $this->pushSquareJobAndWage($employee, $request);
+                }
             }
         } catch (SquareHrException $e) {
             Log::warning('Failed to sync employee update to Square', [
