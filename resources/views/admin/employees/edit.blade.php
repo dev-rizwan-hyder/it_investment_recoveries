@@ -82,6 +82,8 @@
                     </div>
                 </div>
 
+                @include('admin.employees.partials.square-job-pay')
+
                 <!-- Card 4: Employment Application (Wizard JSON Data) -->
                 @php
                     $appData = $employee->application_data;

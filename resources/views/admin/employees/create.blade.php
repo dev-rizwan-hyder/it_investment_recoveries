@@ -667,6 +667,10 @@
                     <input type="text" name="application[desired_pay_rate]" class="paper-input">
                 </div>
 
+                <div class="my-5">
+                    @include('admin.employees.partials.square-job-pay')
+                </div>
+
                 <p class="paper-label mb-3">Employment Type:</p>
                 <div class="grid md:grid-cols-3 mb-5">
                     @foreach (['Full-Time', 'Part-Time', 'Temporary'] as $type)
