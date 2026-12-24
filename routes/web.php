@@ -635,6 +635,20 @@ Route::middleware('auth')->group(function () {
             ]);
         })->name('hr.seed-attendance');
 
+        // Push seeded test attendance timecards to Square
+        Route::get('hr/seed-attendance-square', function () {
+            \Illuminate\Support\Facades\Artisan::call('db:seed', [
+                '--class' => \Database\Seeders\PushSeededAttendanceToSquareSeeder::class,
+                '--force' => true,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'PushSeededAttendanceToSquareSeeder executed successfully.',
+                'output' => trim(\Illuminate\Support\Facades\Artisan::output()),
+            ]);
+        })->name('hr.seed-attendance-square');
+
         // HR Payroll Management
         Route::controller(PayrollController::class)->prefix('hr/payrolls')->name('payrolls.')->group(function () {
             Route::get('/', 'index')->name('index');
