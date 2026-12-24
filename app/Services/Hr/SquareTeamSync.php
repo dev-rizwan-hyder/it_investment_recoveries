@@ -321,7 +321,12 @@ class SquareTeamSync
     private function e164Phone(?string $phone): ?string
     {
         $digits = $this->phone($phone);
-        if ($digits === null || strlen($digits) > 15) {
+        if ($digits === null || ! preg_match('/^[1-9]\d{9,14}$/', $digits)) {
+            return null;
+        }
+
+        // For 11-digit NANP (+1) numbers, Square validates area code and exchange first digits (2-9).
+        if (strlen($digits) === 11 && str_starts_with($digits, '1') && ! preg_match('/^1[2-9]\d{2}[2-9]\d{6}$/', $digits)) {
             return null;
         }
 
