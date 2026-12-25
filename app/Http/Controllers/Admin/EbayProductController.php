@@ -2026,6 +2026,11 @@ class EbayProductController extends Controller
         ];
     }
 
+    public function getSummaryStats(): array
+    {
+        return $this->fastStats();
+    }
+
     private function fastStats(): array
     {
         return \Illuminate\Support\Facades\Cache::rememberForever('ebay_products_stats', function () {
