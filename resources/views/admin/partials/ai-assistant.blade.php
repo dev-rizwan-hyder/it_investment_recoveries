@@ -1,5 +1,6 @@
 @php
     $geminiConfigured = !empty(config('services.gemini.api_key'));
+    $aiEnabled = app(\App\Services\Ai\AdminAiAssistantService::class)->isEnabled();
 @endphp
 
 <!-- Floating Bottom-Right Robot Launcher -->
@@ -40,6 +41,11 @@
             </div>
 
             <div class="flex items-center gap-1">
+                <button type="button" id="adminAiToggle" title="Turn AI ON/OFF"
+                    class="h-7 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 {{ $aiEnabled ? 'bg-emerald-500/25 text-emerald-100' : 'bg-rose-500/30 text-rose-100' }}">
+                    <span id="adminAiToggleDot" class="w-1.5 h-1.5 rounded-full {{ $aiEnabled ? 'bg-emerald-300' : 'bg-rose-300' }}"></span>
+                    <span id="adminAiToggleLabel">{{ $aiEnabled ? 'ON' : 'OFF' }}</span>
+                </button>
                 <button type="button" id="adminAiClear" title="New Chat"
                     class="h-7 px-2 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer inline-flex items-center gap-1">
                     <i class="fas fa-redo-alt text-[9px]"></i>
@@ -124,10 +130,51 @@
 
     const chatUrl = @json(route('admin.ai.chat'));
     const confirmUrl = @json(route('admin.ai.confirm'));
+    const toggleUrl = @json(route('admin.ai.toggle'));
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const storageKey = 'it_admin_ai_history_u' + @json(auth()->id());
+    const toggleBtn = document.getElementById('adminAiToggle');
+    const toggleDot = document.getElementById('adminAiToggleDot');
+    const toggleLabel = document.getElementById('adminAiToggleLabel');
+    let aiEnabled = @json((bool) $aiEnabled);
     const history = [];
     const initialHtml = box.innerHTML;
+
+    function applyWidgetAiState(enabled) {
+        aiEnabled = !!enabled;
+        if (input) {
+            input.disabled = !aiEnabled;
+            input.placeholder = aiEnabled ? 'Type a message...' : 'AI is turned OFF (click ON above)';
+        }
+        if (sendBtn) {
+            sendBtn.disabled = !aiEnabled;
+            sendBtn.classList.toggle('opacity-50', !aiEnabled);
+        }
+        document.querySelectorAll('.ai-quick-prompt').forEach(b => {
+            b.disabled = !aiEnabled;
+            b.classList.toggle('opacity-50', !aiEnabled);
+        });
+        if (toggleBtn && toggleDot && toggleLabel) {
+            toggleBtn.className = 'h-7 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 '
+                + (aiEnabled ? 'bg-emerald-500/25 text-emerald-100' : 'bg-rose-500/30 text-rose-100');
+            toggleDot.className = 'w-1.5 h-1.5 rounded-full ' + (aiEnabled ? 'bg-emerald-300' : 'bg-rose-300');
+            toggleLabel.textContent = aiEnabled ? 'ON' : 'OFF';
+        }
+    }
+    applyWidgetAiState(aiEnabled);
+
+    toggleBtn?.addEventListener('click', async () => {
+        const next = !aiEnabled;
+        try {
+            const res = await fetch(toggleUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                body: JSON.stringify({ enabled: next }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) applyWidgetAiState(data.enabled);
+        } catch (e) {}
+    });
 
     function esc(str) {
         return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));

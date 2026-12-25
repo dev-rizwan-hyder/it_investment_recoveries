@@ -19,6 +19,25 @@ class AdminAiAssistantService
 {
     private const CACHE_PREFIX = 'admin_ai_pending_action_';
 
+    public function isEnabled(): bool
+    {
+        $path = storage_path('app/ai_assistant_state.json');
+        if (! is_file($path)) {
+            return true;
+        }
+        $data = json_decode((string) @file_get_contents($path), true);
+
+        return (bool) ($data['enabled'] ?? true);
+    }
+
+    public function setEnabled(bool $enabled): bool
+    {
+        $path = storage_path('app/ai_assistant_state.json');
+        @file_put_contents($path, json_encode(['enabled' => $enabled, 'updated_at' => now()->toIso8601String()]));
+
+        return $enabled;
+    }
+
     /**
      * Send a message (plus recent history) to Google Gemini with safe tool declarations.
      *
@@ -26,6 +45,10 @@ class AdminAiAssistantService
      */
     public function chat(string $message, array $history = []): array
     {
+        if (! $this->isEnabled()) {
+            throw new \RuntimeException('AI Assistant is currently turned OFF. Switch it ON to continue.');
+        }
+
         $apiKey = trim((string) config('services.gemini.api_key'));
         if ($apiKey === '') {
             throw new \RuntimeException('GEMINI_API_KEY is not configured in .env yet.');
@@ -145,6 +168,10 @@ class AdminAiAssistantService
      */
     public function confirmAction(string $actionToken): array
     {
+        if (! $this->isEnabled()) {
+            throw new \RuntimeException('AI Assistant is currently turned OFF.');
+        }
+
         $key = self::CACHE_PREFIX . $actionToken;
         $pending = Cache::pull($key);
 

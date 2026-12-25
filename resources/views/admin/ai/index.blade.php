@@ -3,6 +3,7 @@
 @section('content')
 @php
     $geminiConfigured = !empty(config('services.gemini.api_key'));
+    $aiEnabled = $aiEnabled ?? app(\App\Services\Ai\AdminAiAssistantService::class)->isEnabled();
 @endphp
 <div class="max-w-[1400px] mx-auto">
     <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col lg:flex-row h-[calc(100vh-11rem)] min-h-[560px]">
@@ -76,9 +77,16 @@
                     <h1 class="text-base font-black text-slate-900">AI Operations Workspace</h1>
                     <p class="text-xs text-slate-400 font-medium">Ask questions or instruct the assistant to prepare entries and updates</p>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
-                    Safe Mode Active
-                </span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="aiPageToggleBtn" data-enabled="{{ $aiEnabled ? '1' : '0' }}"
+                        class="px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors inline-flex items-center gap-1.5 {{ $aiEnabled ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700' }}">
+                        <span class="w-2 h-2 rounded-full {{ $aiEnabled ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
+                        <span id="aiPageToggleLabel">{{ $aiEnabled ? 'AI ON' : 'AI OFF' }}</span>
+                    </button>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                        Safe Mode Active
+                    </span>
+                </div>
             </div>
 
             <div id="aiPageMessages" class="flex-1 overflow-y-auto p-6 space-y-4 bg-[#f8fafc] text-sm">
@@ -120,10 +128,52 @@
 
     const chatUrl = @json(route('admin.ai.chat'));
     const confirmUrl = @json(route('admin.ai.confirm'));
+    const toggleUrl = @json(route('admin.ai.toggle'));
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const storageKey = 'it_admin_ai_history_u' + @json(auth()->id());
+    const toggleBtn = document.getElementById('aiPageToggleBtn');
+    const toggleLabel = document.getElementById('aiPageToggleLabel');
+    let aiEnabled = @json((bool) $aiEnabled);
     const history = [];
     const initialHtml = box.innerHTML;
+
+    function applyAiEnabledUi(enabled) {
+        aiEnabled = !!enabled;
+        if (input) {
+            input.disabled = !aiEnabled;
+            input.placeholder = aiEnabled ? 'Ask anything or request an entry / update...' : 'AI Assistant is turned OFF. Switch AI ON above to chat.';
+        }
+        if (sendBtn) {
+            sendBtn.disabled = !aiEnabled;
+            sendBtn.classList.toggle('opacity-50', !aiEnabled);
+        }
+        document.querySelectorAll('.ai-page-prompt').forEach(b => {
+            b.disabled = !aiEnabled;
+            b.classList.toggle('opacity-50', !aiEnabled);
+        });
+        if (toggleBtn && toggleLabel) {
+            toggleBtn.dataset.enabled = aiEnabled ? '1' : '0';
+            toggleBtn.className = 'px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors inline-flex items-center gap-1.5 '
+                + (aiEnabled ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700');
+            const dot = toggleBtn.querySelector('span');
+            if (dot) dot.className = 'w-2 h-2 rounded-full ' + (aiEnabled ? 'bg-emerald-500' : 'bg-rose-500');
+            toggleLabel.textContent = aiEnabled ? 'AI ON' : 'AI OFF';
+        }
+    }
+    applyAiEnabledUi(aiEnabled);
+
+    toggleBtn?.addEventListener('click', async () => {
+        const next = !aiEnabled;
+        try {
+            const res = await fetch(toggleUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                body: JSON.stringify({ enabled: next }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) applyAiEnabledUi(data.enabled);
+        } catch (e) {}
+    });
 
     function esc(str) {
         return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
