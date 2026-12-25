@@ -76,7 +76,7 @@ class AdminAiAssistantService
                         'text' => 'You are the secure AI Operations Assistant for IT Investment Recoveries ERP. '
                             . 'Current date: ' . now(config('hr.timezone', 'America/Denver'))->format('Y-m-d (l)') . '. '
                             . 'Module-to-Tool Guide (ALWAYS pick the exact tool for the module asked): '
-                            . '- Refurb / E-commerce page (Total Folders, Total Images, Marked, Sold, folder search): use get_refurb_ecommerce_stats. '
+                            . '- Refurb/E-commerce Intake / Refurb / E-commerce page (folders, images, total items/quantity, marked/done, sold, laptop folders): ALWAYS use get_refurb_ecommerce_stats. '
                             . '- Receiving Intake Pallets & Shipment Intakes: use query_pallets_and_shipments. '
                             . '- Processing/Intake DB items (IT Assets, NIST/Data Destruction, Universal Waste, Repair, Refurbish/Ecommerce DB rows): use query_intake_streams. '
                             . '- Main Inventory stock, prices, barcodes: use search_inventory. '
@@ -507,7 +507,7 @@ class AdminAiAssistantService
         $status = trim((string) ($args['status'] ?? ''));
 
         $map = [
-            'refurbish' => ['table' => 'refurbishing_items', 'label' => 'Refurb / E-commerce Intake', 'nameCol' => 'name'],
+            'refurbish' => ['table' => 'refurbishing_items', 'label' => 'Processing Intake (Refurbishing DB)', 'nameCol' => 'name'],
             'ecommerce' => ['table' => 'ecommerce_items', 'label' => 'E-commerce Items', 'nameCol' => 'name'],
             'it_assets' => ['table' => 'it_assets_items', 'label' => 'IT Assets Intake', 'nameCol' => 'name'],
             'data_destruction' => ['table' => 'data_destruction_items', 'label' => 'NIST / Data Destruction', 'nameCol' => 'name'],
