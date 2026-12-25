@@ -107,14 +107,15 @@
         </div>
 
         <!-- Live Date & Time Widget -->
-        <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white shadow-sm">
-            <div class="flex items-center gap-1.5 text-[11.5px] font-semibold text-slate-200">
-                <i class="far fa-calendar-alt text-blue-400 text-[11px]"></i>
+        <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-white shadow-sm"
+             style="background-color: var(--app-accent, #2563eb);">
+            <div class="flex items-center gap-1.5 text-[11.5px] font-semibold text-white/90">
+                <i class="far fa-calendar-alt text-white/80 text-[11px]"></i>
                 <span id="navbar-live-date">{{ now()->format('D, M d, Y') }}</span>
             </div>
-            <span class="h-3.5 w-px bg-slate-700"></span>
+            <span class="h-3.5 w-px bg-white/25"></span>
             <div class="flex items-center gap-1.5 text-[11.5px] font-bold text-white tabular-nums">
-                <i class="far fa-clock text-emerald-400 text-[11px]"></i>
+                <i class="far fa-clock text-white/90 text-[11px]"></i>
                 <span id="navbar-live-time">{{ now()->format('h:i:s A') }}</span>
             </div>
         </div>

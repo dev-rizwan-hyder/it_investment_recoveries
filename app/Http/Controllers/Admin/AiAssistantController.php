@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Services\Ai\AdminAiAssistantService;
+use Illuminate\Http\Request;
+
+class AiAssistantController extends Controller
+{
+    public function index()
+    {
+        return view('admin.ai.index');
+    }
+
+    public function chat(Request $request, AdminAiAssistantService $ai)
+    {
+        $validated = $request->validate([
+            'message' => 'required|string|max:2000',
+            'history' => 'nullable|array|max:20',
+            'history.*.role' => 'nullable|string|in:user,model',
+            'history.*.text' => 'nullable|string|max:2000',
+        ]);
+
+        try {
+            $result = $ai->chat($validated['message'], $validated['history'] ?? []);
+
+            return response()->json([
+                'success' => true,
+                'reply' => $result['reply'],
+                'pending_action' => $result['pending_action'],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function confirm(Request $request, AdminAiAssistantService $ai)
+    {
+        $validated = $request->validate([
+            'action_token' => 'required|string|max:100',
+        ]);
+
+        try {
+            $res = $ai->confirmAction($validated['action_token']);
+
+            return response()->json($res);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+}

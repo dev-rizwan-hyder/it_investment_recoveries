@@ -783,6 +783,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/{folder}/save-inventory', 'saveToInventory')->name('save-inventory');
         });
 
+        // AI Operations Assistant (Google Gemini)
+        Route::get('/ai-assistant', [\App\Http\Controllers\Admin\AiAssistantController::class, 'index'])->name('ai.index');
+        Route::post('/ai-assistant/chat', [\App\Http\Controllers\Admin\AiAssistantController::class, 'chat'])->name('ai.chat');
+        Route::post('/ai-assistant/confirm', [\App\Http\Controllers\Admin\AiAssistantController::class, 'confirm'])->name('ai.confirm');
+
         // System Settings
         Route::get('/settings', function () {
             return view('admin.settings');

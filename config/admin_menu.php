@@ -4,6 +4,7 @@ return [
     'sections' => [
         'Overview' => [
             ['icon' => 'fa-th-large', 'label' => 'Dashboard', 'route' => 'admin.dashboard', 'match' => ['admin.dashboard']],
+            ['icon' => 'fa-robot', 'label' => 'AI Assistant', 'route' => 'admin.ai.index', 'match' => ['admin.ai.*']],
         ],
         'Intake & Logistics' => [
             ['icon' => 'fa-recycle', 'label' => 'Receiving Intake', 'route' => 'admin.recycling.intake', 'match' => ['admin.recycling.*']],
