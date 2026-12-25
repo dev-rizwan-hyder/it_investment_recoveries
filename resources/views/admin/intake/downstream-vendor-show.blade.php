@@ -107,7 +107,7 @@
                         <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-black border {{ $statusColors[$shipment->status] ?? 'bg-slate-50 text-slate-600 border-slate-200' }}">{{ $shipment->status }}</span>
                     </div>
                     <div class="md:col-span-2">
-                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Notes</p>
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Notes / Additional Notes</p>
                         <p class="text-sm font-medium text-slate-700 whitespace-pre-wrap">{{ $shipment->notes ?: '—' }}</p>
                     </div>
                 </div>

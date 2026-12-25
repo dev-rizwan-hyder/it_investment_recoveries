@@ -180,7 +180,7 @@
                                 <input type="text" class="waste-edit-location w-full p-2.5 bg-white border border-slate-200 rounded-lg text-sm font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none" placeholder="e.g., Warehouse A, Shelf 2" value="{{ $item['item_placement'] ?? $item['put_away_location'] ?? '' }}">
                             </div>
                             <div class="space-y-1.5">
-                                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Notes</label>
+                                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Notes / Additional Notes</label>
                                 <textarea rows="2" class="waste-edit-notes w-full p-2.5 bg-white border border-slate-200 rounded-lg text-sm font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none resize-none" placeholder="Enter notes...">{{ $item['notes'] ?? '' }}</textarea>
                             </div>
                         </div>

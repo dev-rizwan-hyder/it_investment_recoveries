@@ -5,7 +5,7 @@
     {{-- Page Heading --}}
     <div class="mb-6 p-2 md:p-4">
         <h1 class="text-3xl font-bold text-slate-900 flex items-center gap-3">
-            <i class="fas fa-desktop text-purple-600"></i> IT Assets Entries
+            <i class="fas fa-desktop text-purple-600"></i> IT Assets Intakes
         </h1>
         <p class="text-slate-500 mt-1 text-sm">Track and manage items logged under IT Assets Intake</p>
     </div>

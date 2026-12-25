@@ -550,7 +550,7 @@
                         </div>
 
                         <div class="mb-6">
-                            <label class="block text-sm font-bold text-slate-700 mb-2">Notes</label>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Notes / Additional Notes</label>
                             <textarea id="notesFull" name="notes"
                                 class="w-full border-slate-200 rounded-lg p-3 text-sm border h-24 focus:ring-4 focus:ring-blue-500/5 outline-none"
                                 placeholder="Additional notes about the pallet..."></textarea>

@@ -534,7 +534,7 @@
 
                 {{-- Notes --}}
                 <div>
-                    <label class="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2">Notes</label>
+                    <label class="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2">Notes / Additional Notes</label>
                     <textarea id="notes-__I__" rows="3"
                         placeholder="Additional notes about the pallet..."
                         class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-800 focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400 outline-none resize-none transition-all"></textarea>

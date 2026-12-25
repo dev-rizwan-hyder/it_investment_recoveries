@@ -345,7 +345,7 @@
                                     <span class="detail-value">{{ $entry->put_away_location ?: 'N/A' }}</span>
                                 </div>
                                 <div class="detail-item wide">
-                                    <span class="detail-label">Notes</span>
+                                    <span class="detail-label">Notes / Additional Notes</span>
                                     <span class="detail-value">{{ $printNotes }}</span>
                                 </div>
                                 <div class="detail-item wide">

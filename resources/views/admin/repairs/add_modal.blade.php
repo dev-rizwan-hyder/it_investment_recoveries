@@ -196,7 +196,7 @@
                         </div>
 
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold uppercase text-slate-400">Notes</label>
+                            <label class="text-[10px] font-bold uppercase text-slate-400">Notes / Additional Notes</label>
                             <textarea data-field="notes" name="items[{{ $itemIndex }}][notes]" rows="3"
                                 class="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm italic focus:ring-2 focus:ring-blue-500"
                                 placeholder="Internal repair notes">{{ $repairItem['notes'] ?? '' }}</textarea>
@@ -830,7 +830,7 @@
                                 <span class="detail-value">${escapeHtml(deviceSpecs.substring(0, 48))}</span>
                             </div>
                             <div class="detail-item wide">
-                                <span class="detail-label">Notes</span>
+                                <span class="detail-label">Notes / Additional Notes</span>
                                 <span class="detail-value">${escapeHtml(notes.substring(0, 56))}</span>
                             </div>
                             <div class="detail-item wide">

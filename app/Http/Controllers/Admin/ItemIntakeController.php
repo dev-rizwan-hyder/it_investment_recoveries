@@ -391,7 +391,7 @@ class ItemIntakeController extends Controller
             'repair_items.*.serial' => 'nullable|string|max:255',
             'repair_items.*.previous_asset_tag' => 'nullable|string|max:255',
             'repair_items.*.manufacture_serial' => 'nullable|string|max:255',
-            'photos.*' => 'nullable|file|max:102400',
+            'photos.*' => 'nullable|file|max:524288',
         ];
 
         try {
@@ -797,7 +797,7 @@ class ItemIntakeController extends Controller
             'website_link' => 'nullable|string|max:2048',
             'social_media_1' => 'nullable|string|max:2048',
             'notes' => 'nullable|string',
-            'photos.*' => 'nullable|file|max:102400',
+            'photos.*' => 'nullable|file|max:524288',
             'is_draft' => 'nullable',
             'status' => 'nullable|string|max:100',
             'entry_source' => 'nullable|in:dd,it',

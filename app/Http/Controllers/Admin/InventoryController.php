@@ -64,7 +64,13 @@ class InventoryController extends Controller
                     $ebayItemId = $cleanSearch;
                 }
 
-                $query->where(function ($q) use ($cleanSearch, $ebayItemId) {
+                // Extract numeric Inventory ID if user searches "INV #244", "INV 244", "#244", or "244"
+                $invId = null;
+                if (preg_match('/^(?:inv\s*#?|#)?(\d+)$/i', $cleanSearch, $invMatches)) {
+                    $invId = (int) $invMatches[1];
+                }
+
+                $query->where(function ($q) use ($cleanSearch, $ebayItemId, $invId) {
                     $q->where('name', 'like', '%' . $cleanSearch . '%')
                         ->orWhere('device_type', 'like', '%' . $cleanSearch . '%')
                         ->orWhere('barcode', 'like', '%' . $cleanSearch . '%')
@@ -73,6 +79,10 @@ class InventoryController extends Controller
                         ->orWhere('serial_number', 'like', '%' . $cleanSearch . '%')
                         ->orWhere('notes', 'like', '%' . $cleanSearch . '%')
                         ->orWhere('intake_type', 'like', '%' . $cleanSearch . '%');
+
+                    if ($invId !== null && $invId > 0) {
+                        $q->orWhere('id', $invId);
+                    }
 
                     if ($ebayItemId) {
                         $q->orWhere('barcode', $ebayItemId)

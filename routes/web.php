@@ -621,6 +621,34 @@ Route::middleware('auth')->group(function () {
         Route::post('hr/holidays/seed-us', [\App\Http\Controllers\Admin\HolidayController::class, 'seedUs'])->name('hr.holidays.seed-us');
         Route::delete('hr/holidays/{holiday}', [\App\Http\Controllers\Admin\HolidayController::class, 'destroy'])->name('hr.holidays.destroy');
 
+        // Seed test attendance & holidays for payroll testing
+        Route::get('hr/seed-attendance', function () {
+            \Illuminate\Support\Facades\Artisan::call('db:seed', [
+                '--class' => \Database\Seeders\EmployeeMonthlyAttendanceSeeder::class,
+                '--force' => true,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'EmployeeMonthlyAttendanceSeeder executed successfully.',
+                'output' => trim(\Illuminate\Support\Facades\Artisan::output()),
+            ]);
+        })->name('hr.seed-attendance');
+
+        // Push seeded test attendance timecards to Square
+        Route::get('hr/seed-attendance-square', function () {
+            \Illuminate\Support\Facades\Artisan::call('db:seed', [
+                '--class' => \Database\Seeders\PushSeededAttendanceToSquareSeeder::class,
+                '--force' => true,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'PushSeededAttendanceToSquareSeeder executed successfully.',
+                'output' => trim(\Illuminate\Support\Facades\Artisan::output()),
+            ]);
+        })->name('hr.seed-attendance-square');
+
         // HR Payroll Management
         Route::controller(PayrollController::class)->prefix('hr/payrolls')->name('payrolls.')->group(function () {
             Route::get('/', 'index')->name('index');

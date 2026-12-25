@@ -382,7 +382,7 @@
             <!-- COLUMN 3: Notes & Photos -->
             <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                 <div class="space-y-1.5">
-                    <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Notes</label>
+                    <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Notes / Additional Notes</label>
                     <textarea name="notes" rows="3" placeholder="Item notes..."
                         class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-blue-500">{{ old('notes', $item->notes) }}</textarea>
                 </div>

@@ -724,7 +724,7 @@ function viewPalletLegacy(id) {
                     <p class="text-[9px] font-black text-slate-400 uppercase mb-1">Description</p>
                     <p class="text-sm text-slate-800 mb-4 leading-relaxed">${escapeHtml(pallet.description || "No description")}</p>
                     <div class="pt-3 border-t border-slate-200">
-                        <p class="text-[9px] font-black text-slate-400 uppercase mb-1">Notes</p>
+                        <p class="text-[9px] font-black text-slate-400 uppercase mb-1">Notes / Additional Notes</p>
                         <p class="text-sm text-slate-500 italic">${escapeHtml(pallet.notes || "No notes")}</p>
                     </div>
                     <div class="pt-3 mt-3 border-t border-slate-200">

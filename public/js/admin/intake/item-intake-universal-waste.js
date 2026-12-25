@@ -369,7 +369,7 @@
                         </div>
 
                         <div class="space-y-1.5">
-                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Notes</label>
+                            <label class="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Notes / Additional Notes</label>
                             <textarea rows="2" class="uw-item-notes form-input w-full p-2.5 border border-[#e2e8f0] rounded-xl text-xs outline-none resize-none focus:border-[#10b981] bg-white" placeholder="Enter notes or additional details...">${this.escapeHtml(item.notes || "")}</textarea>
                         </div>
 

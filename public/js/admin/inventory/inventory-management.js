@@ -518,6 +518,7 @@ class InventoryManager {
                             ${isSelected ? "checked" : ""}>
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 px-2.5 py-0.5 text-xs font-black tracking-wide shrink-0">INV #${item.id}</span>
                                 <span class="inline-flex items-center rounded-lg border border-slate-300 bg-slate-900 text-white px-2.5 py-0.5 text-xs font-black tracking-wide shrink-0">${item.barcode}</span>
                                 <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${badgeClass}">${intakeType}</span>
                             </div>

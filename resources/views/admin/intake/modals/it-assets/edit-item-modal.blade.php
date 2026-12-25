@@ -115,13 +115,13 @@
                     <input type="text" id="it-assets-edit-item-placement" name="item_placement" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-purple-500">
                 </div>
                 <div class="space-y-1">
-                    <label class="text-[10px] font-bold uppercase text-slate-400">IT Assets Employee</label>
+                    <label class="text-[10px] font-bold uppercase text-slate-400">IT Assets Intake Employee</label>
                     <input type="text" id="it-assets-edit-it-assets-employee" name="it_assets_employee" list="employees-list" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-purple-500">
                 </div>
             </div>
 
             <div class="space-y-1">
-                <label class="text-[10px] font-bold uppercase text-slate-400">Internal Notes</label>
+                <label class="text-[10px] font-bold uppercase text-slate-400">Notes / Additional Notes</label>
                 <textarea id="it-assets-edit-notes" name="notes" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 outline-none focus:border-purple-500"></textarea>
             </div>
 

@@ -578,7 +578,7 @@
                         <div class="detail-item"><span class="detail-label">Serial #</span><span class="detail-value">${escapeRepairLabelHtml(data.serialNumber)}</span></div>
                         <div class="detail-item"><span class="detail-label">Pallet #</span><span class="detail-value">${escapeRepairLabelHtml(data.palletInfo)}</span></div>
                         <div class="detail-item"><span class="detail-label">Location</span><span class="detail-value">${escapeRepairLabelHtml(data.location)}</span></div>
-                        <div class="detail-item wide"><span class="detail-label">Notes</span><span class="detail-value">${escapeRepairLabelHtml(String(data.notes || '').substring(0, 56))}</span></div>
+                        <div class="detail-item wide"><span class="detail-label">Notes / Additional Notes</span><span class="detail-value">${escapeRepairLabelHtml(String(data.notes || '').substring(0, 56))}</span></div>
                         <div class="detail-item wide"><span class="detail-label">Technician</span><span class="detail-value">${escapeRepairLabelHtml(data.technician)}</span></div>
                     </div>
                     <div class="footer">${escapeRepairLabelHtml(printedAt)}</div>
@@ -662,7 +662,7 @@
                         <div class="detail-item"><span class="detail-label">Mfg Serial</span><span class="detail-value">${escapeRepairLabelHtml(data.manufactureSerial)}</span></div>
                         <div class="detail-item"><span class="detail-label">Pallet #</span><span class="detail-value">${escapeRepairLabelHtml(data.palletInfo)}</span></div>
                         <div class="detail-item"><span class="detail-label">Location</span><span class="detail-value">${escapeRepairLabelHtml(data.location)}</span></div>
-                        <div class="detail-item wide"><span class="detail-label">Notes</span><span class="detail-value">${escapeRepairLabelHtml(String(data.notes || '').substring(0, 56))}</span></div>
+                        <div class="detail-item wide"><span class="detail-label">Notes / Additional Notes</span><span class="detail-value">${escapeRepairLabelHtml(String(data.notes || '').substring(0, 56))}</span></div>
                         <div class="detail-item wide"><span class="detail-label">Technician</span><span class="detail-value">${escapeRepairLabelHtml(data.technician)}</span></div>
                     </div>
                     <div class="footer">${escapeRepairLabelHtml(printedAt)}</div>

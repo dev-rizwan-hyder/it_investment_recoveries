@@ -1988,7 +1988,7 @@ const app = {
                     <span>Gross / Tare</span><strong>${safeGrossWeight} / ${safeTareWeight} lbs</strong>
                     <span>Net</span><strong>${safeNetWeight}</strong>
                     <span>Location</span><strong>${safeLocation}</strong>
-                    ${safeNotes ? `<span>Notes</span><strong>${safeNotes}</strong>` : ""}
+                    ${safeNotes ? `<span>Notes / Additional Notes</span><strong>${safeNotes}</strong>` : ""}
                 </div>
                 <div class="label-checks">
                    <span><i></i> Reuse</span>
@@ -3106,7 +3106,7 @@ const app = {
                 </div>
 
                 <div class="mb-6">
-                    <label class="block text-sm font-bold text-slate-700 mb-2">Notes</label>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Notes / Additional Notes</label>
                     <textarea id="additionalNotes${index}" placeholder="Notes for this specific item..."
                         class="w-full border-slate-200 rounded-lg p-3 text-sm border h-24 focus:ring-4 focus:ring-blue-500/5 outline-none" 
                         onchange="app.updateItemData(${index}, 'notes', this.value)"></textarea>

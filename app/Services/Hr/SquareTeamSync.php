@@ -206,12 +206,14 @@ class SquareTeamSync
             'assignmentType' => TeamMemberAssignedLocationsAssignmentType::AllCurrentAndFutureLocations->value,
         ]);
 
-        $member = $this->square->call(function ($client) use ($payload) {
-            return $client->teamMembers->create(new CreateTeamMemberRequest([
-                'idempotencyKey' => (string) Str::uuid(),
-                'teamMember' => new TeamMember($payload),
-            ]))->getTeamMember();
-        });
+        $member = $this->sendWithPhoneFallback($payload, function (array $p) {
+            return $this->square->call(function ($client) use ($p) {
+                return $client->teamMembers->create(new CreateTeamMemberRequest([
+                    'idempotencyKey' => (string) Str::uuid(),
+                    'teamMember' => new TeamMember($p),
+                ]))->getTeamMember();
+            });
+        }, $employee->id);
 
         if ($member && $member->getId()) {
             $employee->update([
@@ -261,14 +263,16 @@ class SquareTeamSync
             $payload['phoneNumber'] = $e164Phone;
         }
 
-        $member = $this->square->call(function ($client) use ($employee, $payload) {
-            return $client->teamMembers->update(new UpdateTeamMembersRequest([
-                'teamMemberId' => $employee->square_team_member_id,
-                'body' => new UpdateTeamMemberRequest([
-                    'teamMember' => new TeamMember($payload),
-                ]),
-            ]))->getTeamMember();
-        });
+        $member = $this->sendWithPhoneFallback($payload, function (array $p) use ($employee) {
+            return $this->square->call(function ($client) use ($employee, $p) {
+                return $client->teamMembers->update(new UpdateTeamMembersRequest([
+                    'teamMemberId' => $employee->square_team_member_id,
+                    'body' => new UpdateTeamMemberRequest([
+                        'teamMember' => new TeamMember($p),
+                    ]),
+                ]))->getTeamMember();
+            });
+        }, $employee->id);
 
         $employee->forceFill(['square_synced_at' => now()])->save();
 
@@ -318,10 +322,40 @@ class SquareTeamSync
         return [$parts[0], $parts[1] ?? $parts[0]];
     }
 
+    /**
+     * Retry create/update without phoneNumber if Square rejects the phone as invalid E.164
+     * (Square uses libphonenumber and rejects some fake/unassigned numbers that pass regex).
+     */
+    private function sendWithPhoneFallback(array $payload, callable $sender, int $employeeId): ?TeamMember
+    {
+        try {
+            return $sender($payload);
+        } catch (SquareHrException $e) {
+            if (! isset($payload['phoneNumber']) || ! str_contains($e->getMessage(), 'phone_number')) {
+                throw $e;
+            }
+
+            Log::warning('Square rejected phone_number as invalid E.164; retrying without phoneNumber', [
+                'employee_id' => $employeeId,
+                'phone_number' => $payload['phoneNumber'],
+                'error' => $e->getMessage(),
+            ]);
+
+            unset($payload['phoneNumber']);
+
+            return $sender($payload);
+        }
+    }
+
     private function e164Phone(?string $phone): ?string
     {
         $digits = $this->phone($phone);
-        if ($digits === null || strlen($digits) > 15) {
+        if ($digits === null || ! preg_match('/^[1-9]\d{9,14}$/', $digits)) {
+            return null;
+        }
+
+        // For 11-digit NANP (+1) numbers, Square validates area code and exchange first digits (2-9).
+        if (strlen($digits) === 11 && str_starts_with($digits, '1') && ! preg_match('/^1[2-9]\d{2}[2-9]\d{6}$/', $digits)) {
             return null;
         }
 

@@ -21,6 +21,9 @@
             <div>
                 <div class="flex flex-wrap items-center gap-2">
                      <h1 class="text-sm font-black text-slate-900 uppercase tracking-tight">Inventory Details</h1>
+                    <span class="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                        INV #{{ $item->id }}
+                    </span>
                     @if(!empty($item->barcode))
                         <span class="text-[10px] bg-blue-50 text-blue-600 font-black px-2 py-0.5 rounded uppercase tracking-wider">
                             Barcode: {{ $item->barcode }}
@@ -257,7 +260,7 @@
         <!-- COLUMN 3: Notes & Photos -->
         <div class="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
             <div>
-                <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Notes</p>
+                <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Notes / Additional Notes</p>
                 <div class="mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs italic font-medium text-slate-700 min-h-[70px] whitespace-pre-wrap">{{ $item->notes ?: 'No notes provided for this item.' }}</div>
             </div>
 

@@ -250,7 +250,7 @@
             <div class="space-y-6">
                 <!-- Notes -->
                 <div class="space-y-2">
-                    <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Notes</label>
+                    <label class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">Notes / Additional Notes</label>
                     <textarea name="notes" rows="4" placeholder="Enter any additional information..." class="w-full p-4 border border-[#cbd5e1] rounded-xl text-[13px] font-bold text-[#1e293b] bg-white focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/10">{{ old('notes', $item->notes) }}</textarea>
                 </div>
 

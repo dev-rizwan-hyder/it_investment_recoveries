@@ -17,6 +17,7 @@ class ProcessingIntakeCompleted extends Mailable
     public array $totals;
     public bool $hasMultipleEntries;
     public string $displayBarcode;
+    public ?string $jobNo = null;
     public string $portalUrl;
     public string $loginUrl;
 
@@ -36,6 +37,9 @@ class ProcessingIntakeCompleted extends Mailable
 
         $this->relatedPallets = collect($relatedPallets)->values();
         $this->hasMultipleEntries = $this->relatedPallets->count() > 1;
+
+        $firstJob = $this->relatedPallets->pluck('job_no')->filter()->first() ?? $pallet->job_no;
+        $this->jobNo = $firstJob ? trim((string) $firstJob) : null;
 
         if ($this->hasMultipleEntries) {
             $this->displayBarcode = trim((string) ($pallet->barcode_number ?? 'Pallet'));
@@ -64,6 +68,10 @@ class ProcessingIntakeCompleted extends Mailable
     public function build()
     {
         $subject = 'Processing Intake Completed - Pallet ' . $this->displayBarcode;
+        if (!empty($this->jobNo)) {
+            $jobLabel = preg_match('/^job/i', $this->jobNo) ? $this->jobNo : 'Job #' . $this->jobNo;
+            $subject = 'Processing Intake Completed - ' . $jobLabel . ' (Pallet ' . $this->displayBarcode . ')';
+        }
         if ($this->hasMultipleEntries) {
             $subject .= ' (All ' . $this->relatedPallets->count() . ' Entries Completed)';
         }

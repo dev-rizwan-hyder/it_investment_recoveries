@@ -16,6 +16,24 @@
     <!-- Header -->
     <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
+            <div class="flex items-center gap-2 flex-wrap mb-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-purple-700">
+                    <i class="fa-solid fa-laptop text-[10px]"></i> IT Assets Entry
+                </span>
+                @if (!empty($item->status))
+                    @php
+                        $stLower = strtolower((string) $item->status);
+                        $stClass = match(true) {
+                            str_contains($stLower, 'complete') => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                            str_contains($stLower, 'progress') => 'border-amber-200 bg-amber-50 text-amber-700',
+                            default => 'border-slate-200 bg-slate-100 text-slate-700',
+                        };
+                    @endphp
+                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider {{ $stClass }}">
+                        {{ $item->status }}
+                    </span>
+                @endif
+            </div>
             <h1 class="text-[20px] md:text-[24px] font-black text-[#1e293b] tracking-tight flex items-center gap-3 flex-wrap">
                 {{ $firstItemName }}
                 @if ($moreCount > 0)
@@ -24,7 +42,21 @@
                     </span>
                 @endif
             </h1>
-            <p class="text-[#94a3b8] mt-2 text-[13px] font-bold">ID #{{ $item->id ?? 'N/A' }}</p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-[12px] font-bold text-[#64748b]">
+                <span><i class="fa-solid fa-hashtag text-slate-400 mr-1"></i>ID #{{ $item->id ?? 'N/A' }}</span>
+                @if (!empty($item->barcode))
+                    <span class="font-mono"><i class="fa-solid fa-barcode text-slate-400 mr-1"></i>{{ $item->barcode }}</span>
+                @endif
+                @if (!empty($item->pallet_number))
+                    <span class="font-mono"><i class="fa-solid fa-pallet text-slate-400 mr-1"></i>Pallet {{ $item->pallet_number }}</span>
+                @endif
+                @if (!empty($item->category))
+                    <span><i class="fa-solid fa-tag text-slate-400 mr-1"></i>{{ $item->category }}</span>
+                @endif
+                @if ($item->created_at)
+                    <span><i class="fa-regular fa-calendar text-slate-400 mr-1"></i>{{ $item->created_at->format('M d, Y') }}</span>
+                @endif
+            </div>
         </div>
         <div class="flex gap-2 w-full sm:w-auto">
             <a href="{{ route('admin.it-assets-entries.index') }}"
@@ -193,18 +225,22 @@
             <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Employees</h3>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div>
                 <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Receiving Employee</p>
-                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->receiving_employee ?? '—' }}</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->receiving_employee ?: '—' }}</p>
             </div>
             <div>
                 <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">Processing Employee</p>
-                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->processing_employee ?? '—' }}</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->processing_employee ?: '—' }}</p>
             </div>
             <div>
-                <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">IT Assets Employee</p>
-                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->it_assets_employee ?? '—' }}</p>
+                <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">IT Assets Intake Employee</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->it_assets_employee ?: '—' }}</p>
+            </div>
+            <div>
+                <p class="text-[12px] font-bold text-[#64748b] uppercase tracking-wider mb-2">IT Assets Processing Employee</p>
+                <p class="text-[14px] font-bold text-[#1e293b]">{{ $item->it_assets_processing_employee ?: '—' }}</p>
             </div>
         </div>
     </div>
@@ -214,7 +250,7 @@
         <div class="bg-white rounded-xl shadow-sm border border-[#f1f5f9] p-6 md:p-8 mb-6">
             <div class="flex items-center gap-2 mb-6 pb-4 border-b border-[#e2e8f0]">
                 <i class="fa-solid fa-note-sticky text-[#f97316] text-[14px]"></i>
-                <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Notes</h3>
+                <h3 class="text-[14px] font-bold text-[#1e293b] uppercase tracking-widest">Notes / Additional Notes</h3>
             </div>
             <p class="text-[14px] text-[#1e293b] whitespace-pre-wrap">{{ $item->notes }}</p>
         </div>

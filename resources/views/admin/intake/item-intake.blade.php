@@ -537,7 +537,7 @@
 
             {{-- 13. Notes --}}
             <div class="mt-4 md:mt-6 space-y-2" id="standard-notes-wrapper">
-                <label class="text-[13px] font-bold text-[#475569]">Notes</label>
+                <label class="text-[13px] font-bold text-[#475569]">Notes / Additional Notes</label>
                 <textarea name="notes" rows="3" placeholder="Enter notes or additional details..." class="form-input w-full p-4 border border-[#e2e8f0] rounded-xl text-[14px] outline-none resize-none bg-slate-50 focus:border-[#2563eb] focus:bg-white transition-all"></textarea>
             </div>
 

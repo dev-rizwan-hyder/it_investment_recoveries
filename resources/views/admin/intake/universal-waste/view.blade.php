@@ -148,7 +148,7 @@
                             </div>
                             @if($item['notes'] ?? null)
                                 <div class="space-y-1.5">
-                                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Notes</label>
+                                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Notes / Additional Notes</label>
                                     <div class="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-sm font-semibold text-slate-700">
                                         {{ $item['notes'] }}
                                     </div>

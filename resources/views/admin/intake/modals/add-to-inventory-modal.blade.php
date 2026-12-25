@@ -199,7 +199,7 @@
             </div>
 
             <div class="space-y-1">
-                <label class="text-[10px] font-bold uppercase text-slate-400">Notes</label>
+                <label class="text-[10px] font-bold uppercase text-slate-400">Notes / Additional Notes</label>
                 <textarea id="inv-notes" name="notes" rows="3" class="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm italic"></textarea>
             </div>
 

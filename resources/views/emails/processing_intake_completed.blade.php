@@ -64,6 +64,10 @@
         $clientName = $client->name ?? 'Valued Client';
         $directLoginLink = $loginUrl ?? 'https://it-investmentrecoveries.com/login';
         $formattedBarcode = $displayBarcode ?? (method_exists($pallet, 'getDisplayBarcode') ? $pallet->getDisplayBarcode() : $pallet->barcode_number);
+        $rawJobNo = $jobNo ?? (isset($relatedPallets) ? collect($relatedPallets)->pluck('job_no')->filter()->first() : null) ?? $firstPallet?->job_no;
+        $jobNoDisplay = !empty($rawJobNo)
+            ? (preg_match('/^job/i', trim((string) $rawJobNo)) ? trim((string) $rawJobNo) : 'Job #: ' . trim((string) $rawJobNo))
+            : null;
 
         $isMultiple = !empty($hasMultipleEntries) && isset($relatedPallets) && count($relatedPallets) > 1;
         $totalEstimatedCount = isset($totals['estimated_count']) ? $totals['estimated_count'] : (int) ($pallet->estimated_count ?? 0);
@@ -96,6 +100,9 @@
                                     <span class="status-completed">
                                         ✓ Completed
                                     </span>
+                                    <div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #e2e8f0;">
+                                        {{ $jobNoDisplay ?? 'Job #: N/A' }}
+                                    </div>
                                 </td>
                             </tr>
                         </table>
@@ -110,13 +117,16 @@
                         <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 24px; color: #334155;">
                             Dear <strong>{{ $clientName }}</strong>,
                         </p>
-                        <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 22px; color: #475569;">
+                        <p style="margin: 0 0 12px 0; font-size: 14px; line-height: 22px; color: #475569;">
                             @if($isMultiple)
-                                We are pleased to inform you that processing for all <strong>{{ $entriesCount }} entries</strong> of your intake pallet <strong>#{{ $formattedBarcode }}</strong> has been fully completed by E-Waste Recycling Standards & Procedures.
+                                We are pleased to inform you that processing for all <strong>{{ $entriesCount }} entries</strong> of your intake pallet <strong>#{{ $formattedBarcode }}</strong> (<strong>{{ $jobNoDisplay ?? 'Job #: N/A' }}</strong>) has been fully completed by E-Waste Recycling Standards & Procedures.
                             @else
-                                We are pleased to inform you that processing for your intake pallet <strong>#{{ $formattedBarcode }}</strong> has been fully completed by E-Waste Recycling Standards & Procedures.
+                                We are pleased to inform you that processing for your intake pallet <strong>#{{ $formattedBarcode }}</strong> (<strong>{{ $jobNoDisplay ?? 'Job #: N/A' }}</strong>) has been fully completed by E-Waste Recycling Standards & Procedures.
                             @endif
                         </p>
+                        <div style="margin: 0 0 20px 0; padding: 10px 14px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; color: #334155;">
+                            <strong>{{ $jobNoDisplay ?? 'Job #: N/A' }}</strong> &nbsp;&bull;&nbsp; Main Barcode: <strong>{{ $formattedBarcode }}</strong> &nbsp;&bull;&nbsp; Received Date: <strong>{{ $createdAt->format('M j, Y') }}</strong>
+                        </div>
 
                         <!-- Key Metrics Grid -->
                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 20px;">

@@ -80,7 +80,7 @@
                         <p class="text-sm font-semibold text-slate-700">{{ $pallet->description ?: 'N/A' }}</p>
                     </div>
                     <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Notes</span>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Notes / Additional Notes</span>
                         <p class="text-sm font-semibold text-slate-700">{{ $pallet->notes ?: 'N/A' }}</p>
                     </div>
                 </div>

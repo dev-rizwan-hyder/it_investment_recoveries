@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\Attendance;
 use App\Services\Hr\SquareHrException;
 use App\Services\Hr\SquareTeamSync;
+use App\Services\Hr\SquareWageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +18,10 @@ use Carbon\Carbon;
 
 class EmployeesController extends Controller
 {
-    public function __construct(private SquareTeamSync $squareTeamSync) {}
+    public function __construct(
+        private SquareTeamSync $squareTeamSync,
+        private SquareWageService $squareWageService,
+    ) {}
     /**
      * Display a listing of employees.
      */
@@ -95,7 +99,16 @@ class EmployeesController extends Controller
             $nextNum = 1;
         }
         $nextEmployeeId = 'EMP-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
-        return view('admin.employees.create', compact('policies', 'nextEmployeeId'));
+        $squareJobs = [];
+        $squareJobsError = null;
+        try {
+            $squareJobs = $this->squareWageService->listJobs();
+        } catch (SquareHrException $e) {
+            $squareJobsError = $e->getMessage();
+        }
+        $squareWage = null;
+
+        return view('admin.employees.create', compact('policies', 'nextEmployeeId', 'squareJobs', 'squareWage', 'squareJobsError'));
     }
 
     /**
@@ -115,6 +128,14 @@ class EmployeesController extends Controller
             'application' => 'required|array',
             'application.policy_signature' => 'required|string',
             'application.applicant_signature' => 'required|string',
+
+            'square_job_id' => 'nullable|string|max:120',
+            'square_new_job_title' => 'nullable|string|max:100',
+            'square_pay_type' => 'nullable|in:HOURLY,SALARY',
+            'square_hourly_rate' => 'nullable|numeric|min:0|max:9999',
+            'square_annual_rate' => 'nullable|numeric|min:0|max:9999999',
+            'square_weekly_hours' => 'nullable|integer|min:1|max:168',
+            'square_is_overtime_exempt' => 'nullable|boolean',
         ]);
 
         $data = $request->only([
@@ -183,6 +204,7 @@ class EmployeesController extends Controller
         $squareWarning = null;
         try {
             $this->squareTeamSync->createTeamMember($employee);
+            $this->pushSquareJobAndWage($employee, $request);
         } catch (SquareHrException $e) {
             Log::warning('Failed to create employee in Square during onboarding', [
                 'employee_id' => $employee->id,
@@ -277,7 +299,19 @@ class EmployeesController extends Controller
         $policies = Policy::orderBy('department', 'asc')->get();
         $appData = $employee->application_data ?? [];
         $availability = $appData['availability'] ?? [];
-        return view('admin.employees.edit', compact('employee', 'policies', 'appData', 'availability'));
+        $squareJobs = [];
+        $squareWage = null;
+        $squareJobsError = null;
+        try {
+            $squareJobs = $this->squareWageService->listJobs();
+            if ($employee->square_team_member_id) {
+                $squareWage = $this->squareWageService->getWageSetting($employee);
+            }
+        } catch (SquareHrException $e) {
+            $squareJobsError = $e->getMessage();
+        }
+
+        return view('admin.employees.edit', compact('employee', 'policies', 'appData', 'availability', 'squareJobs', 'squareWage', 'squareJobsError'));
     }
 
     /**
@@ -292,6 +326,13 @@ class EmployeesController extends Controller
             'cnic'             => 'required|unique:employees,cnic,' . $employee->id,
             'employee_picture' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'policy_id'        => 'nullable|exists:policies,id',
+            'square_job_id' => 'nullable|string|max:120',
+            'square_new_job_title' => 'nullable|string|max:100',
+            'square_pay_type' => 'nullable|in:HOURLY,SALARY',
+            'square_hourly_rate' => 'nullable|numeric|min:0|max:9999',
+            'square_annual_rate' => 'nullable|numeric|min:0|max:9999999',
+            'square_weekly_hours' => 'nullable|integer|min:1|max:168',
+            'square_is_overtime_exempt' => 'nullable|boolean',
         ]);
 
         $data = $request->only([
@@ -392,7 +433,7 @@ class EmployeesController extends Controller
 
         $employee->update($data);
 
-        return $this->syncUpdatedEmployeeToSquare($employee, 'Employee updated');
+        return $this->syncUpdatedEmployeeToSquare($employee, 'Employee updated', $request);
     }
 
     /**
@@ -405,14 +446,25 @@ class EmployeesController extends Controller
         return $this->syncUpdatedEmployeeToSquare($employee, 'Employee deleted');
     }
 
-    private function syncUpdatedEmployeeToSquare(Employee $employee, string $baseMessage)
+    private function syncUpdatedEmployeeToSquare(Employee $employee, string $baseMessage, ?Request $request = null)
     {
-        if (! $employee->square_team_member_id) {
-            return redirect()->route('admin.employees.index')->with('success', "{$baseMessage} successfully.");
-        }
-
         try {
-            $this->squareTeamSync->updateTeamMember($employee);
+            if (! $employee->square_team_member_id) {
+                // Only attempt to create in Square during Edit (never during Delete),
+                // and respect manual unlink (square_link_locked_at).
+                if (! $request || $employee->square_link_locked_at) {
+                    return redirect()->route('admin.employees.index')->with('success', "{$baseMessage} successfully.");
+                }
+
+                $this->squareTeamSync->createTeamMember($employee);
+                $employee->refresh();
+                $this->pushSquareJobAndWage($employee, $request);
+            } else {
+                $this->squareTeamSync->updateTeamMember($employee);
+                if ($request) {
+                    $this->pushSquareJobAndWage($employee, $request);
+                }
+            }
         } catch (SquareHrException $e) {
             Log::warning('Failed to sync employee update to Square', [
                 'employee_id' => $employee->id,
@@ -426,5 +478,35 @@ class EmployeesController extends Controller
         }
 
         return redirect()->route('admin.employees.index')->with('success', "{$baseMessage} and synced to Square successfully.");
+    }
+
+    private function pushSquareJobAndWage(Employee $employee, Request $request): void
+    {
+        if (! $employee->square_team_member_id) {
+            return;
+        }
+
+        $hasInput = $request->filled('square_job_id')
+            || $request->filled('square_new_job_title')
+            || $request->filled('square_pay_type')
+            || $request->filled('square_hourly_rate')
+            || $request->filled('square_annual_rate');
+
+        if (! $hasInput) {
+            return;
+        }
+
+        $jobId = (string) $request->input('square_job_id', '');
+        $newJobTitle = trim((string) $request->input('square_new_job_title', ''));
+
+        $this->squareWageService->updateWageSetting($employee, [
+            'job_id' => $jobId !== '__new__' ? $jobId : '',
+            'new_job_title' => $newJobTitle,
+            'pay_type' => $request->input('square_pay_type', 'HOURLY'),
+            'hourly_rate' => $request->input('square_hourly_rate', 0),
+            'annual_rate' => $request->input('square_annual_rate', 0),
+            'weekly_hours' => $request->input('square_weekly_hours', 40),
+            'is_overtime_exempt' => $request->boolean('square_is_overtime_exempt'),
+        ]);
     }
 }
