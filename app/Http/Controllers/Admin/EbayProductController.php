@@ -56,8 +56,8 @@ class EbayProductController extends Controller
     public function index(Request $request)
     {
         $search = trim($request->string('search')->toString());
-        $status = $request->string('status')->toString();
-        $status = in_array($status, ['done', 'remaining', 'ebay', 'denver', 'both', 'abid', 'moses', 'sold'], true) ? $status : '';
+        $status = strtolower(trim($request->string('status')->toString()));
+        $status = in_array($status, ['received', 'processing', 'completed', 'done', 'remaining', 'ebay', 'denver', 'both', 'abid', 'moses', 'sold'], true) ? $status : '';
         $folderTypeSearch = $request->string('folder_type')->toString();
         $folderTypeSearch = in_array($folderTypeSearch, ['Ebay', 'Denver', 'Both'], true) ? $folderTypeSearch : '';
         $userSearch = $request->string('user')->toString();
@@ -104,11 +104,29 @@ class EbayProductController extends Controller
             $products = array_values(array_filter($products, function ($product) use ($status) {
                 $marked = $product['marked'] ?? false;
                 $sold   = $product['sold']   ?? false;
+                $isBlinking = !empty($product['is_blinking']);
+                $inventoryId = $product['inventory_id'] ?? null;
+                $qty = (int) ($product['quantity'] ?? 0);
+                $explicitStatus = $product['status'] ?? null;
+
+                if ($isBlinking) {
+                    $effectiveStatus = 'remaining';
+                } elseif (!empty($explicitStatus)) {
+                    $effectiveStatus = strtolower(trim((string) $explicitStatus));
+                } elseif ($inventoryId) {
+                    $effectiveStatus = $qty === 0 ? 'completed' : 'processing';
+                } else {
+                    $effectiveStatus = 'received';
+                }
+
+                if ($status === 'received' || $status === 'processing' || $status === 'completed') {
+                    return $effectiveStatus === $status;
+                }
                 if ($status === 'sold') {
                     return $sold === true;
                 }
                 if ($status === 'remaining') {
-                    return ($marked === false || $marked === 'remaining') && !$sold;
+                    return $effectiveStatus === 'remaining' || (($marked === false || $marked === 'remaining') && !$sold);
                 }
                 if ($status === 'done') {
                     return $marked === true || in_array($marked, ['ebay', 'denver', 'both', 'abid', 'moses'], true);
