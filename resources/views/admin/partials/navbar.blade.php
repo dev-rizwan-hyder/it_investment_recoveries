@@ -120,20 +120,6 @@
             </div>
         </div>
 
-        <!-- Navigation Layout Switch (Left Sidebar vs Top Header Nav) -->
-        <button type="button" id="nav-layout-switch" title="Switch between Left Sidebar and Top Header Navigation"
-            class="hidden lg:inline-flex h-9 px-2.5 lg:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-xs font-bold items-center gap-1.5 transition-colors cursor-pointer">
-            <i id="nav-layout-switch-icon" class="fas fa-window-maximize text-xs" style="color: var(--app-accent, #2563eb);"></i>
-            <span id="nav-layout-switch-label" class="hidden xl:inline">Top Nav</span>
-        </button>
-
-        <!-- Theme Customizer Trigger -->
-        <button type="button" onclick="window.adminThemeCustomizer?.open()" title="Customize Theme & Sidebar Colors"
-            class="h-9 px-2.5 lg:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors">
-            <i class="fas fa-palette text-xs" style="color: var(--app-accent, #2563eb);"></i>
-            <span class="hidden lg:inline">Theme</span>
-        </button>
-
         <!-- User Profile Dropdown -->
         <div x-data="{ userMenuOpen: false }" class="relative">
             <button type="button" @click="userMenuOpen = !userMenuOpen" @click.away="userMenuOpen = false"
@@ -160,6 +146,16 @@
                     <p class="text-xs font-bold text-slate-900 truncate">{{ Auth::user()?->name ?? 'User' }}</p>
                     <p class="text-[11px] text-slate-500 truncate">{{ Auth::user()?->email ?? '' }}</p>
                 </div>
+                <button type="button" id="nav-layout-switch" @click="userMenuOpen = false"
+                    class="hidden lg:flex w-full items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 cursor-pointer text-left">
+                    <i id="nav-layout-switch-icon" class="fas fa-window-maximize w-4" style="color: var(--app-accent, #2563eb);"></i>
+                    <span id="nav-layout-switch-label">Top Nav</span>
+                </button>
+                <button type="button" onclick="window.adminThemeCustomizer?.open()" @click="userMenuOpen = false"
+                    class="flex w-full items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 cursor-pointer text-left">
+                    <i class="fas fa-palette w-4" style="color: var(--app-accent, #2563eb);"></i>
+                    <span>Theme</span>
+                </button>
                 <a href="{{ route('admin.settings') }}"
                    class="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600">
                     <i class="fas fa-cog text-slate-400 w-4"></i> Settings

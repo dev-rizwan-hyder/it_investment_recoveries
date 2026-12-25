@@ -8,9 +8,24 @@ use Illuminate\Http\Request;
 
 class AiAssistantController extends Controller
 {
-    public function index()
+    public function index(AdminAiAssistantService $ai)
     {
-        return view('admin.ai.index');
+        return view('admin.ai.index', ['aiEnabled' => $ai->isEnabled()]);
+    }
+
+    public function toggle(Request $request, AdminAiAssistantService $ai)
+    {
+        $validated = $request->validate([
+            'enabled' => 'required|boolean',
+        ]);
+
+        $enabled = $ai->setEnabled((bool) $validated['enabled']);
+
+        return response()->json([
+            'success' => true,
+            'enabled' => $enabled,
+            'message' => $enabled ? 'AI Assistant enabled.' : 'AI Assistant disabled.',
+        ]);
     }
 
     public function chat(Request $request, AdminAiAssistantService $ai)
