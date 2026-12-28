@@ -39,10 +39,10 @@ class SquareInvoiceService
 
     public function __construct()
     {
-        $this->environment = env('SQUARE_ENVIRONMENT', 'sandbox');
-        $this->locationId = env('SQUARE_LOCATION_ID', '');
+        $this->environment = strtolower(trim((string) config('services.square.environment', 'sandbox')));
+        $this->locationId = (string) config('services.square.location_id', '');
 
-        $token = env('SQUARE_ACCESS_TOKEN') ?: 'sandbox_placeholder_token';
+        $token = (string) config('services.square.token') ?: 'sandbox_placeholder_token';
 
         $this->client = new SquareClient(
             token: $token,
@@ -59,7 +59,7 @@ class SquareInvoiceService
      */
     public function isConfigured(): bool
     {
-        return !empty(env('SQUARE_ACCESS_TOKEN')) && !empty($this->locationId);
+        return !empty(config('services.square.token')) && !empty($this->locationId);
     }
 
     /**
