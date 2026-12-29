@@ -51,7 +51,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto space-y-5">
+            <main class="flex-1 p-4 sm:p-6 w-full space-y-5">
                 @if(session('success'))
                     <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center gap-2">
                         <i class="fa-solid fa-circle-check text-emerald-500"></i>
