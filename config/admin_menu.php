@@ -69,6 +69,7 @@ return [
                     ['label' => 'Attendance Sheet', 'route' => 'admin.attendance'],
                     ['label' => 'Time Clock', 'route' => 'admin.attendance.clock'],
                     ['label' => 'Attendance Detail', 'route' => 'admin.attendance.list'],
+                    ['label' => 'Corrections', 'route' => 'admin.attendance.corrections.index'],
                     ['label' => 'Holidays', 'route' => 'admin.hr.holidays.index'],
                     ['label' => 'Leaves & PTO', 'route' => 'admin.leaves.index'],
                     ['label' => 'Payroll & Slips', 'route' => 'admin.payrolls.index'],

@@ -30,6 +30,7 @@
         <env name="SQUARE_ACCESS_TOKEN" value="" force="true"/>
         <env name="SQUARE_LOCATION_ID" value="" force="true"/>
         <env name="HR_SQUARE_ALLOW_PRODUCTION" value="" force="true"/>
+        <env name="HR_GEOFENCE_ENABLED" value="false" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

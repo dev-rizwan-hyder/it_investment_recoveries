@@ -17,10 +17,10 @@ class SquarePaymentService
 
     public function __construct()
     {
-        $environment = env('SQUARE_ENVIRONMENT', 'sandbox');
+        $environment = strtolower(trim((string) config('services.square.environment', 'sandbox')));
 
 
-        $token = env('SQUARE_ACCESS_TOKEN') ?: 'sandbox_placeholder_token';
+        $token = (string) config('services.square.token') ?: 'sandbox_placeholder_token';
 
         $this->client = new SquareClient(
             token: $token,
@@ -59,7 +59,8 @@ class SquarePaymentService
                 throw new \Exception('Payment amount must be greater than zero');
             }
 
-            if (empty(env('SQUARE_LOCATION_ID'))) {
+            $locationId = (string) config('services.square.location_id', '');
+            if ($locationId === '') {
                 throw new \Exception('Square Location ID not configured');
             }
 
@@ -75,7 +76,7 @@ class SquarePaymentService
                 ]),
                 'idempotencyKey' => $idempotencyKey,
                 'referenceId' => $orderId,
-                'locationId' => env('SQUARE_LOCATION_ID'),
+                'locationId' => $locationId,
             ]);
 
             // Create payment using the Square SDK v45.1 API
@@ -270,7 +271,7 @@ class SquarePaymentService
      */
     public function getApplicationId(): string
     {
-        return env('SQUARE_APPLICATION_ID', '');
+        return (string) config('services.square.app_id', '');
     }
 
     /**
@@ -278,7 +279,7 @@ class SquarePaymentService
      */
     public function getLocationId(): string
     {
-        return env('SQUARE_LOCATION_ID', '');
+        return (string) config('services.square.location_id', '');
     }
 
     /**
@@ -286,7 +287,7 @@ class SquarePaymentService
      */
     public function getEnvironment(): string
     {
-        return env('SQUARE_ENVIRONMENT', 'sandbox');
+        return strtolower(trim((string) config('services.square.environment', 'sandbox')));
     }
 
     /**

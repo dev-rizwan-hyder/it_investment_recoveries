@@ -312,6 +312,21 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/pay-square', 'paySquare')->name('pay-square');
         Route::post('/{id}/sync-square', 'syncSquare')->name('sync-square');
     });
+    // --- Employee Self-Service Portal Routes ---
+    Route::middleware(['employee'])->prefix('employee')->name('employee.')->group(function () {
+        Route::get('/dashboard', [\App\Http\Controllers\Employee\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/clock', [\App\Http\Controllers\Employee\TimeClockController::class, 'index'])->name('clock');
+        Route::post('/clock/action', [\App\Http\Controllers\Employee\TimeClockController::class, 'store'])->name('clock.action');
+        Route::get('/attendance', [\App\Http\Controllers\Employee\AttendanceController::class, 'index'])->name('attendance');
+        Route::post('/attendance/corrections', [\App\Http\Controllers\Employee\AttendanceController::class, 'storeCorrection'])->name('attendance.corrections.store');
+        Route::get('/leaves', [\App\Http\Controllers\Employee\LeaveController::class, 'index'])->name('leaves');
+        Route::post('/leaves', [\App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('leaves.store');
+        Route::get('/payroll', [\App\Http\Controllers\Employee\PayrollController::class, 'index'])->name('payroll');
+        Route::get('/payroll/{payroll}/slip', [\App\Http\Controllers\Employee\PayrollController::class, 'slip'])->name('payroll.slip');
+        Route::get('/profile', [\App\Http\Controllers\Employee\ProfileController::class, 'show'])->name('profile');
+        Route::put('/profile', [\App\Http\Controllers\Employee\ProfileController::class, 'update'])->name('profile.update');
+    });
+
     // --- Admin Only Routes ---
     Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function () {
 
@@ -613,6 +628,8 @@ Route::middleware('auth')->group(function () {
         Route::put('employees/{employee}/square/wage', [EmployeeSquareController::class, 'updateWage'])->name('employees.square.wage');
         Route::delete('employees/{employee}/square', [EmployeeSquareController::class, 'destroy'])->name('employees.square.destroy');
         Route::post('employees/{employee}/square/auto-link', [EmployeeSquareController::class, 'unlock'])->name('employees.square.auto-link');
+        Route::post('employees/{employee}/login-account', [\App\Http\Controllers\Admin\EmployeeLoginAccountController::class, 'store'])->name('employees.login-account.store');
+        Route::delete('employees/{employee}/login-account', [\App\Http\Controllers\Admin\EmployeeLoginAccountController::class, 'destroy'])->name('employees.login-account.destroy');
         Route::resource('employees', EmployeesController::class);
 
         // HR Holidays Management
@@ -722,6 +739,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/attendance/clock/action', [TimeClockController::class, 'store'])->name('attendance.clock.action');
         Route::post('/attendance/clock/sync', [TimeClockController::class, 'syncSquare'])->name('attendance.clock.sync');
         Route::get('/attendance/list', [AttendanceController::class, 'list'])->name('attendance.list');
+        Route::get('/attendance/corrections', [\App\Http\Controllers\Admin\AttendanceCorrectionController::class, 'index'])->name('attendance.corrections.index');
+        Route::patch('/attendance/corrections/{correction}/approve', [\App\Http\Controllers\Admin\AttendanceCorrectionController::class, 'approve'])->name('attendance.corrections.approve');
+        Route::patch('/attendance/corrections/{correction}/reject', [\App\Http\Controllers\Admin\AttendanceCorrectionController::class, 'reject'])->name('attendance.corrections.reject');
         Route::post('/attendance/sync-square', [AttendanceController::class, 'syncSquare'])->name('attendance.sync-square');
         Route::get('attendance/{id}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');
         Route::put('attendance/{id}', [AttendanceController::class, 'update'])->name('attendance.update');

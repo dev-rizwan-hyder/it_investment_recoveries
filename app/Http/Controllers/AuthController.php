@@ -39,7 +39,8 @@ class AuthController extends Controller
             // Safe explicit redirect check
             $redirectTo = $this->safeRedirectPath($request->input('redirect'));
             if ($redirectTo) {
-                if (str_starts_with($redirectTo, '/admin') && $user->role !== 'admin') {
+                if ((str_starts_with($redirectTo, '/admin') && $user->role !== 'admin')
+                    || (str_starts_with($redirectTo, '/employee') && $user->role !== 'employee')) {
                     $redirectTo = null;
                 } else {
                     return redirect($redirectTo);
@@ -51,22 +52,16 @@ class AuthController extends Controller
             if ($intended) {
                 $safeIntended = $this->safeRedirectPath($intended);
                 if ($safeIntended) {
-                    if (str_starts_with($safeIntended, '/admin') && $user->role !== 'admin') {
-                        // ignore admin intended for non-admin
+                    if ((str_starts_with($safeIntended, '/admin') && $user->role !== 'admin')
+                        || (str_starts_with($safeIntended, '/employee') && $user->role !== 'employee')) {
+                        // ignore unauthorized intended URL
                     } else {
-                        return redirect()->intended(
-                            $user->role === 'admin' ? route('admin.dashboard') : route('dashboard')
-                        );
+                        return redirect()->intended($this->defaultDashboardRoute($user));
                     }
                 }
             }
 
-            // Redirect automatically based on user role: admin -> admin dashboard, customer -> user dashboard
-            if ($user->role === 'admin') {
-                return redirect()->route('admin.dashboard');
-            } else {
-                return redirect()->route('dashboard');
-            }
+            return redirect()->route($this->defaultDashboardRouteName($user));
         }
 
         return back()
@@ -158,18 +153,15 @@ class AuthController extends Controller
 
             $redirectTo = $this->safeRedirectPath($request->session()->pull('login.redirect_to'));
             if ($redirectTo) {
-                if (str_starts_with($redirectTo, '/admin') && $user->role !== 'admin') {
+                if ((str_starts_with($redirectTo, '/admin') && $user->role !== 'admin')
+                    || (str_starts_with($redirectTo, '/employee') && $user->role !== 'employee')) {
                     $redirectTo = null;
                 } else {
                     return redirect($redirectTo);
                 }
             }
 
-            if ($user->role === 'admin') {
-                return redirect()->route('admin.dashboard');
-            }
-
-            return redirect()->route('dashboard');
+            return redirect()->route($this->defaultDashboardRouteName($user));
         } catch (\Exception $e) {
             $redirectTo = $this->safeRedirectPath($request->session()->get('login.redirect_to'));
 
@@ -177,6 +169,20 @@ class AuthController extends Controller
                 ->route('login', $redirectTo ? ['redirect' => $redirectTo] : [])
                 ->withErrors(['google' => 'Unable to login with Google. Please try again.']);
         }
+    }
+
+    private function defaultDashboardRouteName(User $user): string
+    {
+        return match ($user->role) {
+            'admin' => 'admin.dashboard',
+            'employee' => 'employee.dashboard',
+            default => 'dashboard',
+        };
+    }
+
+    private function defaultDashboardRoute(User $user): string
+    {
+        return route($this->defaultDashboardRouteName($user));
     }
 
     private function safeRedirectPath(?string $redirect): ?string

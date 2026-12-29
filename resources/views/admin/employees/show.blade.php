@@ -79,6 +79,20 @@
         </div>
     </div>
 
+    @if(session('success'))
+        <div class="w-full mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-500"></i>
+            <span>{{ session('success') }}</span>
+        </div>
+    @endif
+
+    @if($errors->has('email') || $errors->has('login_account') || $errors->has('password'))
+        <div class="w-full mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-xs font-bold flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+            <span>{{ $errors->first('login_account') ?: ($errors->first('email') ?: $errors->first('password')) }}</span>
+        </div>
+    @endif
+
     <!-- Main Full-Width Grid -->
     <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
@@ -140,6 +154,7 @@
             </div>
 
             @include('admin.employees.partials.square-card')
+            @include('admin.employees.partials.login-account-card')
         </div>
 
         <!-- Main Body Particulars -->

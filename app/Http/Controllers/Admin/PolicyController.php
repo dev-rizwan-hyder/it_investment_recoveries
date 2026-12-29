@@ -41,8 +41,9 @@ class PolicyController extends Controller
             });
         }
 
-        $policies = $query->latest()->paginate(10)->withQueryString();
-        return view('admin.policies.index', compact('policies', 'type', 'search'));
+        $policies = $query->withCount('acknowledgments')->latest()->paginate(10)->withQueryString();
+        $activeEmployeesCount = \App\Models\Employee::where('is_resigned', 0)->count();
+        return view('admin.policies.index', compact('policies', 'type', 'search', 'activeEmployeesCount'));
     }
 
     /**
