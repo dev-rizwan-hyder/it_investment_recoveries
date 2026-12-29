@@ -54,6 +54,12 @@ class EmployeeLoginAccountController extends Controller
                 ]);
             }
 
+            if ($existingUser->isUser()) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email is already linked to a customer account. Please use a different email for the employee login.',
+                ]);
+            }
+
             throw ValidationException::withMessages([
                 'email' => 'A user account with this email already exists. Use a unique email for the employee login.',
             ]);

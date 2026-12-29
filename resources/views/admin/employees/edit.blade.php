@@ -28,6 +28,13 @@
         </div>
     @endif
 
+    @if($errors->has('email') || $errors->has('login_account') || $errors->has('password'))
+        <div class="w-full mx-auto mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-xs font-bold flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+            <span>{{ $errors->first('login_account') ?: ($errors->first('email') ?: $errors->first('password')) }}</span>
+        </div>
+    @endif
+
     <form action="{{ route('admin.employees.update', $employee->id) }}" method="POST" enctype="multipart/form-data" class="w-full mx-auto">
         @csrf
         @method('PUT')
