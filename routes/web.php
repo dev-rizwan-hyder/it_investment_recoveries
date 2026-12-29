@@ -813,6 +813,8 @@ Route::middleware('auth')->group(function () {
 
         // AI Operations Assistant (Google Gemini)
         Route::get('/ai-assistant', [\App\Http\Controllers\Admin\AiAssistantController::class, 'index'])->name('ai.index');
+        Route::get('/ai-scanner', [\App\Http\Controllers\Admin\AiAssistantController::class, 'scanner'])->name('ai.scanner');
+        Route::post('/ai-scanner/identify', [\App\Http\Controllers\Admin\AiAssistantController::class, 'identify'])->name('ai.scanner.identify');
         Route::post('/ai-assistant/chat', [\App\Http\Controllers\Admin\AiAssistantController::class, 'chat'])->name('ai.chat');
         Route::post('/ai-assistant/confirm', [\App\Http\Controllers\Admin\AiAssistantController::class, 'confirm'])->name('ai.confirm');
         Route::post('/ai-assistant/toggle', [\App\Http\Controllers\Admin\AiAssistantController::class, 'toggle'])->name('ai.toggle');

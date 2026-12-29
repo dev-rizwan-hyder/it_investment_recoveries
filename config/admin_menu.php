@@ -4,7 +4,8 @@ return [
     'sections' => [
         'Overview' => [
             ['icon' => 'fa-th-large', 'label' => 'Dashboard', 'route' => 'admin.dashboard', 'match' => ['admin.dashboard']],
-            ['icon' => 'fa-robot', 'label' => 'AI Assistant', 'route' => 'admin.ai.index', 'match' => ['admin.ai.*']],
+            ['icon' => 'fa-robot', 'label' => 'AI Assistant', 'route' => 'admin.ai.index', 'match' => ['admin.ai.index']],
+            ['icon' => 'fa-camera', 'label' => 'AI Product Scanner', 'route' => 'admin.ai.scanner', 'match' => ['admin.ai.scanner*']],
         ],
         'Intake & Logistics' => [
             ['icon' => 'fa-recycle', 'label' => 'Receiving Intake', 'route' => 'admin.recycling.intake', 'match' => ['admin.recycling.*']],

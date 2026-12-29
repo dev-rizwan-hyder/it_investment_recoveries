@@ -39,6 +39,108 @@ class AdminAiAssistantService
     }
 
     /**
+     * Identify a physical product/device from a camera frame or uploaded photo using Gemini Vision.
+     *
+     * @return array<string, mixed>
+     */
+    public function identifyProductFromImage(string $base64Image, string $mimeType = 'image/jpeg', string $extraNotes = ''): array
+    {
+        if (! $this->isEnabled()) {
+            throw new \RuntimeException('AI Assistant is currently turned OFF. Switch AI ON to scan items.');
+        }
+
+        $apiKey = trim((string) config('services.gemini.api_key'));
+        if ($apiKey === '') {
+            throw new \RuntimeException('GEMINI_API_KEY is not configured in .env.');
+        }
+
+        $model = trim((string) config('services.gemini.model', 'gemini-3.5-flash-lite')) ?: 'gemini-3.5-flash-lite';
+
+        // Strip data URI prefix if sent from canvas/file reader
+        if (str_contains($base64Image, ',')) {
+            $base64Image = substr($base64Image, strpos($base64Image, ',') + 1);
+        }
+
+        $prompt = 'You are an expert ITAD (IT Asset Disposition) & Electronics Recycling Hardware Identifier. '
+            . 'Step 1: Read EVERY visible character on stickers, labels, ports, silkscreen text, FCC IDs, P/N, FRU, Service Tags, and logos'
+            . ($extraNotes !== '' ? " (Worker note: {$extraNotes})" : '')
+            . '. Step 2: Do NOT hallucinate model numbers—only state exact model/part numbers you can clearly read or unambiguously identify from hardware design. '
+            . 'Return ONLY valid JSON with these exact keys: '
+            . '{"product_name": string, "brand": string, "model_number": string, "part_number": string, "category": string, '
+            . '"suggested_ebay_title": string (<=80 chars SEO eBay title with brand, model, key spec), '
+            . '"condition_guess": string (e.g. "Used - Needs Testing", "For Parts / Not Working", "Refurbishable"), '
+            . '"what_it_is": string (2-3 clear sentences explaining what this device is, what system it belongs to, and what it does), '
+            . '"key_specs": array of short strings (ports, wattage, capacity, CPU/RAM/interface if visible or known for that exact model), '
+            . '"visible_text_or_serials": string (exact text/serials/FCC ID read from the item), '
+            . '"recommended_stream": one of ["Refurb / E-commerce", "IT Assets", "NIST / Data Destruction", "Repair", "Universal Waste"], '
+            . '"scrap_classification": string (e.g. "Reusable IT Asset", "High-Grade PCB / Gold Finger", "Power Supply / Copper", "Aluminum/Steel Chassis", "Battery / Hazardous"), '
+            . '"estimated_resale_usd": string (realistic eBay used/parts range e.g. "$35 - $65" or "Scrap Only ~$2/lb"), '
+            . '"recycling_notes": string (data-bearing storage, CMOS/Li-Ion battery, or hazmat handling notes), '
+            . '"confidence": one of ["High", "Medium", "Low"]}.';
+
+        $payload = [
+            'contents' => [[
+                'role' => 'user',
+                'parts' => [
+                    ['text' => $prompt],
+                    ['inlineData' => ['mimeType' => $mimeType, 'data' => $base64Image]],
+                ],
+            ]],
+            'generationConfig' => [
+                'temperature' => 0.05,
+                'responseMimeType' => 'application/json',
+            ],
+        ];
+
+        $res = $this->callGemini($apiKey, $model, $payload);
+        $rawText = (string) ($res['candidates'][0]['content']['parts'][0]['text'] ?? '');
+        $cleaned = preg_replace('/^```json\s*|\s*```$/i', '', trim($rawText));
+        $decoded = json_decode((string) $cleaned, true);
+
+        if (! is_array($decoded)) {
+            return [
+                'product_name' => 'Unidentified Item',
+                'brand' => 'Unknown',
+                'model_number' => '-',
+                'part_number' => '-',
+                'category' => 'General Electronics',
+                'suggested_ebay_title' => '-',
+                'condition_guess' => 'Needs Inspection',
+                'what_it_is' => trim($rawText) ?: 'Could not parse structured details from image. Try a closer shot of the label/model sticker.',
+                'key_specs' => [],
+                'visible_text_or_serials' => '-',
+                'recommended_stream' => 'Refurb / E-commerce',
+                'scrap_classification' => 'Needs Manual Sort',
+                'estimated_resale_usd' => 'N/A',
+                'recycling_notes' => 'Inspect manually for batteries or data storage.',
+                'confidence' => 'Low',
+                'inventory_match' => ['count' => 0, 'avg_price' => null],
+            ];
+        }
+
+        // Cross-check local Inventory DB for matching model/brand/name
+        $matchQuery = trim((string) ($decoded['model_number'] ?? ''));
+        if ($matchQuery === '' || $matchQuery === '-' || strlen($matchQuery) < 3) {
+            $matchQuery = trim((string) ($decoded['product_name'] ?? ''));
+        }
+        $invMatch = ['count' => 0, 'avg_price' => null];
+        if ($matchQuery !== '' && Schema::hasTable('inventories')) {
+            $invQ = Inventory::where(function ($q) use ($matchQuery) {
+                $q->where('model', 'like', "%{$matchQuery}%")
+                    ->orWhere('name', 'like', "%{$matchQuery}%");
+            });
+            $cnt = (clone $invQ)->count();
+            if ($cnt > 0) {
+                $avg = (float) (clone $invQ)->where('estimated_value', '>', 0)->avg('estimated_value');
+                $invMatch = ['count' => $cnt, 'avg_price' => $avg > 0 ? round($avg, 2) : null];
+            }
+        }
+        $decoded['inventory_match'] = $invMatch;
+
+        return $decoded;
+    }
+
+    /**
      * Send a message (plus recent history) to Google Gemini with safe tool declarations.
      *
      * @return array{reply: string, pending_action: ?array}

@@ -17,6 +17,27 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
 
+        /* Sleek Thin Theme-Colored Scrollbars */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--app-accent, #2563eb) transparent;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: var(--app-accent, #2563eb);
+            border-radius: 9999px;
+            opacity: 0.75;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            filter: brightness(0.85);
+        }
+
         :root {
             --sidebar-width: 16.25rem; /* 260px */
             --app-accent: #2563eb;

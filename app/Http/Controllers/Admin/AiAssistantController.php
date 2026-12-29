@@ -13,6 +13,38 @@ class AiAssistantController extends Controller
         return view('admin.ai.index', ['aiEnabled' => $ai->isEnabled()]);
     }
 
+    public function scanner(AdminAiAssistantService $ai)
+    {
+        return view('admin.ai.scanner', ['aiEnabled' => $ai->isEnabled()]);
+    }
+
+    public function identify(Request $request, AdminAiAssistantService $ai)
+    {
+        $validated = $request->validate([
+            'image' => 'required|string|max:12000000',
+            'mime_type' => 'nullable|string|in:image/jpeg,image/png,image/webp',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        try {
+            $result = $ai->identifyProductFromImage(
+                $validated['image'],
+                $validated['mime_type'] ?? 'image/jpeg',
+                trim((string) ($validated['notes'] ?? ''))
+            );
+
+            return response()->json([
+                'success' => true,
+                'item' => $result,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
     public function toggle(Request $request, AdminAiAssistantService $ai)
     {
         $validated = $request->validate([
