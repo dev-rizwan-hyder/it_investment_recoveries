@@ -34,4 +34,20 @@ return [
         ],
     ],
 
+    /*
+    | Single-location GPS geofencing for the Employee Self-Service time clock
+    | (/employee/clock). Admin /admin/attendance/clock is never restricted.
+    */
+    'geofence' => [
+        'enabled' => (bool) env('HR_GEOFENCE_ENABLED', false),
+        'label' => env('HR_GEOFENCE_LABEL', 'Main Office'),
+        'latitude' => env('HR_GEOFENCE_LAT') !== null && env('HR_GEOFENCE_LAT') !== '' ? (float) env('HR_GEOFENCE_LAT') : null,
+        'longitude' => env('HR_GEOFENCE_LNG') !== null && env('HR_GEOFENCE_LNG') !== '' ? (float) env('HR_GEOFENCE_LNG') : null,
+        'radius_meters' => (int) env('HR_GEOFENCE_RADIUS_METERS', 150),
+        'check_actions' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('HR_GEOFENCE_CHECK_ACTIONS', 'checkin'))
+        ))),
+    ],
+
 ];

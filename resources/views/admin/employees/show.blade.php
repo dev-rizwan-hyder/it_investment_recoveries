@@ -140,6 +140,7 @@
             </div>
 
             @include('admin.employees.partials.square-card')
+            @include('admin.employees.partials.login-account-card')
         </div>
 
         <!-- Main Body Particulars -->

@@ -21,13 +21,18 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
+            'employee' => \App\Http\Middleware\EmployeeMiddleware::class,
         ]);
 
         $middleware->redirectTo(
             guests: '/login',
             users: function (Request $request) {
-                if (\Illuminate\Support\Facades\Auth::user()?->role === 'admin') {
+                $user = \Illuminate\Support\Facades\Auth::user();
+                if ($user?->role === 'admin') {
                     return route('admin.dashboard');
+                }
+                if ($user?->role === 'employee') {
+                    return route('employee.dashboard');
                 }
                 return route('dashboard');
             }

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Employee extends Model
@@ -15,6 +17,12 @@ class Employee extends Model
     /**
      * RELATIONSHIPS
      */
+
+    // Linked login account (nullable; self-service portal)
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     // Department relation
     public function department()
@@ -63,6 +71,18 @@ class Employee extends Model
     public function leaves()
     {
         return $this->hasMany(Leave::class, 'employee_id');
+    }
+
+    // Attendance correction requests
+    public function attendanceCorrections(): HasMany
+    {
+        return $this->hasMany(AttendanceCorrection::class, 'employee_id');
+    }
+
+    // Policy acknowledgments
+    public function policyAcknowledgments(): HasMany
+    {
+        return $this->hasMany(PolicyAcknowledgment::class, 'employee_id');
     }
 
     // Bank relation

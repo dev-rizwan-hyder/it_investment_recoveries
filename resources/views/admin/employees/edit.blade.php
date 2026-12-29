@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 
 @section('content')
-<div class="min-h-screen bg-[#F8FAFC] p-4 lg:p-10 antialiased text-slate-900 font-sans">
+<div class="min-h-screen bg-[#F8FAFC] p-4 lg:p-6 antialiased text-slate-900 font-sans">
     
     <!-- Header Block -->
-    <div class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+    <div class="w-full mx-auto mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div class="flex items-center space-x-4">
             <a href="{{ route('admin.employees.index') }}" class="h-10 w-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl shadow-sm text-slate-400 hover:text-black transition-all">
                 <i class="fa-solid fa-chevron-left text-xs"></i>
@@ -21,14 +21,21 @@
         </a>
     </div>
 
-    <form action="{{ route('admin.employees.update', $employee->id) }}" method="POST" enctype="multipart/form-data" class="max-w-7xl mx-auto">
+    @if(session('success'))
+        <div class="w-full mx-auto mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-500"></i>
+            <span>{{ session('success') }}</span>
+        </div>
+    @endif
+
+    <form action="{{ route('admin.employees.update', $employee->id) }}" method="POST" enctype="multipart/form-data" class="w-full mx-auto">
         @csrf
         @method('PUT')
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
             <!-- Left Form Fields Column -->
-            <div class="lg:col-span-8 space-y-8">
+            <div class="lg:col-span-8 xl:col-span-9 space-y-6">
                 
                 <!-- Card 1: Personal Particulars -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -640,7 +647,7 @@
             </div>
 
             <!-- Right Column Settings Sidebar -->
-            <div class="lg:col-span-4 space-y-6">
+            <div class="lg:col-span-4 xl:col-span-3 space-y-6">
                 
                 <!-- Card: Picture Upload -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
@@ -688,6 +695,11 @@
 
         </div>
     </form>
+
+    <!-- Employee Portal Login Card (outside main form to avoid nested forms) -->
+    <div class="w-full mx-auto mt-6">
+        @include('admin.employees.partials.login-account-card')
+    </div>
 </div>
 
 <script>

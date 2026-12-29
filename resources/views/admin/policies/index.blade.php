@@ -203,6 +203,10 @@
                                         {{ $policy->department }}
                                     </span>
                                 @endif
+                                <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-[11px] font-semibold border border-slate-200" title="Employee acknowledgments">
+                                    <i class="fas fa-signature text-[9px] text-slate-500"></i>
+                                    {{ $policy->acknowledgments_count ?? 0 }} / {{ $activeEmployeesCount ?? 0 }} acknowledged
+                                </span>
                             </div>
 
                             <!-- Description/Purpose Preview -->

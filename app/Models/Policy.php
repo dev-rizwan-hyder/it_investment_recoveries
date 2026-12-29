@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Policy extends Model
@@ -41,4 +42,9 @@ class Policy extends Model
     protected $casts = [
         'sections' => 'array',
     ];
+
+    public function acknowledgments(): HasMany
+    {
+        return $this->hasMany(PolicyAcknowledgment::class, 'policy_id');
+    }
 }
