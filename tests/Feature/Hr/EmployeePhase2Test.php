@@ -148,40 +148,6 @@ class EmployeePhase2Test extends TestCase
         );
     }
 
-    public function test_employee_policy_acknowledgment_is_idempotent(): void
-    {
-        [$userA, $empA] = $this->makeEmployeeWithUser();
-
-        $policy = Policy::create([
-            'policy_id' => 'POL-'.uniqid(),
-            'type' => 'Company Policy',
-            'name' => 'Safety Handbook',
-            'purpose' => 'Keep the workplace safe.',
-        ]);
-
-        $this->actingAs($userA)->get(route('employee.policies.index'))->assertOk()->assertSee('Safety Handbook');
-        $this->actingAs($userA)->get(route('employee.policies.show', $policy))->assertOk()->assertSee('Acknowledge Policy');
-
-        $this->actingAs($userA)
-            ->post(route('employee.policies.acknowledge', $policy))
-            ->assertRedirect(route('employee.policies.show', $policy));
-
-        $firstAck = PolicyAcknowledgment::where('policy_id', $policy->id)
-            ->where('employee_id', $empA->id)
-            ->firstOrFail();
-
-        // Duplicate POST should stay idempotent
-        $this->actingAs($userA)
-            ->post(route('employee.policies.acknowledge', $policy))
-            ->assertRedirect(route('employee.policies.show', $policy));
-
-        $this->assertSame(
-            1,
-            PolicyAcknowledgment::where('policy_id', $policy->id)->where('employee_id', $empA->id)->count()
-        );
-        $this->assertNotNull($firstAck->acknowledged_at);
-    }
-
     public function test_employee_profile_update_whitelists_fields_and_blocks_tampering(): void
     {
         [$userA, $empA] = $this->makeEmployeeWithUser([

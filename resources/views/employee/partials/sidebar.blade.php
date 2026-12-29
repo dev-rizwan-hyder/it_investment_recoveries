@@ -5,7 +5,6 @@
         ['label' => 'My Attendance', 'route' => 'employee.attendance', 'icon' => 'fa-calendar-check', 'match' => 'employee.attendance*'],
         ['label' => 'My Leaves', 'route' => 'employee.leaves', 'icon' => 'fa-umbrella-beach', 'match' => 'employee.leaves*'],
         ['label' => 'My Payslips', 'route' => 'employee.payroll', 'icon' => 'fa-file-invoice-dollar', 'match' => 'employee.payroll*'],
-        ['label' => 'My Policies', 'route' => 'employee.policies.index', 'icon' => 'fa-file-contract', 'match' => 'employee.policies*'],
         ['label' => 'My Profile', 'route' => 'employee.profile', 'icon' => 'fa-user', 'match' => 'employee.profile*'],
     ];
 @endphp

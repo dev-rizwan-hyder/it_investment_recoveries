@@ -323,9 +323,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/leaves', [\App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('leaves.store');
         Route::get('/payroll', [\App\Http\Controllers\Employee\PayrollController::class, 'index'])->name('payroll');
         Route::get('/payroll/{payroll}/slip', [\App\Http\Controllers\Employee\PayrollController::class, 'slip'])->name('payroll.slip');
-        Route::get('/policies', [\App\Http\Controllers\Employee\PolicyController::class, 'index'])->name('policies.index');
-        Route::get('/policies/{policy}', [\App\Http\Controllers\Employee\PolicyController::class, 'show'])->name('policies.show');
-        Route::post('/policies/{policy}/acknowledge', [\App\Http\Controllers\Employee\PolicyController::class, 'acknowledge'])->name('policies.acknowledge');
         Route::get('/profile', [\App\Http\Controllers\Employee\ProfileController::class, 'show'])->name('profile');
         Route::put('/profile', [\App\Http\Controllers\Employee\ProfileController::class, 'update'])->name('profile.update');
     });
