@@ -67,6 +67,9 @@ class EbayProductController extends Controller
         $dateRange = in_array($dateRange, $validRanges, true) ? $dateRange : '';
         $startDate = $request->string('start_date')->toString();
         $endDate = $request->string('end_date')->toString();
+        $categorySearch = trim($request->string('category')->toString());
+        $subCategorySearch = trim($request->string('sub_category')->toString());
+        $subSubCategorySearch = trim($request->string('sub_sub_category')->toString());
 
         $allProducts = $this->productsFromDisk();
         $products = $allProducts;
@@ -246,6 +249,27 @@ class EbayProductController extends Controller
             }));
         }
 
+        if ($categorySearch !== '') {
+            $catNeedle = strtolower($categorySearch);
+            $products = array_values(array_filter($products, function ($product) use ($catNeedle) {
+                return strtolower(trim((string) ($product['category'] ?? ''))) === $catNeedle;
+            }));
+        }
+
+        if ($subCategorySearch !== '') {
+            $subNeedle = strtolower($subCategorySearch);
+            $products = array_values(array_filter($products, function ($product) use ($subNeedle) {
+                return strtolower(trim((string) ($product['sub_category'] ?? ''))) === $subNeedle;
+            }));
+        }
+
+        if ($subSubCategorySearch !== '') {
+            $subSubNeedle = strtolower($subSubCategorySearch);
+            $products = array_values(array_filter($products, function ($product) use ($subSubNeedle) {
+                return strtolower(trim((string) ($product['sub_sub_category'] ?? ''))) === $subSubNeedle;
+            }));
+        }
+
         $stats = $this->statsForProducts($products);
 
         // Paginate results
@@ -291,7 +315,10 @@ class EbayProductController extends Controller
             'dateRange' => $dateRange,
             'startDate' => $startDate,
             'endDate' => $endDate,
-            'categories' => Category::whereNull('parent_id')->orderBy('name')->get(),
+            'categorySearch' => $categorySearch,
+            'subCategorySearch' => $subCategorySearch,
+            'subSubCategorySearch' => $subSubCategorySearch,
+            'categories' => Category::with('children.children')->whereNull('parent_id')->orderBy('name')->get(),
         ]);
     }
 
