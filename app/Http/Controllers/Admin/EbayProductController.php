@@ -107,7 +107,7 @@ class EbayProductController extends Controller
             $products = array_values(array_filter($products, function ($product) use ($status) {
                 $marked = $product['marked'] ?? false;
                 $sold   = $product['sold']   ?? false;
-                $isBlinking = !empty($product['is_blinking']);
+                $isBlinking = !empty($product['blinking']) || !empty($product['is_blinking']);
                 $inventoryId = $product['inventory_id'] ?? null;
                 $qty = (int) ($product['quantity'] ?? 0);
                 $explicitStatus = $product['status'] ?? null;
@@ -129,7 +129,7 @@ class EbayProductController extends Controller
                     return $sold === true;
                 }
                 if ($status === 'remaining') {
-                    return $effectiveStatus === 'remaining' || (($marked === false || $marked === 'remaining') && !$sold);
+                    return $effectiveStatus === 'remaining';
                 }
                 if ($status === 'done') {
                     return $marked === true || in_array($marked, ['ebay', 'denver', 'both', 'abid', 'moses'], true);
