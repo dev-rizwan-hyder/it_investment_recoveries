@@ -58,11 +58,18 @@
                     storage, and upload item images.</p>
             </div>
 
-            <a href="{{ route('admin.items-lot.intake', ['type' => 'refurbished']) }}"
-                class="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg hover:shadow-indigo-200 active:scale-95">
-                <i class="fas fa-plus mr-2 text-[10px]"></i>
-                Add Product Folder
-            </a>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('admin.inventory.ebay-listings-page') }}"
+                    class="inline-flex items-center justify-center px-5 py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg active:scale-95 gap-2">
+                    <i class="fas fa-store text-[11px]"></i>
+                    Fetch from eBay
+                </a>
+                <a href="{{ route('admin.items-lot.intake', ['type' => 'refurbished']) }}"
+                    class="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg hover:shadow-indigo-200 active:scale-95">
+                    <i class="fas fa-plus mr-2 text-[10px]"></i>
+                    Add Product Folder
+                </a>
+            </div>
         </div>
 
         <!-- Quick Stats Cards Grid -->
