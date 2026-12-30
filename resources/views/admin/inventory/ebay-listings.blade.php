@@ -110,7 +110,8 @@
             @foreach($items as $item)
                 @php
                     $isSynced = !empty($item['is_synced']);
-                    $qty = (int) ($item['quantity'] ?? 0);
+                    $rawQty = $item['quantity'] ?? null;
+                    $qty = ($rawQty !== null && is_numeric($rawQty)) ? max(0, (int) $rawQty) : null;
                     $price = number_format((float) ($item['price'] ?? 0), 2);
                     $itemId = $item['itemId'] ?? '';
                 @endphp
@@ -146,7 +147,9 @@
 
                             <div class="text-[11px] font-bold text-slate-600 qty-condition-line">
                                 Qty:
-                                @if($qty === 0)
+                                @if($qty === null)
+                                    <span class="text-slate-400 font-bold">N/A</span>
+                                @elseif($qty === 0)
                                     <span class="text-rose-600 font-extrabold">0 (Out of stock)</span>
                                 @else
                                     <span class="text-slate-800 font-black">{{ $qty }}</span>
@@ -350,13 +353,7 @@
                 },
                 body: JSON.stringify({
                     seller: ebaySeller || '',
-                    items: ebayItems.map(i => ({
-                        itemId: i.itemId,
-                        quantity: i.quantity,
-                        inventory_id: i.inventory_id,
-                        price: i.price,
-                        title: i.title,
-                    })),
+                    refresh: true,
                 }),
             });
 

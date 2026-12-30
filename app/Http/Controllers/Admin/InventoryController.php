@@ -1637,15 +1637,16 @@ class InventoryController extends Controller
                 $startTime = $item['start_time'] ?? now()->toIso8601String();
                 $putAwayLocation = $existing ? ($existing->put_away_location ?: $this->extractPutAwayLocationFromTitle($item['title'] ?? '')) : $this->extractPutAwayLocationFromTitle($item['title'] ?? '');
 
-                $displayQty = isset($item['quantity']) && $item['quantity'] !== null
+                $displayQty = (isset($item['quantity']) && $item['quantity'] !== null && is_numeric($item['quantity']))
                     ? max(0, (int) $item['quantity'])
-                    : ($existing ? (int) $existing->quantity : 1);
+                    : null;
 
                 $formattedItems[] = [
                     'itemId' => (string) $itemId,
                     'title' => $item['title'] ?? 'Untitled eBay Product',
                     'price' => (float) ($item['price']['value'] ?? 0),
                     'quantity' => $displayQty,
+                    'quantity_verified' => !empty($item['quantity_verified']),
                     'condition' => $item['condition'] ?? 'N/A',
                     'itemWebUrl' => $item['itemWebUrl'] ?? "https://www.ebay.com/itm/{$itemId}",
                     'image_url' => $mainPhoto,
@@ -2238,6 +2239,14 @@ class InventoryController extends Controller
             $qtySold = isset($item->SellingStatus->QuantitySold) ? (int) $item->SellingStatus->QuantitySold : 0;
             if ($hasQtyAvailable) {
                 $qty = max(0, (int) $item->QuantityAvailable);
+            } elseif (isset($item->Variations->Variation)) {
+                $varAvailable = 0;
+                foreach ($item->Variations->Variation as $var) {
+                    $vTotal = isset($var->Quantity) ? (int) $var->Quantity : 0;
+                    $vSold = isset($var->SellingStatus->QuantitySold) ? (int) $var->SellingStatus->QuantitySold : 0;
+                    $varAvailable += max(0, $vTotal - $vSold);
+                }
+                $qty = $varAvailable;
             } elseif ($hasQtyTotal) {
                 $qty = max(0, $qtyTotal - $qtySold);
             } else {
