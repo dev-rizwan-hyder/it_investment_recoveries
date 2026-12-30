@@ -75,8 +75,9 @@ class Inventory extends Model
             $quantity = (int) ($inventory->quantity ?? 0);
             $reuseQuantity = (int) ($inventory->reuse_quantity ?? 0);
             $availableQuantity = max(0, $quantity - $reuseQuantity);
+            $currentStatus = strtolower(trim((string) ($inventory->status ?? '')));
 
-            if ($availableQuantity <= 0 && (!$inventory->exists || $inventory->isDirty('quantity') || $inventory->isDirty('reuse_quantity'))) {
+            if ($availableQuantity <= 0 && $currentStatus !== 'sold') {
                 $inventory->status = 'Out of Stock';
             }
         });
