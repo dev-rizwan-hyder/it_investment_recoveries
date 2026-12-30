@@ -98,26 +98,29 @@
 
     {{-- Quantity & Weight Breakdown --}}
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-100">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
             <h2 class="text-xs font-black uppercase tracking-widest text-slate-500">Quantity &amp; Weight Breakdown</h2>
+            <span class="text-[10px] font-semibold text-slate-400">Updated automatically on transfer from Item/Lot</span>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 bg-slate-50/50 border-b border-slate-100">
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Total Items</p><p class="mt-1 font-black text-slate-800 text-sm">{{ number_format($breakdown['total_quantity']) }}</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Remain Items</p><p class="mt-1 font-black text-emerald-700 text-sm">{{ number_format($breakdown['remaining_quantity']) }}</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Refurb/E-commerce</p><p class="mt-1 font-black text-purple-600 text-sm">{{ number_format($breakdown['refurb_quantity']) }}</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Nist / Data</p><p class="mt-1 font-black text-blue-600 text-sm">{{ number_format($breakdown['nist_quantity']) }}</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">IT Assets</p><p class="mt-1 font-black text-orange-600 text-sm">{{ number_format($breakdown['it_assets_quantity']) }}</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Repair</p><p class="mt-1 font-black text-rose-600 text-sm">{{ number_format($breakdown['repair_quantity']) }}</p></div>
-            <div class="p-4"><p class="text-[9px] font-black text-slate-400 uppercase">E-waste Recycling</p><p class="mt-1 font-black text-amber-700 text-sm">{{ number_format($breakdown['ewaste_quantity']) }}</p></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 bg-slate-50/50 border-b border-slate-100">
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Total Qty</p><p class="mt-1 font-black text-slate-800 text-sm">{{ number_format($breakdown['total_quantity'] ?? 0) }}</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Remain Qty</p><p class="mt-1 font-black text-emerald-700 text-sm">{{ number_format($breakdown['remaining_quantity'] ?? 0) }}</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Refurb/E-commerce Qty</p><p class="mt-1 font-black text-purple-600 text-sm">{{ number_format($breakdown['refurb_quantity'] ?? 0) }}</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Nist / Data Qty</p><p class="mt-1 font-black text-blue-600 text-sm">{{ number_format($breakdown['nist_quantity'] ?? 0) }}</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">IT Assets Qty</p><p class="mt-1 font-black text-orange-600 text-sm">{{ number_format($breakdown['it_assets_quantity'] ?? 0) }}</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Consignment Qty</p><p class="mt-1 font-black text-teal-600 text-sm">{{ number_format($breakdown['consignment_quantity'] ?? 0) }}</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Repair Qty</p><p class="mt-1 font-black text-rose-600 text-sm">{{ number_format($breakdown['repair_quantity'] ?? 0) }}</p></div>
+            <div class="p-4"><p class="text-[9px] font-black text-slate-400 uppercase">E-waste Recycling Qty</p><p class="mt-1 font-black text-amber-700 text-sm">{{ number_format($breakdown['ewaste_quantity'] ?? 0) }}</p></div>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 bg-white">
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Total Weight</p><p class="mt-1 font-black text-slate-800 text-sm">{{ number_format($breakdown['total_weight'], 2) }} lbs</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Remain Weight</p><p class="mt-1 font-black text-emerald-700 text-sm">{{ number_format($breakdown['remaining_weight'], 2) }} lbs</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Refurb/E-commerce Wt</p><p class="mt-1 font-black text-purple-600 text-sm">{{ number_format($breakdown['refurb_weight'], 2) }} lbs</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Nist / Data Wt</p><p class="mt-1 font-black text-blue-600 text-sm">{{ number_format($breakdown['nist_weight'], 2) }} lbs</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">IT Assets Wt</p><p class="mt-1 font-black text-orange-600 text-sm">{{ number_format($breakdown['it_assets_weight'], 2) }} lbs</p></div>
-            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Repair Wt</p><p class="mt-1 font-black text-rose-600 text-sm">{{ number_format($breakdown['repair_weight'], 2) }} lbs</p></div>
-            <div class="p-4"><p class="text-[9px] font-black text-slate-400 uppercase">E-waste Recycling Wt</p><p class="mt-1 font-black text-amber-700 text-sm">{{ number_format($breakdown['ewaste_weight'], 2) }} lbs</p></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 bg-white">
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Total Wt</p><p class="mt-1 font-black text-slate-800 text-sm">{{ number_format((float) ($breakdown['total_weight'] ?? 0), 1) }} lbs</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Remain Wt</p><p class="mt-1 font-black text-emerald-700 text-sm">{{ number_format((float) ($breakdown['remaining_weight'] ?? 0), 1) }} lbs</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Refurb/E-commerce Wt</p><p class="mt-1 font-black text-purple-600 text-sm">{{ number_format((float) ($breakdown['refurb_weight'] ?? 0), 1) }} lbs</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Nist / Data Wt</p><p class="mt-1 font-black text-blue-600 text-sm">{{ number_format((float) ($breakdown['nist_weight'] ?? 0), 1) }} lbs</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">IT Assets Wt</p><p class="mt-1 font-black text-orange-600 text-sm">{{ number_format((float) ($breakdown['it_assets_weight'] ?? 0), 1) }} lbs</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Consignment Wt</p><p class="mt-1 font-black text-teal-600 text-sm">{{ number_format((float) ($breakdown['consignment_weight'] ?? 0), 1) }} lbs</p></div>
+            <div class="p-4 border-r border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Repair Wt</p><p class="mt-1 font-black text-rose-600 text-sm">{{ number_format((float) ($breakdown['repair_weight'] ?? 0), 1) }} lbs</p></div>
+            <div class="p-4"><p class="text-[9px] font-black text-slate-400 uppercase">E-waste Recycling Wt</p><p class="mt-1 font-black text-amber-700 text-sm">{{ number_format((float) ($breakdown['ewaste_weight'] ?? 0), 1) }} lbs</p></div>
         </div>
     </div>
 

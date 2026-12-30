@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="w-full p-6 bg-[#f8fafc] min-h-screen">
-    <div class="max-w-5xl mx-auto space-y-6">
+    <div class="w-full space-y-6">
         {{-- Header --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
             <div>
@@ -68,7 +68,7 @@
             </div>
 
             {{-- Weights & Quantities --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
                 <div>
                     <label for="editGrossWeight" class="block text-xs font-bold text-slate-700 mb-1.5">Gross Weight (lbs)</label>
                     <input type="number" step="0.01" min="0" id="editGrossWeight" name="editGrossWeight" value="{{ $pallet->gross_weight ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
@@ -78,16 +78,61 @@
                     <input type="number" step="0.01" min="0" id="editTareWeight" name="editTareWeight" value="{{ $pallet->tare_weight ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
                 </div>
                 <div>
-                    <label for="editReuseWeight" class="block text-xs font-bold text-slate-700 mb-1.5">E-waste Scrap Wt (lbs)</label>
-                    <input type="number" step="0.01" min="0" id="editReuseWeight" name="editReuseWeight" value="{{ $pallet->reuse_weight ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
-                </div>
-                <div>
                     <label for="editEstimatedCount" class="block text-xs font-bold text-slate-700 mb-1.5">Total Items</label>
                     <input type="number" min="0" id="editEstimatedCount" name="editEstimatedCount" value="{{ $pallet->estimated_count ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
                 </div>
-                <div>
-                    <label for="editReuseQuantity" class="block text-xs font-bold text-slate-700 mb-1.5">E-waste Scrap Qty</label>
-                    <input type="number" min="0" id="editReuseQuantity" name="editReuseQuantity" value="{{ $pallet->reuse_quantity ?? 0 }}" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold bg-white">
+            </div>
+
+            {{-- Read-only Breakdown (updated automatically on transfer from Item/Lot) --}}
+            @php
+                $breakdownTooltip = 'Read-only: Updates automatically on transfer from Item/Lot';
+                $qtyFields = [
+                    ['label' => 'Total Qty', 'value' => number_format($breakdown['total_quantity'] ?? 0), 'color' => 'text-slate-800'],
+                    ['label' => 'Remain Qty', 'value' => number_format($breakdown['remaining_quantity'] ?? 0), 'color' => 'text-emerald-700'],
+                    ['label' => 'Refurb/E-commerce Qty', 'value' => number_format($breakdown['refurb_quantity'] ?? 0), 'color' => 'text-purple-600'],
+                    ['label' => 'Nist / Data Qty', 'value' => number_format($breakdown['nist_quantity'] ?? 0), 'color' => 'text-blue-600'],
+                    ['label' => 'IT Assets Qty', 'value' => number_format($breakdown['it_assets_quantity'] ?? 0), 'color' => 'text-orange-600'],
+                    ['label' => 'Consignment Qty', 'value' => number_format($breakdown['consignment_quantity'] ?? 0), 'color' => 'text-teal-600'],
+                    ['label' => 'Repair Qty', 'value' => number_format($breakdown['repair_quantity'] ?? 0), 'color' => 'text-rose-600'],
+                    ['label' => 'E-waste Recycling Qty', 'value' => number_format($breakdown['ewaste_quantity'] ?? 0), 'color' => 'text-amber-700'],
+                ];
+                $wtFields = [
+                    ['label' => 'Total Wt', 'value' => number_format((float) ($breakdown['total_weight'] ?? 0), 1) . ' lbs', 'color' => 'text-slate-800'],
+                    ['label' => 'Remain Wt', 'value' => number_format((float) ($breakdown['remaining_weight'] ?? 0), 1) . ' lbs', 'color' => 'text-emerald-700'],
+                    ['label' => 'Refurb/E-commerce Wt', 'value' => number_format((float) ($breakdown['refurb_weight'] ?? 0), 1) . ' lbs', 'color' => 'text-purple-600'],
+                    ['label' => 'Nist / Data Wt', 'value' => number_format((float) ($breakdown['nist_weight'] ?? 0), 1) . ' lbs', 'color' => 'text-blue-600'],
+                    ['label' => 'IT Assets Wt', 'value' => number_format((float) ($breakdown['it_assets_weight'] ?? 0), 1) . ' lbs', 'color' => 'text-orange-600'],
+                    ['label' => 'Consignment Wt', 'value' => number_format((float) ($breakdown['consignment_weight'] ?? 0), 1) . ' lbs', 'color' => 'text-teal-600'],
+                    ['label' => 'Repair Wt', 'value' => number_format((float) ($breakdown['repair_weight'] ?? 0), 1) . ' lbs', 'color' => 'text-rose-600'],
+                    ['label' => 'E-waste Recycling Wt', 'value' => number_format((float) ($breakdown['ewaste_weight'] ?? 0), 1) . ' lbs', 'color' => 'text-amber-700'],
+                ];
+            @endphp
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-slate-600">Quantity &amp; Weight Breakdown (View Only)</h3>
+                    <span class="text-[11px] font-semibold text-slate-400">
+                        <i class="fas fa-lock mr-1"></i> On transfer from Item/Lot it updates automatically
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                    @foreach($qtyFields as $field)
+                        <div title="{{ $breakdownTooltip }}">
+                            <label class="block text-[9px] font-black uppercase text-slate-400 mb-1 truncate" title="{{ $field['label'] }}">{{ $field['label'] }}</label>
+                            <input type="text" value="{{ $field['value'] }}" disabled title="{{ $breakdownTooltip }}"
+                                class="w-full rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-black {{ $field['color'] }} cursor-not-allowed">
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                    @foreach($wtFields as $field)
+                        <div title="{{ $breakdownTooltip }}">
+                            <label class="block text-[9px] font-black uppercase text-slate-400 mb-1 truncate" title="{{ $field['label'] }}">{{ $field['label'] }}</label>
+                            <input type="text" value="{{ $field['value'] }}" disabled title="{{ $breakdownTooltip }}"
+                                class="w-full rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-black {{ $field['color'] }} cursor-not-allowed">
+                        </div>
+                    @endforeach
                 </div>
             </div>
 
