@@ -96,12 +96,14 @@
                                         IT Investment Recoveries
                                     </p>
                                 </td>
-                                <td style="text-align: right; vertical-align: top;">
+                                <td style="text-align: right; vertical-align: top; width: 170px;">
                                     <span class="status-completed">
                                         ✓ Completed
                                     </span>
-                                    <div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #e2e8f0;">
-                                        {{ $jobNoDisplay ?? 'Job #: N/A' }}
+                                    <div style="margin-top: 10px;">
+                                        <span style="display: inline-block; padding: 4px 10px; background-color: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; font-size: 12px; font-weight: 800; color: #ffffff; letter-spacing: 0.02em;">
+                                            {{ $jobNoDisplay ?? 'Job #: N/A' }}
+                                        </span>
                                     </div>
                                 </td>
                             </tr>
