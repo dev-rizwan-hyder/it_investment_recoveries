@@ -1534,6 +1534,9 @@ class InventoryController extends Controller
 
         if ($forceReload) {
             \Illuminate\Support\Facades\Cache::forget($cacheKey);
+            if (is_file($diskCachePath)) {
+                @unlink($diskCachePath);
+            }
         } else {
             $cachedData = \Illuminate\Support\Facades\Cache::get($cacheKey);
             if ($cachedData && !empty($cachedData['items'])) {
@@ -2575,7 +2578,8 @@ class InventoryController extends Controller
                                             }
 
                                             if ($foundKey) {
-                                                if ($browseQty !== null) {
+                                                // Never overwrite an authoritative Trading API quantity with Browse search estimate.
+                                                if ($browseQty !== null && empty($allEbayItems[$foundKey]['quantity_verified'])) {
                                                     $allEbayItems[$foundKey]['quantity'] = $browseQty;
                                                     $allEbayItems[$foundKey]['quantity_verified'] = true;
                                                 }
@@ -2706,9 +2710,6 @@ class InventoryController extends Controller
                                                 } elseif (isset($ea['estimatedRemainingQuantity'])) {
                                                     $realQty = (int) $ea['estimatedRemainingQuantity'];
                                                     break;
-                                                } elseif (isset($ea['availabilityThreshold'])) {
-                                                    $realQty = (int) $ea['availabilityThreshold'];
-                                                    break;
                                                 } elseif (($ea['estimatedAvailabilityStatus'] ?? '') === 'OUT_OF_STOCK') {
                                                     $realQty = 0;
                                                     break;
@@ -2716,7 +2717,8 @@ class InventoryController extends Controller
                                             }
                                         }
 
-                                        if ($realQty !== null) {
+                                        // Never overwrite an authoritative Trading API quantity with Browse API estimate.
+                                        if ($realQty !== null && empty($allEbayItems[$matchKey]['quantity_verified'])) {
                                             $allEbayItems[$matchKey]['quantity'] = max(0, $realQty);
                                             $allEbayItems[$matchKey]['quantity_verified'] = true;
 
@@ -2905,9 +2907,6 @@ class InventoryController extends Controller
                                     break;
                                 } elseif (isset($ea['estimatedRemainingQuantity'])) {
                                     $details['quantity'] = (int) $ea['estimatedRemainingQuantity'];
-                                    break;
-                                } elseif (isset($ea['availabilityThreshold'])) {
-                                    $details['quantity'] = (int) $ea['availabilityThreshold'];
                                     break;
                                 } elseif (($ea['estimatedAvailabilityStatus'] ?? '') === 'OUT_OF_STOCK') {
                                     $details['quantity'] = 0;
