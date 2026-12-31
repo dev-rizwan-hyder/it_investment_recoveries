@@ -57,7 +57,7 @@ class EbayProductController extends Controller
     {
         $search = trim($request->string('search')->toString());
         $status = strtolower(trim($request->string('status')->toString()));
-        $status = in_array($status, ['received', 'processing', 'completed', 'done', 'remaining', 'ebay', 'denver', 'both', 'abid', 'moses', 'sold'], true) ? $status : '';
+        $status = in_array($status, ['draft', 'received', 'processing', 'completed', 'done', 'remaining', 'ebay', 'denver', 'both', 'abid', 'moses', 'sold'], true) ? $status : '';
         $folderTypeSearch = $request->string('folder_type')->toString();
         $folderTypeSearch = in_array($folderTypeSearch, ['Ebay', 'Denver', 'Both'], true) ? $folderTypeSearch : '';
         $userSearch = $request->string('user')->toString();
@@ -122,7 +122,7 @@ class EbayProductController extends Controller
                     $effectiveStatus = 'received';
                 }
 
-                if ($status === 'received' || $status === 'processing' || $status === 'completed') {
+                if ($status === 'draft' || $status === 'received' || $status === 'processing' || $status === 'completed') {
                     return $effectiveStatus === $status;
                 }
                 if ($status === 'sold') {
@@ -891,7 +891,7 @@ class EbayProductController extends Controller
         }
 
         $status = $request->input('status');
-        if (!in_array($status, ['Received', 'Processing', 'Completed', 'Remaining', 'Issue Reported'])) {
+        if (!in_array($status, ['Draft', 'Received', 'Processing', 'Completed', 'Remaining', 'Issue Reported'])) {
             return response()->json(['success' => false, 'message' => 'Invalid status value.'], 400);
         }
 

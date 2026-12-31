@@ -155,6 +155,7 @@
                     <select name="status" id="filter-status"
                         class="w-full px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
                         <option value="">All Statuses</option>
+                        <option value="draft" {{ $status === 'draft' ? 'selected' : '' }}>Draft</option>
                         <option value="received" {{ $status === 'received' ? 'selected' : '' }}>Received</option>
                         <option value="processing" {{ $status === 'processing' ? 'selected' : '' }}>Processing</option>
                         <option value="remaining" {{ $status === 'remaining' ? 'selected' : '' }}>Issue Reported</option>

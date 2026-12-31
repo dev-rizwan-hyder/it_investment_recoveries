@@ -92,6 +92,7 @@
 
     // Status badge styling
     $statusBadgeClass = match($productStatus) {
+        'Draft'          => 'bg-slate-100 text-slate-700 border-slate-300',
         'Received'       => 'bg-blue-50 text-blue-700 border-blue-200',
         'Issue Reported' => 'bg-red-50 text-red-700 border-red-200',
         'Processing'     => 'bg-amber-50 text-amber-700 border-amber-200',
@@ -100,6 +101,7 @@
     };
 
     $statusIconClass = match($productStatus) {
+        'Draft'          => 'fa-file-pen',
         'Received'       => 'fa-inbox',
         'Issue Reported' => 'fa-exclamation-circle',
         'Processing'     => 'fa-hourglass-half',
@@ -154,7 +156,10 @@
                     <i class="fa-solid {{ $statusIconClass }} text-[10px]"></i> {{ $productStatus }}
                 </button>
                 <div class="absolute right-0 top-full mt-1 hidden group-hover:block bg-white border border-slate-200 rounded-lg shadow-lg z-10 min-w-max">
-                    <button type="button" onclick="updateProductStatus('{{ $product['folder'] }}', 'Received')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 flex items-center gap-2">
+                    <button type="button" onclick="updateProductStatus('{{ $product['folder'] }}', 'Draft')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-2">
+                        <i class="fa-solid fa-file-pen text-[10px]"></i> Draft
+                    </button>
+                    <button type="button" onclick="updateProductStatus('{{ $product['folder'] }}', 'Received')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 flex items-center gap-2 border-t border-slate-100">
                         <i class="fa-solid fa-inbox text-[10px]"></i> Received
                     </button>
                     <button type="button" onclick="updateProductStatus('{{ $product['folder'] }}', 'Processing')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50 flex items-center gap-2 border-t border-slate-100">

@@ -1155,6 +1155,7 @@ class ItemIntakeController extends Controller
                             'estimated_value' => (float) ($request->estimated_value ?? 0),
                             'serial_number' => trim($request->serial_number ?? ''),
                             'notes' => trim($request->notes ?? ''),
+                            'status' => $savedAsDraft ? 'Draft' : 'Received',
                             'marked' => 'remaining',
                             'user' => trim($request->ebay_person ?? $request->intake_employee ?? $request->receiving_employee ?? ''),
                             'person' => trim($request->ebay_person ?? ''),
