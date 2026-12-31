@@ -157,7 +157,7 @@
                         <option value="">All Statuses</option>
                         <option value="received" {{ $status === 'received' ? 'selected' : '' }}>Received</option>
                         <option value="processing" {{ $status === 'processing' ? 'selected' : '' }}>Processing</option>
-                        <option value="remaining" {{ $status === 'remaining' ? 'selected' : '' }}>Remaining</option>
+                        <option value="remaining" {{ $status === 'remaining' ? 'selected' : '' }}>Issue Reported</option>
                         <option value="completed" {{ $status === 'completed' ? 'selected' : '' }}>Completed</option>
                     </select>
                 </div>

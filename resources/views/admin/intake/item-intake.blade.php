@@ -424,9 +424,6 @@
                                 <button type="button" id="ebay-generate-serial-btn" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap" title="Generate Random Serial Number">
                                     <i class="fas fa-magic"></i> Gen
                                 </button>
-                                <button type="button" id="ebay-print-serial-btn" class="bg-slate-800 hover:bg-black text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap shadow-sm hover:shadow active:scale-95" title="Print Serial Number Label">
-                                    <i class="fas fa-print text-amber-400"></i> Print
-                                </button>
                             </div>
                         </div>
 
@@ -639,6 +636,9 @@
 
             {{-- Save Action Section --}}
             <div class="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row gap-3" id="save-item-container">
+                <button id="ebay-print-serial-btn" type="button" class="flex-1 no-print bg-slate-800 hover:bg-black text-white py-4 rounded-xl font-bold text-[15px] flex items-center justify-center transition-all shadow-lg shadow-slate-800/20 active:scale-95" title="Print 3x4 Item Label with Serial Barcode">
+                    <i class="fas fa-print text-amber-400 mr-2"></i> Print
+                </button>
                 <button id="save-draft-item-btn" type="button" class="flex-1 no-print bg-amber-500 text-white py-4 rounded-xl font-bold text-[15px] flex items-center justify-center transition-all hover:bg-amber-600 shadow-lg shadow-amber-500/20 active:scale-95">
                     <i class="fas fa-file-alt mr-2"></i> Save as Draft
                 </button>

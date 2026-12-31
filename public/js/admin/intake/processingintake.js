@@ -173,12 +173,13 @@ function attachEventListeners() {
                     method: "GET",
                     dataType: "json",
                     success: (res) => {
-                        const full = res?.data?.all_barcode_photos
+                        const rawFull = res?.data?.all_barcode_photos
                             || res?.data?.photos_paths
                             || res?.data?.related_pallets?.[0]?.photos_paths
                             || null;
-                        if (Array.isArray(full) && full.length) {
-                            openImageGallery(full, title);
+                        const fullUrls = normalizePhotoPaths(rawFull).map(buildPhotoUrl).filter(Boolean);
+                        if (fullUrls.length) {
+                            openImageGallery(fullUrls, title);
                         }
                     },
                 });

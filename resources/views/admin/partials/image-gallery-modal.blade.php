@@ -130,12 +130,21 @@
         return { isImage: false, isPdf: false, isDoc: true, icon: 'fa-file', color: 'text-indigo-400', bg: 'bg-indigo-500/20', label: ext.toUpperCase() || 'FILE' };
     }
 
+    function resolveGalleryUrl(urlOrPath) {
+        const str = String(urlOrPath || '').trim();
+        if (!str) return '';
+        if (/^(https?:|data:|blob:|\/)/i.test(str)) {
+            return str;
+        }
+        return '/' + str.replace(/^\/+/, '');
+    }
+
     window.openImageGallery = function(images, title = "Attachments") {
         if (!Array.isArray(images)) {
             images = [images];
         }
         
-        galleryImages = images;
+        galleryImages = images.map(resolveGalleryUrl).filter(Boolean);
         currentImageIndex = 0;
         
         const titleEl = document.getElementById("imageGalleryTitle");

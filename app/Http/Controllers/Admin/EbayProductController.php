@@ -129,7 +129,7 @@ class EbayProductController extends Controller
                     return $sold === true;
                 }
                 if ($status === 'remaining') {
-                    return $effectiveStatus === 'remaining';
+                    return in_array($effectiveStatus, ['remaining', 'issue reported'], true);
                 }
                 if ($status === 'done') {
                     return $marked === true || in_array($marked, ['ebay', 'denver', 'both', 'abid', 'moses'], true);
@@ -891,7 +891,7 @@ class EbayProductController extends Controller
         }
 
         $status = $request->input('status');
-        if (!in_array($status, ['Received', 'Processing', 'Completed', 'Remaining'])) {
+        if (!in_array($status, ['Received', 'Processing', 'Completed', 'Remaining', 'Issue Reported'])) {
             return response()->json(['success' => false, 'message' => 'Invalid status value.'], 400);
         }
 

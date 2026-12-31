@@ -75,9 +75,11 @@
     // Priority: explicit status field > blinking > inventory_id logic > default "Received"
     $productStatus = $product['status'] ?? 'Received'; // Use explicit status from metadata if available
     
-    // If marked with blinking red alert, status overrides to "Remaining"
+    // If marked with blinking red alert, status overrides to "Issue Reported"
     if ($isBlinking) {
-        $productStatus = 'Remaining';
+        $productStatus = 'Issue Reported';
+    } elseif ($productStatus === 'Remaining') {
+        $productStatus = 'Issue Reported';
     }
     // Otherwise if no explicit status, check inventory status
     elseif (empty($product['status']) && $inventoryId) {
@@ -90,19 +92,19 @@
 
     // Status badge styling
     $statusBadgeClass = match($productStatus) {
-        'Received'   => 'bg-blue-50 text-blue-700 border-blue-200',
-        'Remaining'  => 'bg-red-50 text-red-700 border-red-200',
-        'Processing' => 'bg-amber-50 text-amber-700 border-amber-200',
-        'Completed'  => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        default      => 'bg-slate-50 text-slate-700 border-slate-200',
+        'Received'       => 'bg-blue-50 text-blue-700 border-blue-200',
+        'Issue Reported' => 'bg-red-50 text-red-700 border-red-200',
+        'Processing'     => 'bg-amber-50 text-amber-700 border-amber-200',
+        'Completed'      => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        default          => 'bg-slate-50 text-slate-700 border-slate-200',
     };
 
     $statusIconClass = match($productStatus) {
-        'Received'   => 'fa-inbox',
-        'Remaining'  => 'fa-exclamation-circle',
-        'Processing' => 'fa-hourglass-half',
-        'Completed'  => 'fa-circle-check',
-        default      => 'fa-circle-question',
+        'Received'       => 'fa-inbox',
+        'Issue Reported' => 'fa-exclamation-circle',
+        'Processing'     => 'fa-hourglass-half',
+        'Completed'      => 'fa-circle-check',
+        default          => 'fa-circle-question',
     };
 
     $cardStyleClass = 'border-slate-200 bg-white hover:border-slate-300';
