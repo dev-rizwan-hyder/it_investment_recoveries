@@ -151,14 +151,10 @@ class ProcessingIntakeController extends Controller
             $palletData = $pallet->toArray();
 
             $photos = $this->normalizePhotos($pallet->photos_paths);
-            // Only thumbnail the 1st photo for the table listing row thumbnail to keep CPU/payload ultra lightweight
-            if (!empty($photos)) {
-                $palletData['photos_paths'] = [
-                    $this->createThumbnailFromDataUri($photos[0], 320)
-                ];
-            } else {
-                $palletData['photos_paths'] = [];
-            }
+            $palletData['photos_paths'] = array_map(
+                fn ($photo) => $this->createThumbnailFromDataUri((string) $photo, 320),
+                $photos
+            );
 
             $palletData['barcode_svg'] = $this->generateBarcodeSvg($barcodeGenerator, $pallet->barcode_number);
             $palletData['remaining_quantity'] = $breakdown['remaining_quantity'];

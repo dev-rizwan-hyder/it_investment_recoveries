@@ -525,10 +525,15 @@ function renderPalletGallery(photosPaths, palletBarcode = "", palletId = "") {
     const encodedPhotos = encodeURIComponent(JSON.stringify(photoUrls));
     const title = palletBarcode ? `Pallet ${palletBarcode}` : "Photos & Files";
 
+    const remaining = photoUrls.length - 4;
     const thumbnails = photoUrls
         .slice(0, 4)
         .map((url, index) => {
             const fileInfo = getFileIcon(url);
+            const moreOverlay =
+                index === 3 && remaining > 0
+                    ? `<div class="absolute inset-0 flex items-center justify-center bg-slate-900/60 text-sm font-black text-white">+${remaining}</div>`
+                    : "";
 
             if (fileInfo.isImage) {
                 return `
@@ -539,6 +544,7 @@ function renderPalletGallery(photosPaths, palletBarcode = "", palletId = "") {
                        data-title="${escapeHtml(title)}"
                        title="Click to view all attachments">
                         <img src="${escapeHtml(url)}" alt="${escapeHtml(title)}" class="h-full w-full object-cover" onerror="this.onerror=null;this.src='/images/placeholder.png'">
+                        ${moreOverlay}
                     </a>
                 `;
             }
@@ -552,6 +558,7 @@ function renderPalletGallery(photosPaths, palletBarcode = "", palletId = "") {
                    title="Click to view attachments">
                     <i class="fas ${fileInfo.icon} ${fileInfo.color} text-lg"></i>
                     <span class="text-[8px] font-bold uppercase tracking-wide ${fileInfo.color}">${fileInfo.label}</span>
+                    ${moreOverlay}
                 </a>
             `;
         })

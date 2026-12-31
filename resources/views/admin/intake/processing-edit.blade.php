@@ -220,8 +220,14 @@
 
             {{-- Upload New Photos --}}
             <div>
-                <label for="new_photos" class="block text-xs font-bold text-slate-700 mb-1.5">Add New Photos</label>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <label for="new_photos" class="block text-xs font-bold text-slate-700">Add New Photos</label>
+                    <button type="button" id="clearNewPhotosBtn" class="hidden text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                        Clear selected
+                    </button>
+                </div>
                 <input type="file" id="new_photos" name="new_photos[]" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" class="w-full rounded-xl border border-slate-200 p-2.5 text-sm bg-slate-50">
+                <div id="newPhotosPreview" class="hidden mt-3 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3"></div>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
@@ -234,3 +240,117 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('new_photos');
+    const preview = document.getElementById('newPhotosPreview');
+    const clearBtn = document.getElementById('clearNewPhotosBtn');
+    if (!input || !preview) return;
+
+    let objectUrls = [];
+
+    const revokeUrls = () => {
+        objectUrls.forEach((url) => URL.revokeObjectURL(url));
+        objectUrls = [];
+    };
+
+    const fileMeta = (file) => {
+        const type = (file.type || '').toLowerCase();
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif'].includes(ext)) {
+            return { isImage: true };
+        }
+        if (type.includes('pdf') || ext === 'pdf') {
+            return { isImage: false, icon: 'fa-file-pdf', color: 'text-red-500', bg: 'bg-red-50', label: 'PDF' };
+        }
+        if (type.includes('word') || ['doc', 'docx'].includes(ext)) {
+            return { isImage: false, icon: 'fa-file-word', color: 'text-blue-600', bg: 'bg-blue-50', label: 'DOC' };
+        }
+        if (type.includes('excel') || type.includes('spreadsheet') || ['xls', 'xlsx', 'csv'].includes(ext)) {
+            return { isImage: false, icon: 'fa-file-excel', color: 'text-emerald-600', bg: 'bg-emerald-50', label: ext.toUpperCase() || 'XLS' };
+        }
+        if (type.includes('zip') || type.includes('compressed') || ['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
+            return { isImage: false, icon: 'fa-file-archive', color: 'text-amber-500', bg: 'bg-amber-50', label: 'ZIP' };
+        }
+        return { isImage: false, icon: 'fa-file-alt', color: 'text-slate-500', bg: 'bg-slate-50', label: (ext || 'FILE').toUpperCase() };
+    };
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    }[ch]));
+
+    const removeAtIndex = (removeIdx) => {
+        const dt = new DataTransfer();
+        Array.from(input.files || []).forEach((file, idx) => {
+            if (idx !== removeIdx) dt.items.add(file);
+        });
+        input.files = dt.files;
+        renderPreview();
+    };
+
+    const renderPreview = () => {
+        revokeUrls();
+        const files = Array.from(input.files || []);
+        if (!files.length) {
+            preview.innerHTML = '';
+            preview.classList.add('hidden');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            return;
+        }
+
+        preview.innerHTML = files.map((file, idx) => {
+            const meta = fileMeta(file);
+            const safeName = escapeHtml(file.name);
+            const body = meta.isImage
+                ? (() => {
+                    const url = URL.createObjectURL(file);
+                    objectUrls.push(url);
+                    return `<img src="${url}" alt="${safeName}" class="w-full h-24 object-cover">`;
+                })()
+                : `<div class="w-full h-24 ${meta.bg} flex flex-col items-center justify-center p-2 text-center">
+                        <i class="fas ${meta.icon} ${meta.color} text-2xl mb-1"></i>
+                        <span class="text-[9px] font-extrabold ${meta.color} uppercase">${escapeHtml(meta.label)}</span>
+                   </div>`;
+
+            return `
+                <div class="relative border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
+                    <button type="button" data-remove-index="${idx}" title="Remove"
+                        class="absolute top-1 right-1 z-10 w-6 h-6 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-xs flex items-center justify-center cursor-pointer transition-colors">
+                        &times;
+                    </button>
+                    ${body}
+                    <div class="p-1.5 bg-slate-50 text-[10px] font-bold text-slate-600 truncate" title="${safeName}">
+                        ${safeName}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        preview.classList.remove('hidden');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+    };
+
+    input.addEventListener('change', renderPreview);
+
+    preview.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-remove-index]');
+        if (!btn) return;
+        const idx = parseInt(btn.getAttribute('data-remove-index'), 10);
+        if (!Number.isNaN(idx)) removeAtIndex(idx);
+    });
+
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+            input.value = '';
+            renderPreview();
+        });
+    }
+});
+</script>
+@endpush
