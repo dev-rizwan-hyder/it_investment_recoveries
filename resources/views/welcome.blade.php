@@ -1398,5 +1398,197 @@
 
         <!-- Full Width Main Site Footer Component -->
         <x-footer />
+
+        <!-- New Year 2027 Full Festive Lights & Fireworks -->
+        <div id="nyStringLights" style="position:fixed;top:0;left:0;right:0;height:52px;pointer-events:none;z-index:9999;overflow:hidden;"></div>
+        <canvas id="nyFireworksCanvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10001;"></canvas>
+        <div id="nyBanner" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;background:rgba(15,23,42,0.88);color:#fff;padding:8px 20px;border-radius:9999px;font-size:13px;font-weight:700;letter-spacing:0.04em;border:1px solid rgba(255,255,255,0.25);box-shadow:0 0 24px rgba(251,191,36,0.45);">
+            ✨ Happy New Year 2027 — IT Investment Recoveries ✨
+        </div>
+        <style>
+            @keyframes nyTwinkle {
+                0%, 100% { opacity: 0.42; filter: brightness(0.75); }
+                50% { opacity: 1; filter: brightness(1.3); }
+            }
+        </style>
+        <script>
+        (function () {
+            const garland = document.getElementById('nyStringLights');
+            const colors = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899', '#f97316', '#a855f7'];
+            if (garland) {
+                const count = Math.max(24, Math.ceil(window.innerWidth / 46));
+                const step = 100 / count;
+                let svg = `<svg width="100%" height="52" viewBox="0 0 1000 52" preserveAspectRatio="none" style="display:block;overflow:visible;">`;
+                // Curved green wire
+                let wirePath = 'M 0 4';
+                for (let i = 0; i < count; i++) {
+                    const x1 = (i + 0.5) * (1000 / count);
+                    const x2 = (i + 1) * (1000 / count);
+                    wirePath += ` Q ${x1} 16 ${x2} 4`;
+                }
+                svg += `<path d="${wirePath}" fill="none" stroke="#14532d" stroke-width="2.5" stroke-linecap="round"/>`;
+                svg += `</svg>`;
+
+                // Overlay crisp teardrop bulbs with sockets positioned along the wire
+                let bulbsHtml = '';
+                for (let i = 0; i < count; i++) {
+                    const c = colors[i % colors.length];
+                    const leftPct = (i + 0.5) * step;
+                    const dur = (1.0 + (i % 5) * 0.25).toFixed(2);
+                    const delay = (i * 0.14).toFixed(2);
+                    const tilt = (i % 2 === 0 ? -7 : 7);
+                    bulbsHtml += `
+                        <div style="position:absolute;top:7px;left:${leftPct}%;transform:translateX(-50%) rotate(${tilt}deg);display:flex;flex-direction:column;align-items:center;animation:nyTwinkle ${dur}s ease-in-out ${delay}s infinite;">
+                            <span style="width:7px;height:5px;background:#166534;border-radius:2px 2px 0 0;display:block;"></span>
+                            <span style="width:11px;height:17px;background:radial-gradient(circle at 35% 30%, #ffffff 0%, ${c} 55%, ${c} 100%);border-radius:45% 45% 50% 50% / 35% 35% 65% 65%;box-shadow:0 0 14px 4px ${c};display:block;"></span>
+                        </div>
+                    `;
+                }
+                garland.innerHTML = svg + bulbsHtml;
+            }
+
+            const canvas = document.getElementById('nyFireworksCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let w = canvas.width = window.innerWidth;
+            let h = canvas.height = window.innerHeight;
+            window.addEventListener('resize', () => {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+            });
+
+            const particles = [];
+            const bokeh = Array.from({ length: 45 }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: 2 + Math.random() * 4,
+                vy: -0.25 - Math.random() * 0.45,
+                phase: Math.random() * Math.PI * 2,
+                color: colors[Math.floor(Math.random() * colors.length)],
+            }));
+
+            function burst(x, y) {
+                const count = 36;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+                    const speed = 1.6 + Math.random() * 3.6;
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        decay: 0.014 + Math.random() * 0.012,
+                        radius: 1.6 + Math.random() * 2.2,
+                        color,
+                    });
+                }
+            }
+
+            let ticks = 0;
+            function loop() {
+                ctx.clearRect(0, 0, w, h);
+
+                for (const b of bokeh) {
+                    b.y += b.vy;
+                    b.phase += 0.05;
+                    if (b.y < -10) { b.y = h + 10; b.x = Math.random() * w; }
+                    ctx.globalAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(b.phase));
+                    ctx.fillStyle = b.color;
+                    ctx.shadowBlur = 14;
+                    ctx.shadowColor = b.color;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.shadowBlur = 0;
+
+                if (ticks % 40 === 0) {
+                    burst(w * (0.12 + Math.random() * 0.76), h * (0.12 + Math.random() * 0.5));
+                }
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.04;
+                    p.alpha -= p.decay;
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                ticks++;
+                requestAnimationFrame(loop);
+            }
+            burst(w * 0.25, h * 0.28);
+            burst(w * 0.75, h * 0.25);
+            requestAnimationFrame(loop);
+        })();
+        </script>
+        <div id="nyWelcomeModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,12,8,0.82);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px;">
+            <div style="position:relative;max-width:680px;width:100%;background:radial-gradient(circle at top right, rgba(16,185,129,0.22), transparent 55%), linear-gradient(155deg,#041c14 0%,#062e22 55%,#03140e 100%);border:1px solid rgba(52,211,153,0.4);border-radius:28px;padding:42px 38px;text-align:center;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,0.75),0 0 50px rgba(16,185,129,0.22);overflow:hidden;">
+                <button type="button" id="nyModalCloseX" aria-label="Close" style="position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:9999px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#e2e8f0;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">&times;</button>
+
+                <div style="display:inline-flex;align-items:center;gap:10px;padding:6px 16px;border-radius:9999px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.35);margin-bottom:18px;">
+                    <span style="width:8px;height:8px;border-radius:9999px;background:#34d399;box-shadow:0 0 10px #34d399;"></span>
+                    <span style="font-size:11px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#6ee7b7;">IT Investment Recoveries · Denver, CO</span>
+                </div>
+
+                <div style="font-size:56px;font-weight:900;letter-spacing:-0.03em;line-height:1;margin-bottom:8px;background:linear-gradient(90deg,#fde047 0%,#34d399 50%,#a7f3d0 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+                    2027
+                </div>
+                <h2 style="font-size:32px;font-weight:900;line-height:1.15;margin:0 0 12px;color:#ffffff;">
+                    Happy New Year!
+                </h2>
+                <p style="font-size:15px;color:#cbd5e1;line-height:1.65;max-width:520px;margin:0 auto 26px;">
+                    Wishing our clients and partners a prosperous, secure, and sustainable 2027. Thank you for trusting Denver's premier IT Asset Disposition &amp; Electronics Recycling team.
+                </p>
+
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:28px;text-align:left;">
+                    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:12px 14px;">
+                        <div style="font-size:11px;font-weight:800;color:#34d399;text-transform:uppercase;letter-spacing:0.06em;">ITAD &amp; Reuse</div>
+                        <div style="font-size:12px;color:#e2e8f0;margin-top:3px;">Maximum Asset Value</div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:12px 14px;">
+                        <div style="font-size:11px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:0.06em;">NIST 800-88</div>
+                        <div style="font-size:12px;color:#e2e8f0;margin-top:3px;">Certified Data Wipe</div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:12px 14px;">
+                        <div style="font-size:11px;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:0.06em;">Zero Landfill</div>
+                        <div style="font-size:12px;color:#e2e8f0;margin-top:3px;">Eco-Friendly Recycling</div>
+                    </div>
+                </div>
+
+                <button type="button" id="nyModalCelebrateBtn" style="padding:14px 34px;border-radius:9999px;border:none;background:linear-gradient(90deg,#059669,#10b981);color:#ffffff;font-size:14px;font-weight:800;letter-spacing:0.03em;cursor:pointer;box-shadow:0 12px 30px rgba(16,185,129,0.45);">
+                    Explore IT Investment Recoveries &rarr;
+                </button>
+            </div>
+        </div>
+        <script>
+        (function () {
+            const modal = document.getElementById('nyWelcomeModal');
+            const closeX = document.getElementById('nyModalCloseX');
+            const btn = document.getElementById('nyModalCelebrateBtn');
+            if (!modal) return;
+            try {
+                if (!sessionStorage.getItem('ny2027_popup_shown')) {
+                    modal.style.display = 'flex';
+                    sessionStorage.setItem('ny2027_popup_shown', '1');
+                }
+            } catch (e) {
+                modal.style.display = 'flex';
+            }
+            function hideModal() { modal.style.display = 'none'; }
+            closeX?.addEventListener('click', hideModal);
+            btn?.addEventListener('click', hideModal);
+            modal.addEventListener('click', (e) => { if (e.target === modal) hideModal(); });
+        })();
+        </script>
     </body>
 </html>
