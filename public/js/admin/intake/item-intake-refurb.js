@@ -56,55 +56,173 @@
             return;
         }
 
-        const printWindow = window.open("", "_blank", "height=300,width=480");
+        const getSelectText = (selector) => {
+            const el = document.querySelector(selector);
+            if (!el || !el.value) return "";
+            const opt = el.options[el.selectedIndex];
+            const txt = opt ? (opt.textContent || "").trim() : "";
+            return /^select\b/i.test(txt) ? "" : txt;
+        };
+
+        const getInputVal = (selector) => {
+            const el = document.querySelector(selector);
+            return el ? (el.value || "").trim() : "";
+        };
+
+        const esc = (val) =>
+            String(val ?? "").replace(/[&<>"']/g, (ch) => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+            }[ch]));
+
+        const folderType = getSelectText("#ebay-folder-type-select") || getInputVal("#ebay-folder-type-select") || "N/A";
+        const category = getSelectText("#main-category-select") || "N/A";
+        const subCategory = getSelectText("#sub-category-select") || "—";
+        const subSubCategory = getSelectText("#sub-sub-category-select") || "—";
+        const itemName = getInputVal('input[name="item_name"]') || "N/A";
+        const location = getInputVal('input[name="put_away_location"]') || "N/A";
+        const grade = getSelectText('select[name="grade"]') || "N/A";
+        const rawValue = getInputVal('input[name="estimated_value"]');
+        const valueDisplay = rawValue !== "" && !Number.isNaN(Number(rawValue))
+            ? "$" + Number(rawValue).toFixed(2)
+            : "$0.00";
+        const rawWeight = getInputVal('input[name="weight"]');
+        const weightDisplay = rawWeight !== "" && !Number.isNaN(Number(rawWeight))
+            ? Number(rawWeight).toFixed(2) + " lbs"
+            : "0.00 lbs";
+        const rawQty = getInputVal('input[name="quantity"]');
+        const qtyDisplay = rawQty !== "" ? rawQty : "1";
+
+        const printWindow = window.open("", "_blank", "height=620,width=480");
         if (!printWindow) {
             alert("Popup blocked! Please allow popups for this site to print.");
             return;
         }
 
-        const safeSerial = serial.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
+        const jsSafeSerial = JSON.stringify(serial);
 
         printWindow.document.write(`<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Serial Barcode - ${safeSerial}</title>
+    <title>Item Label - ${esc(serial)}</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
+        html, body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
             background: #f1f5f9;
-            padding: 24px;
+            color: #0f172a;
+        }
+        body {
+            padding: 20px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
         }
-        .serial-print-card {
+        .label-card {
+            width: 3in;
             background: #fff;
-            padding: 10px 14px;
+            border: 1.5px solid #0f172a;
+            border-radius: 4px;
+            padding: 0.14in 0.15in 0.12in;
             display: flex;
-            align-items: center;
-            justify-content: center;
+            flex-direction: column;
             box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
-            max-width: 3.5in;
+            overflow: hidden;
         }
-        .barcode-container {
+        .label-header {
             display: flex;
             align-items: center;
-            justify-content: center;
-            width: 100%;
+            justify-content: space-between;
+            gap: 6px;
+            border-bottom: 1.5px solid #0f172a;
+            padding-bottom: 5px;
         }
-        .barcode-container svg {
-            max-width: 100%;
+        .brand-title {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #334155;
+        }
+        .folder-badge {
+            background: #0f172a;
+            color: #fff;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 2px 7px;
+            border-radius: 3px;
+            white-space: nowrap;
+        }
+        .section {
+            border-bottom: 1px solid #cbd5e1;
+            padding: 5px 0;
+        }
+        .field-label {
+            font-size: 7px;
+            font-weight: 800;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: #64748b;
+            line-height: 1.1;
+            margin-bottom: 1px;
+        }
+        .item-name {
+            font-size: 11px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.22;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+        }
+        .field-value {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+            word-break: break-word;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 8px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 0.8fr;
+            gap: 4px 6px;
+        }
+        .cell {
+            min-width: 0;
+        }
+        .barcode-block {
+            padding-top: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .barcode-block .field-label {
+            margin-bottom: 2px;
+        }
+        #serial-barcode-svg {
+            width: 100%;
+            max-width: 2.65in;
             height: auto;
             display: block;
         }
         .print-actions {
-            margin-top: 16px;
+            margin-top: 14px;
             text-align: center;
         }
         .print-actions button {
@@ -116,13 +234,12 @@
             font-weight: 700;
             font-size: 13px;
             cursor: pointer;
-            transition: all 0.2s;
         }
         .print-actions button:hover {
             background: #2563eb;
         }
         @page {
-            size: auto;
+            size: 3in auto;
             margin: 0;
         }
         @media print {
@@ -130,20 +247,18 @@
                 background: #fff !important;
                 padding: 0 !important;
                 margin: 0 !important;
-                width: 100% !important;
-                height: 100% !important;
-                display: flex !important;
-                align-items: center !important;
-                justify-content: center !important;
+                width: 3in !important;
+                height: auto !important;
+                min-height: 0 !important;
+                display: block !important;
             }
-            .serial-print-card {
-                border: none !important;
-                box-shadow: none !important;
-                padding: 2px !important;
+            .label-card {
+                width: 3in !important;
+                height: auto !important;
+                border: 1px solid #0f172a !important;
                 border-radius: 0 !important;
-                margin: 0 auto !important;
+                box-shadow: none !important;
                 page-break-inside: avoid !important;
-                max-width: 100% !important;
             }
             .print-actions {
                 display: none !important;
@@ -153,31 +268,87 @@
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script>
 </head>
 <body>
-    <div class="serial-print-card">
-        <div class="barcode-container">
+    <div class="label-card">
+        <div>
+            <div class="label-header">
+                <span class="brand-title">Item Intake Label</span>
+                <span class="folder-badge">${esc(folderType)}</span>
+            </div>
+
+            <div class="section">
+                <div class="field-label">Item Name / Description</div>
+                <div class="item-name">${esc(itemName)}</div>
+            </div>
+
+            <div class="section">
+                <div class="field-label">Category</div>
+                <div class="field-value">${esc(category)}</div>
+            </div>
+
+            <div class="section grid-2">
+                <div class="cell">
+                    <div class="field-label">Sub Category</div>
+                    <div class="field-value">${esc(subCategory)}</div>
+                </div>
+                <div class="cell">
+                    <div class="field-label">Sub Sub Category</div>
+                    <div class="field-value">${esc(subSubCategory)}</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="field-label">Location</div>
+                <div class="field-value">${esc(location)}</div>
+            </div>
+
+            <div class="section">
+                <div class="field-label">Grade</div>
+                <div class="field-value">${esc(grade)}</div>
+            </div>
+
+            <div class="section grid-3">
+                <div class="cell">
+                    <div class="field-label">Value ($)</div>
+                    <div class="field-value">${esc(valueDisplay)}</div>
+                </div>
+                <div class="cell">
+                    <div class="field-label">Weight</div>
+                    <div class="field-value">${esc(weightDisplay)}</div>
+                </div>
+                <div class="cell">
+                    <div class="field-label">Qty</div>
+                    <div class="field-value">${esc(qtyDisplay)}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="barcode-block">
+            <div class="field-label">Serial Number</div>
             <svg id="serial-barcode-svg"></svg>
         </div>
     </div>
+
     <div class="print-actions">
-        <button onclick="window.print()">Print Serial Barcode</button>
+        <button onclick="window.print()">Print</button>
     </div>
+
     <script>
         window.onload = function() {
             try {
                 if (window.JsBarcode) {
-                    JsBarcode("#serial-barcode-svg", "${safeSerial}", {
+                    JsBarcode("#serial-barcode-svg", ${jsSafeSerial}, {
                         format: "CODE128",
-                        width: 2,
-                        height: 52,
+                        width: 1.8,
+                        height: 46,
                         displayValue: true,
                         font: "monospace",
-                        fontSize: 14,
+                        fontSize: 13,
                         fontOptions: "bold",
-                        textMargin: 4,
-                        margin: 4
+                        textMargin: 3,
+                        margin: 2
                     });
                 }
-            } catch(err) {
+            } catch (err) {
                 console.error("Barcode render error:", err);
             }
             setTimeout(function() {

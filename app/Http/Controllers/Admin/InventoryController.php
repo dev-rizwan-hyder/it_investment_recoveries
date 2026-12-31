@@ -1534,6 +1534,9 @@ class InventoryController extends Controller
 
         if ($forceReload) {
             \Illuminate\Support\Facades\Cache::forget($cacheKey);
+            if (is_file($diskCachePath)) {
+                @unlink($diskCachePath);
+            }
         } else {
             $cachedData = \Illuminate\Support\Facades\Cache::get($cacheKey);
             if ($cachedData && !empty($cachedData['items'])) {
@@ -1637,15 +1640,16 @@ class InventoryController extends Controller
                 $startTime = $item['start_time'] ?? now()->toIso8601String();
                 $putAwayLocation = $existing ? ($existing->put_away_location ?: $this->extractPutAwayLocationFromTitle($item['title'] ?? '')) : $this->extractPutAwayLocationFromTitle($item['title'] ?? '');
 
-                $displayQty = isset($item['quantity']) && $item['quantity'] !== null
+                $displayQty = (isset($item['quantity']) && $item['quantity'] !== null && is_numeric($item['quantity']))
                     ? max(0, (int) $item['quantity'])
-                    : ($existing ? (int) $existing->quantity : 1);
+                    : null;
 
                 $formattedItems[] = [
                     'itemId' => (string) $itemId,
                     'title' => $item['title'] ?? 'Untitled eBay Product',
                     'price' => (float) ($item['price']['value'] ?? 0),
                     'quantity' => $displayQty,
+                    'quantity_verified' => !empty($item['quantity_verified']),
                     'condition' => $item['condition'] ?? 'N/A',
                     'itemWebUrl' => $item['itemWebUrl'] ?? "https://www.ebay.com/itm/{$itemId}",
                     'image_url' => $mainPhoto,
@@ -1898,6 +1902,9 @@ class InventoryController extends Controller
                 \Log::warning('Failed to update eBay cache after sync: ' . $ce->getMessage());
             }
 
+            $shippingRate = $inventoryRecord->shippingRates()->latest()->first();
+            $isSyncedToStore = !empty($inventoryRecord->sync_status) && (int) $inventoryRecord->sync_status === 1;
+
             return response()->json([
                 'success' => true,
                 'message' => "Item '{$title}' synced to inventory successfully!",
@@ -1906,6 +1913,36 @@ class InventoryController extends Controller
                 'put_away_location' => $inventoryRecord->put_away_location,
                 'quantity' => $inventoryRecord->quantity,
                 'status' => $inventoryRecord->status,
+                'inventory' => [
+                    'id' => $inventoryRecord->id,
+                    'barcode' => $inventoryRecord->barcode,
+                    'name' => $inventoryRecord->name,
+                    'category' => $inventoryRecord->category,
+                    'sub_category' => $inventoryRecord->sub_category,
+                    'sub_sub_category' => $inventoryRecord->sub_sub_category,
+                    'category_id' => $inventoryRecord->category_id,
+                    'sub_category_id' => $inventoryRecord->sub_category_id,
+                    'sub_sub_category_id' => $inventoryRecord->sub_sub_category_id,
+                    'brand' => $inventoryRecord->brand,
+                    'model' => $inventoryRecord->model,
+                    'brand_category' => $inventoryRecord->brand_category,
+                    'condition_status' => $inventoryRecord->condition_status,
+                    'quantity' => (int) $inventoryRecord->quantity,
+                    'price' => (float) ($inventoryRecord->price ?? 0),
+                    'serial_number' => $inventoryRecord->serial_number,
+                    'put_away_location' => $inventoryRecord->put_away_location,
+                    'lot_info' => $inventoryRecord->lot_info,
+                    'ebay_link' => $inventoryRecord->ebay_link,
+                    'website_link' => $inventoryRecord->website_link,
+                    'sync_status' => $isSyncedToStore ? 1 : 0,
+                    'store_product_url' => $isSyncedToStore ? ('https://denverdiscountcomputers.com/product/' . $inventoryRecord->id) : null,
+                    'status' => $inventoryRecord->status,
+                    'parcel_length' => $shippingRate->parcel_length ?? '',
+                    'parcel_width' => $shippingRate->parcel_width ?? '',
+                    'parcel_height' => $shippingRate->parcel_height ?? '',
+                    'parcel_weight' => $shippingRate->parcel_weight ?? '',
+                    'image_url' => $photoPaths[0] ?? $request->input('image_url') ?? null,
+                ],
             ]);
         } catch (\Throwable $e) {
             \Log::error('Sync single eBay item failed: ' . $e->getMessage());
@@ -1930,27 +1967,35 @@ class InventoryController extends Controller
 
         // 1. Items passed directly from frontend (e.g. from the eBay listings modal state)
         $items = $request->input('items');
+        $forceFresh = $request->boolean('refresh');
 
-        // 2. If no items passed, check cache (same cache populated by getEbayListings for the modal)
-        if (empty($items) || !is_array($items)) {
-            [$baseUrl, $isSandbox, $oauthUrl] = $this->resolveEbayBaseUrl($clientId);
-            $cacheKey = 'ebay_listings_v3_' . md5($seller . $baseUrl);
-            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
-            if ($cached && !empty($cached['items']) && is_array($cached['items'])) {
-                $items = $cached['items'];
+        [$baseUrl, $isSandbox, $oauthUrl] = $this->resolveEbayBaseUrl($clientId);
+        $cacheKey = 'ebay_listings_v3_' . md5($seller . $baseUrl);
+        $diskCachePath = storage_path('app/ebay_listings_' . md5($seller . $baseUrl) . '.json');
+
+        // 2. If force fresh requested OR no items passed, fetch live from eBay first
+        if ($forceFresh || empty($items) || !is_array($items)) {
+            $refreshToken = app(EbayOrderSyncService::class)->getRefreshToken();
+            try {
+                $rawItems = $this->fetchRawEbayItems($clientId, $clientSecret, $refreshToken, $baseUrl, $seller, $oauthUrl);
+                if (!empty($rawItems)) {
+                    $items = array_values($rawItems);
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('matchSyncedEbayQuantities fetchRawEbayItems error: ' . $e->getMessage());
             }
         }
 
-        // 3. If still empty, fetch listings data directly via fetchRawEbayItems
+        // 3. Fallback to cache / disk cache only if live fetch returned nothing
         if (empty($items) || !is_array($items)) {
-            $refreshToken = app(EbayOrderSyncService::class)->getRefreshToken();
-            [$baseUrl, $isSandbox, $oauthUrl] = $this->resolveEbayBaseUrl($clientId);
-            try {
-                $rawItems = $this->fetchRawEbayItems($clientId, $clientSecret, $refreshToken, $baseUrl, $seller, $oauthUrl);
-                $items = array_values($rawItems);
-            } catch (\Throwable $e) {
-                \Log::warning('matchSyncedEbayQuantities fetchRawEbayItems error: ' . $e->getMessage());
-                $items = [];
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            if ($cached && !empty($cached['items']) && is_array($cached['items'])) {
+                $items = $cached['items'];
+            } elseif (is_file($diskCachePath)) {
+                $diskData = json_decode((string) @file_get_contents($diskCachePath), true);
+                if (is_array($diskData) && !empty($diskData['items'])) {
+                    $items = $diskData['items'];
+                }
             }
         }
 
@@ -1964,15 +2009,20 @@ class InventoryController extends Controller
             ]);
         }
 
-        // 4. Build fast lookup map for eBay quantities and details
+        // 4. Build fast lookup maps for eBay quantities and details
         $ebayQtyMap = [];
-        $activeEbayIds = [];
+        $ebayByInventoryId = [];
 
         foreach ($items as $item) {
-            $rawId = (string) ($item['itemId'] ?? ($item['id'] ?? ''));
-            if (!$rawId) continue;
+            $rawId = trim((string) ($item['itemId'] ?? ($item['id'] ?? '')));
+            if ($rawId === '') {
+                continue;
+            }
 
-            $qty = isset($item['quantity']) && $item['quantity'] !== null ? max(0, (int) $item['quantity']) : 1;
+            // Never invent quantity = 1 when eBay didn't supply a numeric quantity.
+            $qty = (isset($item['quantity']) && $item['quantity'] !== null && is_numeric($item['quantity']))
+                ? max(0, (int) $item['quantity'])
+                : null;
             $price = isset($item['price']) && (float) $item['price'] > 0 ? (float) $item['price'] : null;
             $invId = !empty($item['inventory_id']) ? (int) $item['inventory_id'] : null;
 
@@ -1983,60 +2033,74 @@ class InventoryController extends Controller
                 'inventory_id' => $invId,
             ];
 
-            $activeEbayIds[] = $rawId;
             $ebayQtyMap[$rawId] = $entry;
+            if ($invId) {
+                $ebayByInventoryId[$invId] = $entry;
+            }
 
             if (preg_match('/(\d{9,14})/', $rawId, $m)) {
                 $numId = $m[1];
-                $activeEbayIds[] = $numId;
-                $activeEbayIds[] = "v1|{$numId}|0";
                 $ebayQtyMap[$numId] = $entry;
                 $ebayQtyMap["v1|{$numId}|0"] = $entry;
             }
         }
 
-        // 5. Query all synced inventory items
-        $syncedInventory = Inventory::where(function ($q) {
+        // 5. Query all synced inventory items (barcode, intake_type, ebay_link, or explicit inventory_id)
+        $explicitInvIds = array_keys($ebayByInventoryId);
+        $syncedInventory = Inventory::where(function ($q) use ($explicitInvIds) {
             $q->whereIn('intake_type', ['eBay', 'Both', 'Denver'])
-              ->orWhere('barcode', 'LIKE', 'v1|%');
+              ->orWhere('barcode', 'LIKE', 'v1|%')
+              ->orWhere('ebay_link', 'LIKE', '%ebay.%');
+            if (!empty($explicitInvIds)) {
+                $q->orWhereIn('id', $explicitInvIds);
+            }
         })->get();
 
         $matchedCount = 0;
         $changedCount = 0;
         $soldCount = 0;
         $updatedItems = [];
+        $skippedUnknownQty = 0;
         $markUnmatchedAsSold = (bool) $request->input('mark_unmatched_sold', false);
 
-        DB::transaction(function () use ($syncedInventory, $ebayQtyMap, $markUnmatchedAsSold, &$matchedCount, &$changedCount, &$soldCount, &$updatedItems) {
+        DB::transaction(function () use ($syncedInventory, $ebayQtyMap, $ebayByInventoryId, $markUnmatchedAsSold, &$matchedCount, &$changedCount, &$soldCount, &$skippedUnknownQty, &$updatedItems) {
             foreach ($syncedInventory as $inv) {
-                $barcode = (string) $inv->barcode;
-                $numId = preg_match('/(\d{9,14})/', $barcode, $m) ? $m[1] : $barcode;
+                $barcode = trim((string) $inv->barcode);
+                $numId = preg_match('/(\d{9,14})/', $barcode, $m) ? $m[1] : '';
+                $linkNumId = (!empty($inv->ebay_link) && preg_match('/(\d{9,14})/', (string) $inv->ebay_link, $lm)) ? $lm[1] : '';
 
-                // Match by exact barcode, numeric ID, v1 pattern, or inventory_id
-                $matchedEntry = null;
-                if (isset($ebayQtyMap[$barcode])) {
-                    $matchedEntry = $ebayQtyMap[$barcode];
-                } elseif (isset($ebayQtyMap[$numId])) {
-                    $matchedEntry = $ebayQtyMap[$numId];
-                } elseif (isset($ebayQtyMap["v1|{$numId}|0"])) {
-                    $matchedEntry = $ebayQtyMap["v1|{$numId}|0"];
-                }
+                // Match by inventory_id, exact barcode, numeric ID, v1 pattern, or ebay_link numeric ID
+                $matchedEntry = $ebayByInventoryId[$inv->id]
+                    ?? ($barcode !== '' ? ($ebayQtyMap[$barcode] ?? null) : null)
+                    ?? ($numId !== '' ? ($ebayQtyMap[$numId] ?? $ebayQtyMap["v1|{$numId}|0"] ?? null) : null)
+                    ?? ($linkNumId !== '' ? ($ebayQtyMap[$linkNumId] ?? $ebayQtyMap["v1|{$linkNumId}|0"] ?? null) : null);
 
                 if ($matchedEntry) {
                     $matchedCount++;
                     $oldQty = (int) $inv->quantity;
-                    $newQty = (int) $matchedEntry['quantity'];
                     $oldStatus = $inv->status;
-                    $newStatus = $newQty > 0 ? 'In Stock' : 'Out of Stock';
-
                     $updates = [];
-                    if ($oldQty !== $newQty) {
-                        $updates['quantity'] = $newQty;
-                        $changedCount++;
+
+                    if ($matchedEntry['quantity'] === null) {
+                        $skippedUnknownQty++;
+                        $newQty = $oldQty;
+                        $newStatus = $oldStatus;
+                    } else {
+                        $newQty = (int) $matchedEntry['quantity'];
+                        $availableQty = max(0, $newQty - (int) ($inv->reuse_quantity ?? 0));
+                        $newStatus = $availableQty > 0
+                            ? 'In Stock'
+                            : (strtolower(trim((string) $oldStatus)) === 'sold' ? 'Sold' : 'Out of Stock');
+
+                        if ($oldQty !== $newQty) {
+                            $updates['quantity'] = $newQty;
+                            $changedCount++;
+                        }
+                        if ($oldStatus !== $newStatus) {
+                            $updates['status'] = $newStatus;
+                        }
                     }
-                    if ($oldStatus !== $newStatus) {
-                        $updates['status'] = $newStatus;
-                    }
+
                     if (!empty($matchedEntry['price']) && (float) $inv->price != (float) $matchedEntry['price']) {
                         $updates['price'] = $matchedEntry['price'];
                         $updates['estimated_value'] = $matchedEntry['price'];
@@ -2055,7 +2119,8 @@ class InventoryController extends Controller
                     }
                 } elseif ($markUnmatchedAsSold) {
                     // Item was in eBay inventory but is NOT in active eBay listings (ended/sold on eBay)
-                    if ($inv->status !== 'Out of Stock' || (int) $inv->quantity > 0) {
+                    $oldQty = (int) $inv->quantity;
+                    if ($inv->status !== 'Out of Stock' || $oldQty > 0) {
                         $inv->update([
                             'quantity' => 0,
                             'status' => 'Out of Stock',
@@ -2066,7 +2131,7 @@ class InventoryController extends Controller
                             'id' => $inv->id,
                             'name' => $inv->name,
                             'barcode' => $inv->barcode,
-                            'old_qty' => (int) $inv->quantity,
+                            'old_qty' => $oldQty,
                             'new_qty' => 0,
                             'status' => 'Out of Stock',
                         ];
@@ -2075,7 +2140,9 @@ class InventoryController extends Controller
             }
         });
 
-        $message = "eBay quantities matched successfully! Checked {$matchedCount} synced products in inventory. {$changedCount} product quantities updated to match eBay" . ($soldCount > 0 ? " ({$soldCount} marked sold out as no longer active on eBay)." : ".");
+        $message = "eBay quantities matched successfully! Checked {$matchedCount} synced products in inventory. {$changedCount} product quantities updated to match eBay"
+            . ($skippedUnknownQty > 0 ? " ({$skippedUnknownQty} skipped because eBay did not return a quantity)" : '')
+            . ($soldCount > 0 ? " ({$soldCount} marked out of stock as no longer active on eBay)." : '.');
 
         return response()->json([
             'success' => true,
@@ -2083,6 +2150,7 @@ class InventoryController extends Controller
             'matched_count' => $matchedCount,
             'changed_count' => $changedCount,
             'sold_count' => $soldCount,
+            'skipped_unknown_qty' => $skippedUnknownQty,
             'updated_items' => array_slice($updatedItems, 0, 50),
         ]);
     }
@@ -2201,14 +2269,24 @@ class InventoryController extends Controller
 
             $title = (string) ($item->Title ?? 'Untitled eBay Item');
             $priceVal = (string) ($item->SellingStatus->CurrentPrice ?? $item->BuyItNowPrice ?? $item->StartPrice ?? '0');
-            $qtyTotal = isset($item->Quantity) ? (int) $item->Quantity : 0;
+            $hasQtyTotal = isset($item->Quantity);
+            $hasQtyAvailable = isset($item->QuantityAvailable);
+            $qtyTotal = $hasQtyTotal ? (int) $item->Quantity : 0;
             $qtySold = isset($item->SellingStatus->QuantitySold) ? (int) $item->SellingStatus->QuantitySold : 0;
-            $qty = isset($item->QuantityAvailable) ? (int) $item->QuantityAvailable : max(0, $qtyTotal - $qtySold);
-            if ($qty === 0 && $qtyTotal > 0 && $qtySold === 0) {
-                $qty = $qtyTotal;
-            }
-            if ($qty <= 0 && !isset($item->SellingStatus->QuantitySold)) {
-                $qty = 1;
+            if ($hasQtyAvailable) {
+                $qty = max(0, (int) $item->QuantityAvailable);
+            } elseif (isset($item->Variations->Variation)) {
+                $varAvailable = 0;
+                foreach ($item->Variations->Variation as $var) {
+                    $vTotal = isset($var->Quantity) ? (int) $var->Quantity : 0;
+                    $vSold = isset($var->SellingStatus->QuantitySold) ? (int) $var->SellingStatus->QuantitySold : 0;
+                    $varAvailable += max(0, $vTotal - $vSold);
+                }
+                $qty = $varAvailable;
+            } elseif ($hasQtyTotal) {
+                $qty = max(0, $qtyTotal - $qtySold);
+            } else {
+                $qty = null;
             }
 
             $itemUrl = (string) ($item->ListingDetails->ViewItemURL ?? '');
@@ -2533,7 +2611,8 @@ class InventoryController extends Controller
                                             }
 
                                             if ($foundKey) {
-                                                if ($browseQty !== null) {
+                                                // Never overwrite an authoritative Trading API quantity with Browse search estimate.
+                                                if ($browseQty !== null && empty($allEbayItems[$foundKey]['quantity_verified'])) {
                                                     $allEbayItems[$foundKey]['quantity'] = $browseQty;
                                                     $allEbayItems[$foundKey]['quantity_verified'] = true;
                                                 }
@@ -2607,7 +2686,7 @@ class InventoryController extends Controller
             }
 
             if (!empty($unverifiedIds)) {
-                $chunks = array_chunk(array_slice($unverifiedIds, 0, 50, true), 25, true);
+                $chunks = array_chunk($unverifiedIds, 25, true);
                 foreach ($chunks as $chunk) {
                     try {
                         $poolResponses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($baseUrl, $browseToken, $chunk) {
@@ -2664,9 +2743,6 @@ class InventoryController extends Controller
                                                 } elseif (isset($ea['estimatedRemainingQuantity'])) {
                                                     $realQty = (int) $ea['estimatedRemainingQuantity'];
                                                     break;
-                                                } elseif (isset($ea['availabilityThreshold'])) {
-                                                    $realQty = (int) $ea['availabilityThreshold'];
-                                                    break;
                                                 } elseif (($ea['estimatedAvailabilityStatus'] ?? '') === 'OUT_OF_STOCK') {
                                                     $realQty = 0;
                                                     break;
@@ -2674,7 +2750,8 @@ class InventoryController extends Controller
                                             }
                                         }
 
-                                        if ($realQty !== null) {
+                                        // Never overwrite an authoritative Trading API quantity with Browse API estimate.
+                                        if ($realQty !== null && empty($allEbayItems[$matchKey]['quantity_verified'])) {
                                             $allEbayItems[$matchKey]['quantity'] = max(0, $realQty);
                                             $allEbayItems[$matchKey]['quantity_verified'] = true;
 
@@ -2863,9 +2940,6 @@ class InventoryController extends Controller
                                     break;
                                 } elseif (isset($ea['estimatedRemainingQuantity'])) {
                                     $details['quantity'] = (int) $ea['estimatedRemainingQuantity'];
-                                    break;
-                                } elseif (isset($ea['availabilityThreshold'])) {
-                                    $details['quantity'] = (int) $ea['availabilityThreshold'];
                                     break;
                                 } elseif (($ea['estimatedAvailabilityStatus'] ?? '') === 'OUT_OF_STOCK') {
                                     $details['quantity'] = 0;

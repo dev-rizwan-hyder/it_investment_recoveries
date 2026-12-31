@@ -58,10 +58,17 @@ class ProcessingIntakeController extends Controller
             foreach ($sources as $table => $barcodeCol) {
                 if ($this->hasTable($table)) {
                     $weightExpr = $this->hasColumn($table, 'weight') ? 'COALESCE(SUM(weight), 0)' : '0';
-                    $res = DB::table($table)
+                    $resQuery = DB::table($table)
                         ->whereNull('deleted_at')
                         ->whereNotNull($barcodeCol)
-                        ->where($barcodeCol, '!=', '')
+                        ->where($barcodeCol, '!=', '');
+                    if ($this->hasColumn($table, 'status')) {
+                        $resQuery->where(function ($sq) {
+                            $sq->whereNull('status')
+                               ->orWhereRaw("LOWER(TRIM(status)) != 'draft'");
+                        });
+                    }
+                    $res = $resQuery
                         ->selectRaw("COALESCE(SUM(quantity), 0) as qty, {$weightExpr} as wght")
                         ->first();
                     $assignedQty += (int) ($res->qty ?? 0);
@@ -144,14 +151,10 @@ class ProcessingIntakeController extends Controller
             $palletData = $pallet->toArray();
 
             $photos = $this->normalizePhotos($pallet->photos_paths);
-            // Only thumbnail the 1st photo for the table listing row thumbnail to keep CPU/payload ultra lightweight
-            if (!empty($photos)) {
-                $palletData['photos_paths'] = [
-                    $this->createThumbnailFromDataUri($photos[0], 320)
-                ];
-            } else {
-                $palletData['photos_paths'] = [];
-            }
+            $palletData['photos_paths'] = array_map(
+                fn ($photo) => $this->createThumbnailFromDataUri((string) $photo, 320),
+                $photos
+            );
 
             $palletData['barcode_svg'] = $this->generateBarcodeSvg($barcodeGenerator, $pallet->barcode_number);
             $palletData['remaining_quantity'] = $breakdown['remaining_quantity'];
@@ -748,6 +751,13 @@ class ProcessingIntakeController extends Controller
                 ->whereIn($barcodeCol, $barcodes)
                 ->groupBy($barcodeCol);
 
+            if ($this->hasColumn($table, 'status')) {
+                $query->where(function ($sq) {
+                    $sq->whereNull('status')
+                       ->orWhereRaw("LOWER(TRIM(status)) != 'draft'");
+                });
+            }
+
             $rows = $this->applyIntakeAggregateSelects($query, $table)->get();
 
             foreach ($rows as $row) {
@@ -801,6 +811,13 @@ class ProcessingIntakeController extends Controller
                     ->whereIn('pallet_id', $palletIds)
                     ->groupBy('pallet_id');
 
+                if ($this->hasColumn($table, 'status')) {
+                    $query->where(function ($sq) {
+                        $sq->whereNull('status')
+                           ->orWhereRaw("LOWER(TRIM(status)) != 'draft'");
+                    });
+                }
+
                 $rows = $this->applyIntakeAggregateSelects($query, $table)->get();
 
                 foreach ($rows as $row) {
@@ -821,6 +838,13 @@ class ProcessingIntakeController extends Controller
                     ->whereNotNull($barcodeCol)
                     ->whereIn($barcodeCol, $barcodes)
                     ->groupBy($barcodeCol);
+
+                if ($this->hasColumn($table, 'status')) {
+                    $legacyQuery->where(function ($sq) {
+                        $sq->whereNull('status')
+                           ->orWhereRaw("LOWER(TRIM(status)) != 'draft'");
+                    });
+                }
 
                 if ($hasPalletIdCol) {
                     $legacyQuery->whereNull('pallet_id');

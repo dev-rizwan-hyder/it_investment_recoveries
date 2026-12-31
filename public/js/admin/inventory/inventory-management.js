@@ -540,13 +540,14 @@ class InventoryManager {
                     ${detail("Client", item.client_name ? this.escapeHtml(item.client_name) : "-")}
                     ${detail("Category", categoryDisplay)}
                     ${detail("Serial", item.serial_number || "-")}
-                    ${detail("Put Away", item.put_away_location || "-")}
+                    ${detail("Device Type", item.device_type ? this.escapeHtml(item.device_type) : "-")}
+                    ${detail("Operating System", item.operating_system ? this.escapeHtml(item.operating_system) : "-")}
+                    ${detail("Brand & Model Number", (item.brand_category || [item.brand, item.model].filter(Boolean).join(" ")) ? this.escapeHtml(item.brand_category || [item.brand, item.model].filter(Boolean).join(" ")) : "-")}
+                    ${detail("Device Specs", item.device_specs ? this.escapeHtml(item.device_specs) : "-")}
+                    ${detail("Put Away Location", item.put_away_location || "-")}
                     ${detail("Net Qty", netQuantity)}
                     ${detail("eBay Link", item.ebay_link ? `<a href="${this.escapeHtml(item.ebay_link)}" target="_blank" class="text-blue-600 hover:underline truncate">${new URL(item.ebay_link).hostname}</a>` : "-")}
                     ${detail("Website Link", item.website_link ? `<a href="${this.escapeHtml(item.website_link)}" target="_blank" class="text-blue-600 hover:underline truncate">${new URL(item.website_link).hostname}</a>` : "-")}
-                    ${detail("Social Media 1", item.social_media_1 ? `<a href="${this.escapeHtml(item.social_media_1)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
-                    ${detail("Social Media 2", item.social_media_2 ? `<a href="${this.escapeHtml(item.social_media_2)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
-                    ${detail("Social Media 3", item.social_media_3 ? `<a href="${this.escapeHtml(item.social_media_3)}" target="_blank" class="text-blue-600 hover:underline truncate">Link</a>` : "-")}
                 </div>
 
                 <div class="mt-4 border-t border-slate-100 pt-4">

@@ -57,7 +57,7 @@ class EbayProductController extends Controller
     {
         $search = trim($request->string('search')->toString());
         $status = strtolower(trim($request->string('status')->toString()));
-        $status = in_array($status, ['received', 'processing', 'completed', 'done', 'remaining', 'ebay', 'denver', 'both', 'abid', 'moses', 'sold'], true) ? $status : '';
+        $status = in_array($status, ['draft', 'received', 'processing', 'completed', 'done', 'remaining', 'ebay', 'denver', 'both', 'abid', 'moses', 'sold'], true) ? $status : '';
         $folderTypeSearch = $request->string('folder_type')->toString();
         $folderTypeSearch = in_array($folderTypeSearch, ['Ebay', 'Denver', 'Both'], true) ? $folderTypeSearch : '';
         $userSearch = $request->string('user')->toString();
@@ -67,6 +67,9 @@ class EbayProductController extends Controller
         $dateRange = in_array($dateRange, $validRanges, true) ? $dateRange : '';
         $startDate = $request->string('start_date')->toString();
         $endDate = $request->string('end_date')->toString();
+        $categorySearch = trim($request->string('category')->toString());
+        $subCategorySearch = trim($request->string('sub_category')->toString());
+        $subSubCategorySearch = trim($request->string('sub_sub_category')->toString());
 
         $allProducts = $this->productsFromDisk();
         $products = $allProducts;
@@ -104,7 +107,7 @@ class EbayProductController extends Controller
             $products = array_values(array_filter($products, function ($product) use ($status) {
                 $marked = $product['marked'] ?? false;
                 $sold   = $product['sold']   ?? false;
-                $isBlinking = !empty($product['is_blinking']);
+                $isBlinking = !empty($product['blinking']) || !empty($product['is_blinking']);
                 $inventoryId = $product['inventory_id'] ?? null;
                 $qty = (int) ($product['quantity'] ?? 0);
                 $explicitStatus = $product['status'] ?? null;
@@ -119,14 +122,14 @@ class EbayProductController extends Controller
                     $effectiveStatus = 'received';
                 }
 
-                if ($status === 'received' || $status === 'processing' || $status === 'completed') {
+                if ($status === 'draft' || $status === 'received' || $status === 'processing' || $status === 'completed') {
                     return $effectiveStatus === $status;
                 }
                 if ($status === 'sold') {
                     return $sold === true;
                 }
                 if ($status === 'remaining') {
-                    return $effectiveStatus === 'remaining' || (($marked === false || $marked === 'remaining') && !$sold);
+                    return in_array($effectiveStatus, ['remaining', 'issue reported'], true);
                 }
                 if ($status === 'done') {
                     return $marked === true || in_array($marked, ['ebay', 'denver', 'both', 'abid', 'moses'], true);
@@ -246,6 +249,27 @@ class EbayProductController extends Controller
             }));
         }
 
+        if ($categorySearch !== '') {
+            $catNeedle = strtolower($categorySearch);
+            $products = array_values(array_filter($products, function ($product) use ($catNeedle) {
+                return strtolower(trim((string) ($product['category'] ?? ''))) === $catNeedle;
+            }));
+        }
+
+        if ($subCategorySearch !== '') {
+            $subNeedle = strtolower($subCategorySearch);
+            $products = array_values(array_filter($products, function ($product) use ($subNeedle) {
+                return strtolower(trim((string) ($product['sub_category'] ?? ''))) === $subNeedle;
+            }));
+        }
+
+        if ($subSubCategorySearch !== '') {
+            $subSubNeedle = strtolower($subSubCategorySearch);
+            $products = array_values(array_filter($products, function ($product) use ($subSubNeedle) {
+                return strtolower(trim((string) ($product['sub_sub_category'] ?? ''))) === $subSubNeedle;
+            }));
+        }
+
         $stats = $this->statsForProducts($products);
 
         // Paginate results
@@ -291,7 +315,10 @@ class EbayProductController extends Controller
             'dateRange' => $dateRange,
             'startDate' => $startDate,
             'endDate' => $endDate,
-            'categories' => Category::whereNull('parent_id')->orderBy('name')->get(),
+            'categorySearch' => $categorySearch,
+            'subCategorySearch' => $subCategorySearch,
+            'subSubCategorySearch' => $subSubCategorySearch,
+            'categories' => Category::with('children.children')->whereNull('parent_id')->orderBy('name')->get(),
         ]);
     }
 
@@ -864,7 +891,7 @@ class EbayProductController extends Controller
         }
 
         $status = $request->input('status');
-        if (!in_array($status, ['Received', 'Processing', 'Completed', 'Remaining'])) {
+        if (!in_array($status, ['Draft', 'Received', 'Processing', 'Completed', 'Remaining', 'Issue Reported'])) {
             return response()->json(['success' => false, 'message' => 'Invalid status value.'], 400);
         }
 

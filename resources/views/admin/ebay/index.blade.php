@@ -58,11 +58,18 @@
                     storage, and upload item images.</p>
             </div>
 
-            <a href="{{ route('admin.items-lot.intake', ['type' => 'refurbished']) }}"
-                class="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg hover:shadow-indigo-200 active:scale-95">
-                <i class="fas fa-plus mr-2 text-[10px]"></i>
-                Add Product Folder
-            </a>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('admin.inventory.ebay-listings-page') }}"
+                    class="inline-flex items-center justify-center px-5 py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg active:scale-95 gap-2">
+                    <i class="fas fa-store text-[11px]"></i>
+                    Fetch from eBay
+                </a>
+                <a href="{{ route('admin.items-lot.intake', ['type' => 'refurbished']) }}"
+                    class="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg hover:shadow-indigo-200 active:scale-95">
+                    <i class="fas fa-plus mr-2 text-[10px]"></i>
+                    Add Product Folder
+                </a>
+            </div>
         </div>
 
         <!-- Quick Stats Cards Grid -->
@@ -127,43 +134,66 @@
 
         <!-- Filters & Search Toolbar -->
         <div class="max-w-8xl mx-auto mb-6 no-print">
-            <form id="filters-form" onsubmit="event.preventDefault();" class="flex flex-wrap items-center gap-3">
+            <form id="filters-form" onsubmit="event.preventDefault();" class="flex items-center gap-2 overflow-x-auto pb-1 lg:flex-nowrap">
                 <!-- Search Input -->
-                <div class="relative flex-grow max-w-xs">
-                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <div class="relative flex-[1.5] min-w-[180px]">
+                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     <input type="text" name="search" id="filter-search" value="{{ $search }}"
-                        placeholder="Search by name or paste a link..."
-                        class="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-100 shadow-sm font-medium transition-all">
+                        placeholder="Search name or paste link..."
+                        class="w-full pl-8 pr-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-100 shadow-sm font-medium transition-all">
                 </div>
 
                 <!-- Search by Image Button -->
                 <button type="button" onclick="openImageSearchModal()"
-                    class="bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 hover:border-indigo-300 px-3.5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-sm shrink-0">
+                    class="bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 hover:border-indigo-300 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm shrink-0 whitespace-nowrap">
                     <i class="fas fa-image text-indigo-600"></i>
                     <span class="hidden sm:inline">Search by Image</span>
                 </button>
 
                 <!-- Status Filter -->
-                <div class="relative w-44">
+                <div class="relative flex-1 min-w-[115px]">
                     <select name="status" id="filter-status"
-                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
+                        class="w-full px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
                         <option value="">All Statuses</option>
+                        <option value="draft" {{ $status === 'draft' ? 'selected' : '' }}>Draft</option>
                         <option value="received" {{ $status === 'received' ? 'selected' : '' }}>Received</option>
                         <option value="processing" {{ $status === 'processing' ? 'selected' : '' }}>Processing</option>
+                        <option value="remaining" {{ $status === 'remaining' ? 'selected' : '' }}>Issue Reported</option>
                         <option value="completed" {{ $status === 'completed' ? 'selected' : '' }}>Completed</option>
-                        <option value="remaining" {{ $status === 'remaining' ? 'selected' : '' }}>Remaining</option>
-                        <option value="done" {{ $status === 'done' ? 'selected' : '' }}>Done (Any)</option>
-                        <option value="abid" {{ $status === 'abid' ? 'selected' : '' }}>Abid Done</option>
-                        <option value="moses" {{ $status === 'moses' ? 'selected' : '' }}>Moses Done</option>
-                        <option value="both" {{ $status === 'both' ? 'selected' : '' }}>Both Done</option>
-                        <option value="sold" {{ $status === 'sold' ? 'selected' : '' }}>Sold</option>
+                    </select>
+                </div>
+
+                <!-- Category Filter -->
+                <div class="relative flex-1 min-w-[125px]">
+                    <select name="category" id="filter-category"
+                        class="w-full px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
+                        <option value="">All Categories</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->name }}" {{ ($categorySearch ?? '') === $cat->name ? 'selected' : '' }}>{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Sub Category Filter -->
+                <div class="relative flex-1 min-w-[130px]">
+                    <select name="sub_category" id="filter-sub-category"
+                        class="w-full px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
+                        <option value="">All Sub Categories</option>
+                    </select>
+                </div>
+
+                <!-- Sub-Sub Category Filter -->
+                <div class="relative flex-1 min-w-[145px]">
+                    <select name="sub_sub_category" id="filter-sub-sub-category"
+                        class="w-full px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
+                        <option value="">All Sub-Sub Categories</option>
                     </select>
                 </div>
 
                 <!-- Date Range Filter -->
-                <div class="relative w-44">
+                <div class="relative flex-1 min-w-[105px]">
                     <select name="date_range" id="filter-date-range" onchange="toggleCustomDateInputs(this.value)"
-                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
+                        class="w-full px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
                         <option value="" {{ ($dateRange ?? '') === '' || ($dateRange ?? '') === 'all' ? 'selected' : '' }}>All Time</option>
                         <option value="90days" {{ ($dateRange ?? '') === '90days' ? 'selected' : '' }}>Last 90 days</option>
                         <option value="today" {{ ($dateRange ?? '') === 'today' ? 'selected' : '' }}>Today</option>
@@ -180,18 +210,18 @@
                 </div>
 
                 <!-- Custom Date Range Inputs -->
-                <div id="custom-date-container" class="{{ ($dateRange ?? '') === 'custom' ? 'flex' : 'hidden' }} items-center gap-2">
+                <div id="custom-date-container" class="{{ ($dateRange ?? '') === 'custom' ? 'flex' : 'hidden' }} items-center gap-1.5 shrink-0">
                     <input type="date" name="start_date" id="filter-start-date" value="{{ $startDate ?? '' }}"
-                        class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 shadow-sm">
-                    <span class="text-slate-400 text-xs font-bold">to</span>
+                        class="px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 shadow-sm">
+                    <span class="text-slate-400 text-[10px] font-bold">to</span>
                     <input type="date" name="end_date" id="filter-end-date" value="{{ $endDate ?? '' }}"
-                        class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 shadow-sm">
+                        class="px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 shadow-sm">
                 </div>
 
                 <!-- Folder Type Filter -->
-                <div class="relative w-44">
+                <div class="relative flex-1 min-w-[95px]">
                     <select name="folder_type" id="filter-folder-type"
-                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
+                        class="w-full px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 shadow-sm font-semibold text-slate-700 transition-all">
                         <option value="">All Types</option>
                         <option value="Ebay" {{ $folderTypeSearch === 'Ebay' ? 'selected' : '' }}>Ebay</option>
                         <option value="Denver" {{ $folderTypeSearch === 'Denver' ? 'selected' : '' }}>Denver</option>
@@ -201,8 +231,8 @@
 
                 <!-- Reset Filters -->
                 <button type="button" id="btn-clear-filters" onclick="clearSearchFilters()"
-                    class="hidden bg-slate-100 hover:bg-slate-200 text-slate-650 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center border border-slate-200 transition-all shadow-sm">
-                    <i class="fas fa-times mr-2 opacity-70"></i> Clear Filter
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl font-bold text-xs flex items-center border border-slate-200 transition-all shadow-sm shrink-0 whitespace-nowrap">
+                    <i class="fas fa-times mr-1.5 opacity-70"></i> Clear
                 </button>
             </form>
         </div>
@@ -3023,10 +3053,21 @@ Issue Details:
                 const dateRange = document.getElementById('filter-date-range')?.value || '';
                 const startDate = document.getElementById('filter-start-date')?.value || '';
                 const endDate = document.getElementById('filter-end-date')?.value || '';
+                const category = document.getElementById('filter-category')?.value || '';
+                const subCategory = document.getElementById('filter-sub-category')?.value || '';
+                const subSubCategory = document.getElementById('filter-sub-sub-category')?.value || '';
 
-                // Manage Clear Button Visibility
-                const hasActiveFilters = (search.trim() !== '' || status !== '' || folderType !== '' || user !== '' || dateRange !== '' || startDate !== '' || endDate !== '');
-                document.getElementById('btn-clear-filters').classList.toggle('hidden', !hasActiveFilters);
+                // Manage Clear Button Visibility (keep always visible)
+                const hasActiveFilters = (search.trim() !== '' || status !== '' || folderType !== '' || user !== '' || dateRange !== '' || startDate !== '' || endDate !== '' || category !== '' || subCategory !== '' || subSubCategory !== '');
+                const clearBtn = document.getElementById('btn-clear-filters');
+                if (clearBtn) {
+                    clearBtn.classList.toggle('bg-rose-50', hasActiveFilters);
+                    clearBtn.classList.toggle('text-rose-700', hasActiveFilters);
+                    clearBtn.classList.toggle('border-rose-200', hasActiveFilters);
+                    clearBtn.classList.toggle('bg-slate-100', !hasActiveFilters);
+                    clearBtn.classList.toggle('text-slate-700', !hasActiveFilters);
+                    clearBtn.classList.toggle('border-slate-200', !hasActiveFilters);
+                }
 
                 // Construct queries URL (reset page on filter changes)
                 const formData = new FormData(form);
@@ -3068,9 +3109,72 @@ Issue Details:
                 if (document.getElementById('filter-end-date')) {
                     document.getElementById('filter-end-date').value = '';
                 }
+                if (document.getElementById('filter-category')) {
+                    document.getElementById('filter-category').value = '';
+                }
+                populateFilterSubCategories('', '');
+                populateFilterSubSubCategories('', '', '');
                 window.toggleCustomDateInputs('');
                 performLiveSearch();
             };
+
+            // Cascading Category -> Sub Category -> Sub-Sub Category filters
+            @php
+                $filterCategoryTree = $categories->map(function ($cat) {
+                    return [
+                        'name' => $cat->name,
+                        'children' => $cat->children->sortBy('name')->values()->map(function ($sub) {
+                            return [
+                                'name' => $sub->name,
+                                'children' => $sub->children->sortBy('name')->values()->map(fn ($ss) => ['name' => $ss->name])->all(),
+                            ];
+                        })->all(),
+                    ];
+                })->values()->all();
+            @endphp
+            const filterCategoryTree = @json($filterCategoryTree);
+
+            const populateFilterSubCategories = (categoryName, selectedSub = '') => {
+                const subSelect = document.getElementById('filter-sub-category');
+                if (!subSelect) return;
+                subSelect.innerHTML = '<option value="">All Sub Categories</option>';
+                const cat = filterCategoryTree.find((c) => c.name === categoryName);
+                const subs = cat ? cat.children : [];
+                subs.forEach((sub) => {
+                    const opt = document.createElement('option');
+                    opt.value = sub.name;
+                    opt.textContent = sub.name;
+                    if (sub.name === selectedSub) opt.selected = true;
+                    subSelect.appendChild(opt);
+                });
+            };
+
+            const populateFilterSubSubCategories = (categoryName, subName, selectedSubSub = '') => {
+                const subSubSelect = document.getElementById('filter-sub-sub-category');
+                if (!subSubSelect) return;
+                subSubSelect.innerHTML = '<option value="">All Sub-Sub Categories</option>';
+                const cat = filterCategoryTree.find((c) => c.name === categoryName);
+                const sub = cat ? cat.children.find((s) => s.name === subName) : null;
+                const subSubs = sub ? sub.children : [];
+                subSubs.forEach((ss) => {
+                    const opt = document.createElement('option');
+                    opt.value = ss.name;
+                    opt.textContent = ss.name;
+                    if (ss.name === selectedSubSub) opt.selected = true;
+                    subSubSelect.appendChild(opt);
+                });
+            };
+
+            // Initialize cascading dropdowns from current query values
+            populateFilterSubCategories(
+                @json($categorySearch ?? ''),
+                @json($subCategorySearch ?? '')
+            );
+            populateFilterSubSubCategories(
+                @json($categorySearch ?? ''),
+                @json($subCategorySearch ?? ''),
+                @json($subSubCategorySearch ?? '')
+            );
 
             // Bind filter event listeners
             document.getElementById('filter-search')?.addEventListener('input', triggerSearchFilters);
@@ -3080,6 +3184,17 @@ Issue Details:
             document.getElementById('filter-date-range')?.addEventListener('change', performLiveSearch);
             document.getElementById('filter-start-date')?.addEventListener('change', performLiveSearch);
             document.getElementById('filter-end-date')?.addEventListener('change', performLiveSearch);
+            document.getElementById('filter-category')?.addEventListener('change', (e) => {
+                populateFilterSubCategories(e.target.value, '');
+                populateFilterSubSubCategories(e.target.value, '', '');
+                performLiveSearch();
+            });
+            document.getElementById('filter-sub-category')?.addEventListener('change', (e) => {
+                const catVal = document.getElementById('filter-category')?.value || '';
+                populateFilterSubSubCategories(catVal, e.target.value, '');
+                performLiveSearch();
+            });
+            document.getElementById('filter-sub-sub-category')?.addEventListener('change', performLiveSearch);
 
             // ==========================================
             //         IMAGE SEARCH MODAL LOGIC

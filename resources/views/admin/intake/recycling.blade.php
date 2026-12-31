@@ -140,10 +140,18 @@
                                     class="w-full border-slate-200 rounded-lg p-3 border bg-white text-sm focus:ring-4 focus:ring-blue-500/5 outline-none">
                                     <option value="">-- Select Client --</option>
                                     @foreach ($clients as $client)
+                                        @php
+                                            $clientMeta = array_filter([
+                                                $client->company,
+                                                $client->email,
+                                                $client->phone,
+                                            ]);
+                                            $clientLabel = $client->name . ($clientMeta ? ' — ' . implode(' • ', $clientMeta) : '');
+                                        @endphp
                                         <option value="{{ $client->id }}" data-name="{{ $client->name }}"
                                             data-email="{{ $client->email }}" data-phone="{{ $client->phone }}"
                                             data-company="{{ $client->company }}" data-address="{{ $client->address }}">
-                                            {{ $client->name }}</option>
+                                            {{ $clientLabel }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -355,10 +363,18 @@
                                         class="w-full border-slate-200 rounded-xl p-4 border bg-white text-sm focus:ring-4 focus:ring-blue-500/5 outline-none font-medium">
                                         <option value="">-- Select Client --</option>
                                         @foreach ($clients as $client)
+                                            @php
+                                                $clientMeta = array_filter([
+                                                    $client->company,
+                                                    $client->email,
+                                                    $client->phone,
+                                                ]);
+                                                $clientLabel = $client->name . ($clientMeta ? ' — ' . implode(' • ', $clientMeta) : '');
+                                            @endphp
                                             <option value="{{ $client->id }}" data-name="{{ $client->name }}"
                                                 data-email="{{ $client->email }}" data-phone="{{ $client->phone }}"
                                                 data-company="{{ $client->company }}" data-address="{{ $client->address }}">
-                                                {{ $client->name }}</option>
+                                                {{ $clientLabel }}</option>
                                         @endforeach
                                     </select>
                                 </div>

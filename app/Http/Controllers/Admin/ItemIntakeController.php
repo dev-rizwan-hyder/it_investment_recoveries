@@ -948,7 +948,10 @@ class ItemIntakeController extends Controller
                                 throw new \RuntimeException('Entered weight exceeds available processing weight for this pallet.');
                             }
 
-                            $pallet->net_weight = max(0, $availableWeight - $enteredWeight);
+                            $isDraftSubmission = $request->boolean('is_draft') || strcasecmp((string) $request->input('status'), 'draft') === 0;
+                            if (!$isDraftSubmission) {
+                                $pallet->net_weight = max(0, $availableWeight - $enteredWeight);
+                            }
                         }
 
                         if ($request->filled('receiving_employee')) {
@@ -1152,6 +1155,7 @@ class ItemIntakeController extends Controller
                             'estimated_value' => (float) ($request->estimated_value ?? 0),
                             'serial_number' => trim($request->serial_number ?? ''),
                             'notes' => trim($request->notes ?? ''),
+                            'status' => $savedAsDraft ? 'Draft' : 'Received',
                             'marked' => 'remaining',
                             'user' => trim($request->ebay_person ?? $request->intake_employee ?? $request->receiving_employee ?? ''),
                             'person' => trim($request->ebay_person ?? ''),
@@ -1316,6 +1320,12 @@ class ItemIntakeController extends Controller
             if ($meta['deleted_at']) {
                 $query->whereNull('deleted_at');
             }
+
+            // Exclude Draft items until their status changes from Draft
+            $query->where(function ($sq) {
+                $sq->whereNull('status')
+                   ->orWhereRaw("LOWER(TRIM(status)) != 'draft'");
+            });
 
             if ($palletId && $meta['pallet_id']) {
                 $query->where(function ($q) use ($palletId, $barcode, $barcodeCol) {

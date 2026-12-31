@@ -1170,32 +1170,30 @@
                 setBtns(true, '<i class="fas fa-spinner fa-spin mr-1.5"></i> Checking listings...');
 
                 try {
-                    let items = window.ebayModalItems;
+                    setBtns(true, '<i class="fas fa-spinner fa-spin mr-1.5"></i> Fetching live eBay listings...');
 
-                    // If modal has not been opened yet or is empty, fetch active listings data first
-                    if (!items || !Array.isArray(items) || items.length === 0) {
-                        setBtns(true, '<i class="fas fa-spinner fa-spin mr-1.5"></i> Loading eBay listings...');
-                        const listingsRes = await fetch(ebayListingsUrl, {
-                            method: 'GET',
-                            headers: {
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrfToken,
-                            },
-                        });
-                        const listingsText = await listingsRes.text();
-                        let listingsData;
-                        try {
-                            listingsData = JSON.parse(listingsText);
-                        } catch (e) {
-                            throw new Error(listingsRes.ok ? 'Invalid response format from eBay listings.' : `Server error (${listingsRes.status}) while retrieving eBay listings.`);
-                        }
+                    const freshListingsUrl = `${ebayListingsUrl}${ebayListingsUrl.includes('?') ? '&' : '?'}refresh=1`;
+                    const listingsRes = await fetch(freshListingsUrl, {
+                        method: 'GET',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                    });
+                    const listingsText = await listingsRes.text();
+                    let listingsData;
+                    try {
+                        listingsData = JSON.parse(listingsText);
+                    } catch (e) {
+                        throw new Error(listingsRes.ok ? 'Invalid response format from eBay listings.' : `Server error (${listingsRes.status}) while retrieving eBay listings.`);
+                    }
 
-                        if (listingsData && listingsData.success && Array.isArray(listingsData.items)) {
-                            items = listingsData.items;
-                            window.ebayModalItems = listingsData.items;
-                            if (listingsData.seller && document.getElementById('ebay-seller-name')) {
-                                document.getElementById('ebay-seller-name').textContent = listingsData.seller;
-                            }
+                    let items = [];
+                    if (listingsData && listingsData.success && Array.isArray(listingsData.items)) {
+                        items = listingsData.items;
+                        window.ebayModalItems = listingsData.items;
+                        if (listingsData.seller && document.getElementById('ebay-seller-name')) {
+                            document.getElementById('ebay-seller-name').textContent = listingsData.seller;
                         }
                     }
 
@@ -1203,7 +1201,8 @@
 
                     const payload = {
                         seller: document.getElementById('ebay-seller-name')?.textContent || '',
-                        items: (items || []).map(i => ({
+                        refresh: items.length === 0,
+                        items: items.map(i => ({
                             itemId: i.itemId,
                             quantity: i.quantity,
                             inventory_id: i.inventory_id,
