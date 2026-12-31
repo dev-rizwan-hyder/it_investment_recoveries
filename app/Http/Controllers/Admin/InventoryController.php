@@ -1902,6 +1902,9 @@ class InventoryController extends Controller
                 \Log::warning('Failed to update eBay cache after sync: ' . $ce->getMessage());
             }
 
+            $shippingRate = $inventoryRecord->shippingRates()->latest()->first();
+            $isSyncedToStore = !empty($inventoryRecord->sync_status) && (int) $inventoryRecord->sync_status === 1;
+
             return response()->json([
                 'success' => true,
                 'message' => "Item '{$title}' synced to inventory successfully!",
@@ -1910,6 +1913,36 @@ class InventoryController extends Controller
                 'put_away_location' => $inventoryRecord->put_away_location,
                 'quantity' => $inventoryRecord->quantity,
                 'status' => $inventoryRecord->status,
+                'inventory' => [
+                    'id' => $inventoryRecord->id,
+                    'barcode' => $inventoryRecord->barcode,
+                    'name' => $inventoryRecord->name,
+                    'category' => $inventoryRecord->category,
+                    'sub_category' => $inventoryRecord->sub_category,
+                    'sub_sub_category' => $inventoryRecord->sub_sub_category,
+                    'category_id' => $inventoryRecord->category_id,
+                    'sub_category_id' => $inventoryRecord->sub_category_id,
+                    'sub_sub_category_id' => $inventoryRecord->sub_sub_category_id,
+                    'brand' => $inventoryRecord->brand,
+                    'model' => $inventoryRecord->model,
+                    'brand_category' => $inventoryRecord->brand_category,
+                    'condition_status' => $inventoryRecord->condition_status,
+                    'quantity' => (int) $inventoryRecord->quantity,
+                    'price' => (float) ($inventoryRecord->price ?? 0),
+                    'serial_number' => $inventoryRecord->serial_number,
+                    'put_away_location' => $inventoryRecord->put_away_location,
+                    'lot_info' => $inventoryRecord->lot_info,
+                    'ebay_link' => $inventoryRecord->ebay_link,
+                    'website_link' => $inventoryRecord->website_link,
+                    'sync_status' => $isSyncedToStore ? 1 : 0,
+                    'store_product_url' => $isSyncedToStore ? ('https://denverdiscountcomputers.com/product/' . $inventoryRecord->id) : null,
+                    'status' => $inventoryRecord->status,
+                    'parcel_length' => $shippingRate->parcel_length ?? '',
+                    'parcel_width' => $shippingRate->parcel_width ?? '',
+                    'parcel_height' => $shippingRate->parcel_height ?? '',
+                    'parcel_weight' => $shippingRate->parcel_weight ?? '',
+                    'image_url' => $photoPaths[0] ?? $request->input('image_url') ?? null,
+                ],
             ]);
         } catch (\Throwable $e) {
             \Log::error('Sync single eBay item failed: ' . $e->getMessage());

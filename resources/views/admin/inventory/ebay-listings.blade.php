@@ -216,6 +216,122 @@
     @endif
 </div>
 
+<!-- Synced Item Quick Modal -->
+<div id="synced-item-modal" class="hidden fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeSyncedItemModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+        <!-- Modal Header -->
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <i class="fas fa-check-circle text-base"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-sm font-extrabold text-slate-900">Item Synced to Inventory</h2>
+                        <span id="sim-inv-badge" class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">INV #—</span>
+                    </div>
+                    <p id="sim-ebay-id" class="text-[11px] font-semibold text-slate-500 truncate"></p>
+                </div>
+            </div>
+            <button type="button" onclick="closeSyncedItemModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="p-5 space-y-4 overflow-y-auto">
+            <!-- Feedback Alert -->
+            <div id="sim-alert" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-bold border"></div>
+
+            <!-- Only the synced item summary -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex gap-4">
+                <div class="w-20 h-20 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    <img id="sim-image" src="" alt="" class="w-full h-full object-cover hidden">
+                    <i id="sim-image-placeholder" class="fas fa-image text-slate-300 text-2xl"></i>
+                </div>
+                <div class="flex-1 min-w-0 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 id="sim-title" class="text-sm font-extrabold text-slate-900 leading-snug"></h3>
+                        <span id="sim-price" class="text-sm font-black text-emerald-700 shrink-0">$0.00</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                        <div>
+                            <span class="block text-[9px] font-bold uppercase text-slate-400">Qty</span>
+                            <span id="sim-qty" class="font-extrabold text-slate-800">0</span>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] font-bold uppercase text-slate-400">Condition</span>
+                            <span id="sim-condition" class="font-bold text-slate-700">—</span>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] font-bold uppercase text-slate-400">Put Away</span>
+                            <span id="sim-location" class="font-bold text-slate-700">—</span>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] font-bold uppercase text-slate-400">Serial</span>
+                            <span id="sim-serial" class="font-bold text-slate-700">—</span>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-500 font-semibold flex flex-wrap gap-x-3 gap-y-1">
+                        <span>Category: <strong id="sim-category" class="text-slate-700">—</strong></span>
+                        <span>Parcel: <strong id="sim-parcel" class="text-slate-700">—</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Link Refurb / E-commerce Product -->
+            <div class="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="sim-refurb-search" class="text-[11px] font-black uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                        <i class="fas fa-link"></i> Link Refurb / E-commerce Product
+                    </label>
+                    <button id="sim-unlink-btn" type="button" onclick="unlinkRefurbFromSyncedModal()" class="hidden text-[11px] font-bold text-rose-600 hover:underline">
+                        Unlink
+                    </button>
+                </div>
+
+                <div id="sim-linked-badge" class="hidden rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 flex items-center justify-between gap-2">
+                    <span id="sim-linked-text"></span>
+                    <i class="fas fa-check-circle text-emerald-600"></i>
+                </div>
+
+                <input type="text" id="sim-refurb-search" autocomplete="off"
+                    placeholder="Enter Refurb/E-commerce REF # (e.g. 123)..."
+                    class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                <div id="sim-refurb-results" class="hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 max-h-48 overflow-y-auto shadow-sm"></div>
+            </div>
+
+            <!-- Sync to Store -->
+            <div class="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-0.5 min-w-0">
+                    <p class="text-xs font-extrabold text-slate-800">Storefront Sync</p>
+                    <p id="sim-store-status" class="text-[11px] font-semibold text-slate-500">Not synced to store yet.</p>
+                    <a id="sim-store-url" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-bold text-blue-600 hover:underline break-all"></a>
+                </div>
+                <button id="sim-sync-store-btn" type="button" onclick="syncModalItemToStore()"
+                    class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 shrink-0">
+                    <i class="fas fa-sync-alt"></i> Sync to Store
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <a id="sim-view-link" href="#" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors flex items-center gap-1.5">
+                    <i class="fas fa-eye"></i> View in Inventory
+                </a>
+                <a id="sim-edit-link" href="#" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors flex items-center gap-1.5">
+                    <i class="fas fa-pen"></i> Edit Item
+                </a>
+            </div>
+            <button type="button" onclick="closeSyncedItemModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-colors">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
     const ebayItems = @json($items);
@@ -223,6 +339,338 @@
     const syncSingleUrl = '{{ route("admin.inventory.sync-single-ebay") }}';
     const fetchEbayUrl = '{{ route("admin.inventory.fetch-ebay") }}';
     const matchQuantitiesUrl = '{{ route("admin.inventory.match-ebay-quantities") }}';
+    const inventoryBaseUrl = '{{ url("admin/inventory") }}';
+    const searchEbayItemsUrl = '{{ route("admin.inventory.search-ebay-items") }}';
+
+    let currentSyncedItem = null;
+    let simSearchResults = {};
+    let simSearchTimer = null;
+
+    function simEscape(val) {
+        return String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;',
+        }[ch]));
+    }
+
+    function showSimAlert(message, type = 'success') {
+        const el = document.getElementById('sim-alert');
+        if (!el) return;
+        el.textContent = message;
+        el.className = 'rounded-xl px-3.5 py-2.5 text-xs font-bold border ' + (
+            type === 'error'
+                ? 'bg-rose-50 border-rose-200 text-rose-700'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+        );
+    }
+
+    function clearSimAlert() {
+        const el = document.getElementById('sim-alert');
+        if (el) el.className = 'hidden rounded-xl px-3.5 py-2.5 text-xs font-bold border';
+    }
+
+    function renderSyncedItemModal(inv) {
+        if (!inv) return;
+        currentSyncedItem = inv;
+
+        document.getElementById('sim-inv-badge').textContent = `INV #${inv.id}`;
+        document.getElementById('sim-ebay-id').textContent = inv.barcode ? `eBay Item ID: ${inv.barcode}` : '';
+        document.getElementById('sim-title').textContent = inv.name || 'Untitled Item';
+        document.getElementById('sim-price').textContent = '$' + Number(inv.price || 0).toFixed(2);
+        document.getElementById('sim-qty').textContent = inv.quantity ?? 0;
+        document.getElementById('sim-condition').textContent = inv.condition_status || '—';
+        document.getElementById('sim-location').textContent = inv.put_away_location || '—';
+        document.getElementById('sim-serial').textContent = inv.serial_number || '—';
+        const catParts = [inv.category, inv.sub_category, inv.sub_sub_category].map(simClean).filter(Boolean);
+        document.getElementById('sim-category').textContent = catParts.length ? catParts.join(' / ') : '—';
+
+        const l = inv.parcel_length, w = inv.parcel_width, h = inv.parcel_height, wt = inv.parcel_weight;
+        const parcelText = (l && w && h)
+            ? `${l}×${w}×${h} in${wt ? ` / ${wt} lb` : ''}`
+            : (wt ? `${wt} lb` : 'Not set');
+        document.getElementById('sim-parcel').textContent = parcelText;
+
+        const imgEl = document.getElementById('sim-image');
+        const imgPh = document.getElementById('sim-image-placeholder');
+        if (inv.image_url) {
+            imgEl.src = inv.image_url;
+            imgEl.classList.remove('hidden');
+            imgPh.classList.add('hidden');
+        } else {
+            imgEl.src = '';
+            imgEl.classList.add('hidden');
+            imgPh.classList.remove('hidden');
+        }
+
+        const linkedBadge = document.getElementById('sim-linked-badge');
+        const linkedText = document.getElementById('sim-linked-text');
+        const unlinkBtn = document.getElementById('sim-unlink-btn');
+        if (inv.lot_info && inv.lot_info.trim() !== '') {
+            linkedText.textContent = `Linked: ${inv.lot_info}`;
+            linkedBadge.classList.remove('hidden');
+            unlinkBtn.classList.remove('hidden');
+        } else {
+            linkedBadge.classList.add('hidden');
+            unlinkBtn.classList.add('hidden');
+        }
+
+        const storeStatus = document.getElementById('sim-store-status');
+        const storeUrl = document.getElementById('sim-store-url');
+        const syncBtn = document.getElementById('sim-sync-store-btn');
+        if (inv.sync_status === 1 && inv.store_product_url) {
+            storeStatus.textContent = 'Synced to Denver Discount Computers store.';
+            storeUrl.textContent = inv.store_product_url;
+            storeUrl.href = inv.store_product_url;
+            storeUrl.classList.remove('hidden');
+            syncBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 shrink-0';
+            syncBtn.innerHTML = '<i class="fas fa-check-circle"></i> Re-sync to Store';
+        } else {
+            storeStatus.textContent = 'Not synced to store yet.';
+            storeUrl.classList.add('hidden');
+            syncBtn.className = 'px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 shrink-0';
+            syncBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Sync to Store';
+        }
+
+        document.getElementById('sim-view-link').href = `${inventoryBaseUrl}/${inv.id}`;
+        document.getElementById('sim-edit-link').href = `${inventoryBaseUrl}/${inv.id}/edit`;
+    }
+
+    function openSyncedItemModal(inv, message = '') {
+        clearSimAlert();
+        document.getElementById('sim-refurb-search').value = '';
+        const resultsEl = document.getElementById('sim-refurb-results');
+        resultsEl.innerHTML = '';
+        resultsEl.classList.add('hidden');
+
+        renderSyncedItemModal(inv);
+        if (message) showSimAlert(message, 'success');
+
+        document.getElementById('synced-item-modal').classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function closeSyncedItemModal() {
+        document.getElementById('synced-item-modal').classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    function simClean(val) {
+        if (val === null || val === undefined) return '';
+        const str = String(val).trim();
+        if (str === '' || str.toLowerCase() === 'undefined' || str.toLowerCase() === 'null') return '';
+        return str;
+    }
+
+    function simCleanUrl(val) {
+        const str = simClean(val);
+        return /^https?:\/\//i.test(str) ? str : '';
+    }
+
+    function simCleanNum(val) {
+        const str = simClean(val);
+        if (str === '') return '';
+        const num = Number(str);
+        return Number.isFinite(num) && num >= 0 ? num : '';
+    }
+
+    async function linkRefurbToSyncedModal(refurbItem) {
+        if (!currentSyncedItem || !refurbItem) return;
+        const lotInfo = `Refurb/E-commerce Product #${refurbItem.id}`;
+
+        const payload = {
+            name: simClean(currentSyncedItem.name) || simClean(refurbItem.name) || 'eBay Item',
+            barcode: simClean(currentSyncedItem.barcode) || simClean(refurbItem.barcode),
+            quantity: Number(currentSyncedItem.quantity ?? 1),
+            category: simClean(refurbItem.category) || simClean(currentSyncedItem.category) || 'General',
+            sub_category: simClean(refurbItem.sub_category),
+            sub_sub_category: simClean(refurbItem.sub_sub_category),
+            category_id: simCleanNum(refurbItem.category_id) !== '' ? simCleanNum(refurbItem.category_id) : null,
+            sub_category_id: simCleanNum(refurbItem.sub_category_id) !== '' ? simCleanNum(refurbItem.sub_category_id) : null,
+            sub_sub_category_id: simCleanNum(refurbItem.sub_sub_category_id) !== '' ? simCleanNum(refurbItem.sub_sub_category_id) : null,
+            lot_info: lotInfo,
+            serial_number: simClean(refurbItem.serial_number) || simClean(currentSyncedItem.serial_number),
+            put_away_location: simClean(refurbItem.location) || simClean(currentSyncedItem.put_away_location),
+            ebay_link: simCleanUrl(refurbItem.ebay_link) || simCleanUrl(currentSyncedItem.ebay_link),
+            website_link: simCleanUrl(refurbItem.website_link) || simCleanUrl(currentSyncedItem.website_link),
+            social_media_1: simCleanUrl(refurbItem.social_media_1),
+            social_media_2: simCleanUrl(refurbItem.social_media_2),
+            social_media_3: simCleanUrl(refurbItem.social_media_3),
+            parcel_length: simCleanNum(refurbItem.parcel_length) !== '' ? simCleanNum(refurbItem.parcel_length) : simCleanNum(currentSyncedItem.parcel_length),
+            parcel_width: simCleanNum(refurbItem.parcel_width) !== '' ? simCleanNum(refurbItem.parcel_width) : simCleanNum(currentSyncedItem.parcel_width),
+            parcel_height: simCleanNum(refurbItem.parcel_height) !== '' ? simCleanNum(refurbItem.parcel_height) : simCleanNum(currentSyncedItem.parcel_height),
+            parcel_weight: simCleanNum(refurbItem.parcel_weight) !== '' ? simCleanNum(refurbItem.parcel_weight) : simCleanNum(currentSyncedItem.parcel_weight),
+            customer_email: simClean(refurbItem.client_email),
+            customer_phone: simClean(refurbItem.client_phone),
+        };
+
+        try {
+            const res = await fetch(`${inventoryBaseUrl}/${currentSyncedItem.id}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                const validationMsg = data?.errors
+                    ? Object.values(data.errors).flat().join(' ')
+                    : '';
+                throw new Error(validationMsg || data.message || 'Failed to link refurb product.');
+            }
+
+            currentSyncedItem.lot_info = lotInfo;
+            currentSyncedItem.category = payload.category;
+            currentSyncedItem.sub_category = payload.sub_category;
+            currentSyncedItem.sub_sub_category = payload.sub_sub_category;
+            currentSyncedItem.category_id = payload.category_id;
+            currentSyncedItem.sub_category_id = payload.sub_category_id;
+            currentSyncedItem.sub_sub_category_id = payload.sub_sub_category_id;
+            currentSyncedItem.serial_number = payload.serial_number;
+            if (payload.put_away_location) currentSyncedItem.put_away_location = payload.put_away_location;
+            if (payload.ebay_link) currentSyncedItem.ebay_link = payload.ebay_link;
+            if (payload.website_link) currentSyncedItem.website_link = payload.website_link;
+            if (payload.parcel_length !== '') currentSyncedItem.parcel_length = payload.parcel_length;
+            if (payload.parcel_width !== '') currentSyncedItem.parcel_width = payload.parcel_width;
+            if (payload.parcel_height !== '') currentSyncedItem.parcel_height = payload.parcel_height;
+            if (payload.parcel_weight !== '') currentSyncedItem.parcel_weight = payload.parcel_weight;
+
+            renderSyncedItemModal(currentSyncedItem);
+            document.getElementById('sim-refurb-search').value = '';
+            const resultsEl = document.getElementById('sim-refurb-results');
+            resultsEl.innerHTML = '';
+            resultsEl.classList.add('hidden');
+            showSimAlert(`Linked to ${lotInfo} and saved category, serial, location & dimensions!`, 'success');
+        } catch (err) {
+            showSimAlert(err.message || 'Failed to link refurb product.', 'error');
+        }
+    }
+
+    async function unlinkRefurbFromSyncedModal() {
+        if (!currentSyncedItem) return;
+        try {
+            const res = await fetch(`${inventoryBaseUrl}/${currentSyncedItem.id}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                    name: currentSyncedItem.name,
+                    barcode: currentSyncedItem.barcode || '',
+                    quantity: currentSyncedItem.quantity ?? 1,
+                    category: currentSyncedItem.category || 'General',
+                    lot_info: '',
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to unlink refurb product.');
+            }
+            currentSyncedItem.lot_info = '';
+            renderSyncedItemModal(currentSyncedItem);
+            showSimAlert('Unlinked refurb/e-commerce product.', 'success');
+        } catch (err) {
+            showSimAlert(err.message || 'Failed to unlink refurb product.', 'error');
+        }
+    }
+
+    async function syncModalItemToStore() {
+        if (!currentSyncedItem) return;
+        const btn = document.getElementById('sim-sync-store-btn');
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing...';
+
+        try {
+            const res = await fetch(`${inventoryBaseUrl}/${currentSyncedItem.id}/sync`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to sync to store.');
+            }
+
+            currentSyncedItem.sync_status = 1;
+            currentSyncedItem.store_product_url = data.store_product_url || `https://denverdiscountcomputers.com/product/${currentSyncedItem.id}`;
+            renderSyncedItemModal(currentSyncedItem);
+            showSimAlert(data.message || 'Item synced to store successfully!', 'success');
+        } catch (err) {
+            showSimAlert(err.message || 'Failed to sync to store.', 'error');
+        } finally {
+            btn.disabled = false;
+            if (currentSyncedItem.sync_status !== 1) {
+                btn.innerHTML = originalHtml;
+            }
+        }
+    }
+
+    document.getElementById('sim-refurb-search')?.addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+        const resultsEl = document.getElementById('sim-refurb-results');
+        clearTimeout(simSearchTimer);
+
+        if (!query || !currentSyncedItem) {
+            resultsEl.innerHTML = '';
+            resultsEl.classList.add('hidden');
+            return;
+        }
+
+        simSearchTimer = setTimeout(async () => {
+            try {
+                const res = await fetch(`${searchEbayItemsUrl}?q=${encodeURIComponent(query)}&inventory_id=${currentSyncedItem.id}`, {
+                    headers: { 'Accept': 'application/json' },
+                });
+                const data = await res.json();
+                const items = data.items || [];
+                if (!items.length) {
+                    resultsEl.innerHTML = '<div class="p-3 text-xs text-slate-500 text-center">No matching Refurb/E-commerce items found (enter numeric REF #).</div>';
+                    resultsEl.classList.remove('hidden');
+                    return;
+                }
+
+                simSearchResults = {};
+                items.forEach(it => { simSearchResults[it.id] = it; });
+
+                resultsEl.innerHTML = items.map(it => `
+                    <button type="button" data-ref-id="${simEscape(it.id)}" class="sim-ref-option w-full text-left px-3 py-2.5 hover:bg-indigo-50 transition-colors flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-slate-800 truncate">
+                                <span class="inline-block bg-slate-900 text-white px-1.5 py-0.5 rounded text-[10px] mr-1.5">REF #${simEscape(it.id)}</span>
+                                ${simEscape(it.name)}
+                            </div>
+                            <div class="text-[10px] font-semibold text-slate-500 mt-0.5 truncate">
+                                Barcode: ${simEscape(it.barcode || '—')}${it.serial_number ? ` · Serial: ${simEscape(it.serial_number)}` : ''}${it.location ? ` · Loc: ${simEscape(it.location)}` : ''}
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-black uppercase text-indigo-600 shrink-0">${it.is_linked ? 'Linked' : 'Link'}</span>
+                    </button>
+                `).join('');
+                resultsEl.classList.remove('hidden');
+
+                resultsEl.querySelectorAll('.sim-ref-option').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const chosen = simSearchResults[btn.getAttribute('data-ref-id')];
+                        if (chosen) linkRefurbToSyncedModal(chosen);
+                    });
+                });
+            } catch (err) {
+                resultsEl.innerHTML = '<div class="p-3 text-xs text-rose-500 text-center">Search failed.</div>';
+                resultsEl.classList.remove('hidden');
+            }
+        }, 250);
+    });
 
     function updateStatsDisplay() {
         const synced = ebayItems.filter(i => i.is_synced).length;
@@ -288,6 +736,10 @@
                 btn.innerHTML = '<i class="fas fa-check-circle text-emerald-600"></i> Re-sync';
             }
             updateStatsDisplay();
+
+            if (data.inventory) {
+                openSyncedItemModal(data.inventory, data.message || 'Item synced to inventory successfully!');
+            }
         } catch (err) {
             alert('Sync failed: ' + err.message);
             if (btn) {
