@@ -491,6 +491,7 @@
             sub_category_id: simCleanNum(refurbItem.sub_category_id) !== '' ? simCleanNum(refurbItem.sub_category_id) : null,
             sub_sub_category_id: simCleanNum(refurbItem.sub_sub_category_id) !== '' ? simCleanNum(refurbItem.sub_sub_category_id) : null,
             lot_info: lotInfo,
+            pallet_number: simClean(refurbItem.barcode) || simClean(currentSyncedItem.pallet_number),
             serial_number: simClean(refurbItem.serial_number) || simClean(currentSyncedItem.serial_number),
             put_away_location: simClean(refurbItem.location) || simClean(currentSyncedItem.put_away_location),
             ebay_link: simCleanUrl(refurbItem.ebay_link) || simCleanUrl(currentSyncedItem.ebay_link),
@@ -525,6 +526,7 @@
             }
 
             currentSyncedItem.lot_info = lotInfo;
+            if (payload.pallet_number) currentSyncedItem.pallet_number = payload.pallet_number;
             currentSyncedItem.category = payload.category;
             currentSyncedItem.sub_category = payload.sub_category;
             currentSyncedItem.sub_sub_category = payload.sub_sub_category;
@@ -604,6 +606,7 @@
 
             currentSyncedItem.sync_status = 1;
             currentSyncedItem.store_product_url = data.store_product_url || `https://denverdiscountcomputers.com/product/${currentSyncedItem.id}`;
+            currentSyncedItem.website_link = currentSyncedItem.store_product_url;
             renderSyncedItemModal(currentSyncedItem);
             showSimAlert(data.message || 'Item synced to store successfully!', 'success');
         } catch (err) {

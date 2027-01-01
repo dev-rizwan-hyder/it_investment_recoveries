@@ -129,9 +129,13 @@ class InventoryController extends Controller
                 ->orderByDesc('created_at')
                 ->paginate($perPage, ['*'], 'page', $page);
 
-            // Attach client name/company (via pallet barcode) for the listing
+            // Attach client name/company (via pallet barcode or pallet_number) for the listing
             $clientMap = [];
-            $barcodes = collect($items->items())->pluck('barcode')->filter()->unique()->values();
+            $barcodes = collect($items->items())
+                ->flatMap(fn ($item) => [$item->barcode, $item->pallet_number])
+                ->filter()
+                ->unique()
+                ->values();
             if ($barcodes->isNotEmpty()) {
                 $pallets = Pallet::with('client')->whereIn('barcode_number', $barcodes)->get();
                 foreach ($pallets as $pallet) {
@@ -144,7 +148,7 @@ class InventoryController extends Controller
 
             $itemsArray = collect($items->items())->map(function ($item) use ($clientMap) {
                 $data = $item->toArray();
-                $client = $clientMap[$item->barcode] ?? null;
+                $client = $clientMap[$item->barcode] ?? ($item->pallet_number ? ($clientMap[$item->pallet_number] ?? null) : null);
                 $data['client_name'] = $client['name'] ?? null;
                 $data['client_company'] = $client['company'] ?? null;
 
@@ -321,6 +325,9 @@ class InventoryController extends Controller
             $clientPallet = $item->barcode
                 ? Pallet::with('client')->where('barcode_number', $item->barcode)->first()
                 : null;
+            if (!$clientPallet && !empty($item->pallet_number)) {
+                $clientPallet = Pallet::with('client')->where('barcode_number', $item->pallet_number)->first();
+            }
             $clientName = $clientPallet?->client?->name
                 ?: $clientPallet?->client?->company
                 ?: '';
@@ -601,6 +608,7 @@ class InventoryController extends Controller
             $newReuseQty = (int) ($item->reuse_quantity ?? 0);
 
             // If a Refurb/E-commerce item is now linked, update its status to Completed
+            // and backfill any missing fields (including parcel dimensions) server-side.
             $newLotInfo = $validated['lot_info'] ?? null;
             if ($newLotInfo && strpos($newLotInfo, 'Refurb/E-commerce Product #') !== false) {
                 // Extract the product number from lot_info
@@ -609,6 +617,52 @@ class InventoryController extends Controller
                     $productNo = trim($matches[1]);
                     
                     \Log::info("Attempting to link product: Product #$productNo to Inventory #{$item->id}");
+
+                    // Backfill missing parcel dimensions / pallet / contact info from linked refurb product
+                    try {
+                        $cleanRefurbVal = function ($val) {
+                            if ($val === null) return '';
+                            $str = trim((string) $val);
+                            return in_array(strtolower($str), ['', 'undefined', 'null'], true) ? '' : $str;
+                        };
+                        $ebayController = app(\App\Http\Controllers\Admin\EbayProductController::class);
+                        $linkedRefurb = collect($ebayController->linkableProducts())
+                            ->first(fn ($p) => (string) ($p['product_no'] ?? '') === (string) $productNo);
+                        if ($linkedRefurb) {
+                            foreach (['parcel_length', 'parcel_width', 'parcel_height', 'parcel_weight'] as $pKey) {
+                                if (($parcelData[$pKey] === null || (float) $parcelData[$pKey] <= 0) && isset($linkedRefurb[$pKey]) && is_numeric($linkedRefurb[$pKey]) && (float) $linkedRefurb[$pKey] > 0) {
+                                    $parcelData[$pKey] = (float) $linkedRefurb[$pKey];
+                                }
+                            }
+                            $backfillUpdates = [];
+                            if (empty($item->pallet_number) && ($bc = $cleanRefurbVal($linkedRefurb['barcode'] ?? ''))) {
+                                $backfillUpdates['pallet_number'] = $bc;
+                            }
+                            if ((empty($item->serial_number) || in_array(strtolower(trim($item->serial_number)), ['undefined', 'null'], true)) && ($sn = $cleanRefurbVal($linkedRefurb['serial_number'] ?? ''))) {
+                                $backfillUpdates['serial_number'] = $sn;
+                            }
+                            if (empty($item->put_away_location) && ($loc = $cleanRefurbVal($linkedRefurb['location'] ?? ''))) {
+                                $backfillUpdates['put_away_location'] = $loc;
+                            }
+                            if (empty($item->customer_email) && ($em = $cleanRefurbVal($linkedRefurb['client_email'] ?? ''))) {
+                                $backfillUpdates['customer_email'] = $em;
+                            }
+                            if (empty($item->customer_phone) && ($ph = $cleanRefurbVal($linkedRefurb['client_phone'] ?? ''))) {
+                                $backfillUpdates['customer_phone'] = $ph;
+                            }
+                            if (empty($item->ebay_link) && ($el = $cleanRefurbVal($linkedRefurb['ebay_link'] ?? '')) && preg_match('/^https?:\/\//i', $el)) {
+                                $backfillUpdates['ebay_link'] = $el;
+                            }
+                            if (empty($item->website_link) && ($wl = $cleanRefurbVal($linkedRefurb['website_link'] ?? '')) && preg_match('/^https?:\/\//i', $wl)) {
+                                $backfillUpdates['website_link'] = $wl;
+                            }
+                            if (!empty($backfillUpdates)) {
+                                $item->update($backfillUpdates);
+                            }
+                        }
+                    } catch (\Throwable $bfEx) {
+                        \Log::warning("Refurb backfill skipped for product #{$productNo}: " . $bfEx->getMessage());
+                    }
                     
                     // Update the product metadata file on disk to mark it as Completed
                     try {
@@ -1099,6 +1153,10 @@ class InventoryController extends Controller
                 $item->intake_type = 'Denver';
             }
 
+            $storeProductUrl = 'https://denverdiscountcomputers.com/product/' . $item->id;
+            if (empty($item->website_link)) {
+                $item->website_link = $storeProductUrl;
+            }
             $item->save();
 
             \Log::info("Item synced to store", [
@@ -1107,9 +1165,8 @@ class InventoryController extends Controller
                 'name' => $item->name,
                 'status' => $item->status,
                 'intake_type' => $item->intake_type,
+                'website_link' => $item->website_link,
             ]);
-
-            $storeProductUrl = 'https://denverdiscountcomputers.com/product/' . $item->id;
 
             return response()->json([
                 'success' => true,
@@ -1931,6 +1988,7 @@ class InventoryController extends Controller
                     'price' => (float) ($inventoryRecord->price ?? 0),
                     'serial_number' => $inventoryRecord->serial_number,
                     'put_away_location' => $inventoryRecord->put_away_location,
+                    'pallet_number' => $inventoryRecord->pallet_number,
                     'lot_info' => $inventoryRecord->lot_info,
                     'ebay_link' => $inventoryRecord->ebay_link,
                     'website_link' => $inventoryRecord->website_link,
