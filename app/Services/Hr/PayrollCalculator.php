@@ -185,6 +185,10 @@ class PayrollCalculator
 
     private function approvedPaidLeaveHours(Employee $employee, string $startDate, string $endDate): float
     {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('leaves')) {
+            return 0.0;
+        }
+
         $paidTypes = config('hr.payroll.paid_leave_types', ['paid', 'sick']);
         if (! is_array($paidTypes) || $paidTypes === []) {
             return 0.0;
