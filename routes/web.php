@@ -840,9 +840,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/ai-assistant/toggle', [\App\Http\Controllers\Admin\AiAssistantController::class, 'toggle'])->name('ai.toggle');
 
         // System Settings
-        Route::get('/settings', function () {
-            return view('admin.settings');
-        })->name('settings');
+        Route::controller(\App\Http\Controllers\Admin\SettingsController::class)->prefix('settings')->group(function () {
+            Route::get('/', 'index')->name('settings');
+            Route::post('/verify-secret', 'verifySecret')->name('settings.verify-secret');
+            Route::post('/password', 'updatePassword')->name('settings.password');
+        });
 
         // Run Pending DB Migrations & Clear Caches (Authenticated Admin Only)
         Route::get('/system/run-migrations', function () {
