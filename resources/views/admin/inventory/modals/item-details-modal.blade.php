@@ -79,7 +79,7 @@
 
                     <div class="space-y-0.5">
                         <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Device Specs</label>
-                        <div id="detail-device-specs" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 min-h-[30px] flex items-center break-words leading-relaxed">-</div>
+                        <div id="detail-device-specs" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 min-h-[30px] break-words whitespace-pre-wrap leading-relaxed">-</div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">

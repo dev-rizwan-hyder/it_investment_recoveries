@@ -77,7 +77,7 @@
 
                     <div class="space-y-0.5">
                         <label class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Device Specs</label>
-                        <input type="text" id="edit-device-specs" placeholder="CPU, RAM, Storage" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
+                        <textarea id="edit-device-specs" rows="3" placeholder="CPU, RAM, Storage" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400"></textarea>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">

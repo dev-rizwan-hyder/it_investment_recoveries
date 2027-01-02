@@ -120,8 +120,8 @@
 
                     <div class="space-y-0.5">
                         <label for="inv-device-specs" class="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Device Specs</label>
-                        <input type="text" id="inv-device-specs" name="device_specs" placeholder="CPU, RAM, Storage"
-                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400">
+                        <textarea id="inv-device-specs" name="device_specs" rows="3" placeholder="CPU, RAM, Storage"
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-400"></textarea>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">

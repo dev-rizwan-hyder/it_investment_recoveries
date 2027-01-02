@@ -167,8 +167,8 @@
 
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Device Specs</label>
-                    <input type="text" name="device_specs" value="{{ old('device_specs', $item->device_specs) }}" placeholder="CPU, RAM, Storage"
-                        class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">
+                    <textarea name="device_specs" rows="4" placeholder="CPU, RAM, Storage"
+                        class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-blue-500">{{ old('device_specs', $item->device_specs) }}</textarea>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">

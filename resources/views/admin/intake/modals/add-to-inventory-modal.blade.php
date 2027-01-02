@@ -183,8 +183,8 @@
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-slate-400">Device Specs</label>
-                    <input type="text" id="inv-device-specs" name="device_specs"
-                        class="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500">
+                    <textarea id="inv-device-specs" name="device_specs" rows="3"
+                        class="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500"></textarea>
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-slate-400">Operating System</label>

@@ -107,7 +107,7 @@
 
             <div>
                 <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Device Specs</p>
-                <div class="mt-0.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 break-words">{{ $item->device_specs ?: '-' }}</div>
+                <div class="mt-0.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 break-words whitespace-pre-wrap leading-relaxed">{{ $item->device_specs ?: '-' }}</div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
