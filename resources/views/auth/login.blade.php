@@ -83,7 +83,22 @@
                 </div>
             @endif
 
-            @if ($errors->any())
+            @php
+                $activeLockoutSeconds = max((int) session('lockout_seconds', 0), (int) ($lockoutSeconds ?? 0));
+                $activeLockoutUntil = $activeLockoutSeconds > 0 ? (now()->timestamp + $activeLockoutSeconds) : 0;
+            @endphp
+
+            <div id="lockoutBanner"
+                data-lockout-seconds="{{ $activeLockoutSeconds }}"
+                data-lockout-until="{{ $activeLockoutUntil }}"
+                class="{{ $activeLockoutSeconds > 0 ? '' : 'hidden' }} mb-5 p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-2xl text-amber-800 text-xs sm:text-sm flex items-center gap-3 shadow-sm">
+                <i class="fas fa-hourglass-half text-amber-500 text-lg shrink-0"></i>
+                <p id="lockoutBannerText" class="font-bold">
+                    Too many failed login attempts. Please try again in <span id="lockoutCountdown">{{ $activeLockoutSeconds }}</span> {{ $activeLockoutSeconds === 1 ? 'second' : 'seconds' }}.
+                </p>
+            </div>
+
+            @if ($errors->any() && $activeLockoutSeconds <= 0)
                 <div class="mb-5 p-4 bg-rose-50 border-l-4 border-rose-500 rounded-r-2xl text-rose-700 text-xs sm:text-sm flex items-center gap-3 shadow-sm">
                     <i class="fas fa-circle-exclamation text-rose-500 text-lg shrink-0"></i>
                     <p class="font-bold">{{ $errors->first() }}</p>
@@ -149,9 +164,9 @@
                 </div>
 
                 <!-- Submit Button -->
-                <button type="submit"
-                    class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-4 rounded-2xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20 active:scale-[0.98]">
-                    <span class="tracking-wide text-sm">Sign In</span>
+                <button type="submit" id="loginSubmitBtn" {{ $activeLockoutSeconds > 0 ? 'disabled' : '' }}
+                    class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20 active:scale-[0.98]">
+                    <span id="loginSubmitText" class="tracking-wide text-sm">{{ $activeLockoutSeconds > 0 ? 'Locked (' . $activeLockoutSeconds . 's)' : 'Sign In' }}</span>
                     <i class="fas fa-arrow-right text-xs"></i>
                 </button>
             </form>
@@ -178,6 +193,42 @@
             passwordInput.type = isPassword ? 'text' : 'password';
             toggleIcon.className = isPassword ? 'fa-solid fa-eye-slash text-xs' : 'fa-solid fa-eye text-xs';
         });
+
+        // Persistent live countdown timer for login lockout (survives page refresh)
+        (function () {
+            const banner = document.getElementById('lockoutBanner');
+            const bannerText = document.getElementById('lockoutBannerText');
+            const submitBtn = document.getElementById('loginSubmitBtn');
+            const submitText = document.getElementById('loginSubmitText');
+            if (!banner) return;
+
+            let remaining = parseInt(banner.dataset.lockoutSeconds || '0', 10);
+            if (!Number.isFinite(remaining) || remaining <= 0) return;
+
+            const endTime = Date.now() + (remaining * 1000);
+
+            const updateUI = () => {
+                const secs = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+                if (secs <= 0) {
+                    banner.classList.add('hidden');
+                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'Sign In';
+                    clearInterval(timer);
+                    return;
+                }
+
+                const unit = secs === 1 ? 'second' : 'seconds';
+                banner.classList.remove('hidden');
+                if (bannerText) {
+                    bannerText.textContent = `Too many failed login attempts. Please try again in ${secs} ${unit}.`;
+                }
+                if (submitBtn) submitBtn.disabled = true;
+                if (submitText) submitText.textContent = `Locked (${secs}s)`;
+            };
+
+            updateUI();
+            const timer = setInterval(updateUI, 1000);
+        })();
     </script>
 </body>
 </html>

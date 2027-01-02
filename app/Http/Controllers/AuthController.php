@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\LoginThrottleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -10,9 +11,21 @@ use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    public function showLogin(Request $request, LoginThrottleService $loginThrottle)
     {
-        return view('auth.login');
+        $lockoutSeconds = 0;
+        $lockedEmail = (string) ($request->session()->get('login_lockout_email') ?? old('email', ''));
+        if ($lockedEmail !== '') {
+            $lockoutSeconds = $loginThrottle->remainingLockoutSeconds($lockedEmail, (string) ($request->ip() ?? 'unknown'));
+            if ($lockoutSeconds <= 0) {
+                $request->session()->forget('login_lockout_email');
+            }
+        }
+
+        return view('auth.login', [
+            'lockoutSeconds' => $lockoutSeconds,
+            'lockoutUntil' => $lockoutSeconds > 0 ? now()->timestamp + $lockoutSeconds : 0,
+        ]);
     }
 
     public function showRegister()
@@ -20,9 +33,9 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    public function login(Request $request)
+    public function login(Request $request, LoginThrottleService $loginThrottle)
     {
-        $credentials = $request->validate([
+        $request->validate([
             'email' => 'required|email',
             'password' => 'required',
         ]);
@@ -30,9 +43,18 @@ class AuthController extends Controller
         $email = strtolower(trim($request->input('email')));
         $password = $request->input('password');
         $remember = $request->boolean('remember');
+        $ip = (string) ($request->ip() ?? 'unknown');
+
+        $remainingSeconds = $loginThrottle->remainingLockoutSeconds($email, $ip);
+        if ($remainingSeconds > 0) {
+            $request->session()->put('login_lockout_email', $email);
+            return $this->throttleResponse($request, $loginThrottle->lockoutMessage($remainingSeconds), $remainingSeconds);
+        }
 
         // Attempt the login
         if (Auth::attempt(['email' => $email, 'password' => $password], $remember)) {
+            $loginThrottle->clear($email, $ip);
+            $request->session()->forget('login_lockout_email');
             $request->session()->regenerate();
             $user = Auth::user();
 
@@ -64,8 +86,34 @@ class AuthController extends Controller
             return redirect()->route($this->defaultDashboardRouteName($user));
         }
 
+        $failure = $loginThrottle->recordFailure($email, $ip);
+        if ($failure['lockout_seconds'] > 0) {
+            $request->session()->put('login_lockout_email', $email);
+            return $this->throttleResponse(
+                $request,
+                $loginThrottle->lockoutMessage($failure['lockout_seconds']),
+                $failure['lockout_seconds']
+            );
+        }
+
         return back()
-            ->withErrors(['email' => 'Invalid email or password.'])
+            ->withErrors(['email' => $loginThrottle->invalidCredentialsMessage($failure['remaining_attempts'])])
+            ->withInput($request->only('email', 'redirect'));
+    }
+
+    private function throttleResponse(Request $request, string $message, int $seconds = 0)
+    {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'retry_after' => $seconds,
+                'errors' => ['email' => [$message]],
+            ], 429);
+        }
+
+        return back()
+            ->withErrors(['email' => $message])
+            ->with('lockout_seconds', $seconds)
             ->withInput($request->only('email', 'redirect'));
     }
 
